@@ -299,6 +299,7 @@ dialog#fic{background:transparent;border:0;box-shadow:none;padding:0 0 var(--sb)
 .sqt td{text-align:right;padding:8px;border-bottom:1px solid var(--ln2)}.sqt th:nth-child(-n+4),.sqt td:nth-child(-n+4){text-align:left}
 .sqm th,.sqm td{text-align:right!important;padding:6px 5px}.sqm th:first-child,.sqm td:first-child{text-align:left!important}
 .sqst{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));column-gap:28px}.sqst .pcf:nth-child(2){border-top:0;padding-top:0}
+.sqh td,.sqh th{min-width:44px;text-align:center!important}.sqh td:first-child,.sqh th:first-child{text-align:left!important;white-space:normal;min-width:90px}
 .sqt th.on{color:var(--pri)}.sqt tbody tr{cursor:pointer}.sqt tbody tr:hover,.sqt tr.on{background:var(--raise)}
 .sqg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.sqg label{font-size:12.5px;color:var(--mut);display:flex;flex-direction:column;gap:6px}
 .sqg input,.sqin,.sqsel{background:var(--card2);border:1px solid var(--ln);color:var(--tx);border-radius:10px;padding:9px 10px;font-size:14px}.sqin{width:80px}.sqsel{width:100%}
@@ -526,10 +527,12 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
       <div class="fbl">Exit on opposite signal</div><div class="fsel" id="sq_co"></div>
       <div class="fbl">Close at end of New York day</div><div class="fsel" id="sq_ci"></div></div>
     <div class="card"><div class="sec"><h2>Genetic options &amp; ranking</h2></div>
+      <div class="fbl">Rank by (what the genetic search maximizes, in-sample)</div><div class="fsel" id="sq_rk"></div>
       <div class="sqg"><label>Population<input type="number" id="sq_pob" min="20" max="300"></label><label>Generations<input type="number" id="sq_gens" min="2" max="20"></label>
       <label>Min. trades (in-sample)<input type="number" id="sq_min_n" min="30" max="1000"></label><label>Min. Profit Factor<input type="number" step="0.05" id="sq_min_pf" min="1" max="3"></label>
       <label>Min. Ret/DD<input type="number" step="0.5" id="sq_min_rdd" min="0" max="20"></label>
-      <label>Then retest the best<input type="number" id="sq_auto_rt" min="0" max="30"></label></div>
+      <label>Then retest the best<input type="number" id="sq_auto_rt" min="0" max="30"></label>
+      <label>Mutation %<input type="number" id="sq_mut" min="0" max="100"></label><label>Fresh blood %<input type="number" id="sq_nuevo" min="0" max="100"></label></div>
       <p class="nota">Only strategies that pass these filters in-sample go to the Databank. The out-of-sample years are measured but never used to choose. "Then retest the best": when building ends, the Retester runs on the best ones by in-sample score (0 = don't).</p>
       <button class="btn azul" id="sq_ir" style="margin-top:12px">Start building</button><p class="nota" id="sq_txt"></p></div>
   </div>
@@ -537,6 +540,9 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
     <div class="card"><div class="sec"><h2>Databank</h2><span class="mut" id="sq_dbn"></span></div>
       <select id="sq_pr" class="sqsel"></select><p class="nota" id="sq_vacio" hidden>No projects yet: build one first.</p>
       <div style="display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap"><label class="mut" style="font-size:13px">Out-of-sample Profit Factor ≥ <input type="number" step="0.05" id="sq_fil" value="1" class="sqin"></label>
+        <label class="mut" style="font-size:13px">Trades ≥ <input type="number" step="10" id="sq_fn" value="0" class="sqin"></label>
+        <label class="mut" style="font-size:13px">Ret/DD OOS ≥ <input type="number" step="0.5" id="sq_frd" value="0" class="sqin"></label>
+        <select id="sq_frt" class="sqsel" style="width:auto;margin:0"><option value="0">All</option><option value="1">Retested</option><option value="2">Passed all tests</option></select>
         <button class="btn" id="sq_ret" style="padding:8px 14px;font-size:13px">Select strategies to retest</button></div>
       <div style="display:flex;gap:10px;align-items:center;margin:0 0 10px;flex-wrap:wrap"><label class="mut" style="font-size:13px">Account $ <input type="number" step="1000" id="sq_cta" class="sqin" style="width:80px"></label>
         <label class="mut" style="font-size:13px">Risk per trade % <input type="number" step="0.1" id="sq_rie" class="sqin"></label></div>
@@ -547,7 +553,7 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
   <div id="sq_retester" hidden>
     <div class="card"><div class="sec"><h2>Retester</h2><span class="mut" id="sq_rtn"></span></div>
       <div class="sqw"><table class="sqt" id="sq_rtt"></table></div>
-      <p class="nota">13 robustness tests per strategy: Monte Carlo of settings, spread &amp; slippage, price data and trade order; costs x2; nearby settings; walk-forward matrix; without its best day and month; different candle start; monkey tests (beats random entries and random exits); other markets and timeframes. Tap a row to open it.</p></div>
+      <p class="nota">13 robustness tests per strategy, plus "higher precision" (the same strategy on 5-min candles from another data source) when it was built on 30-min candles and the market has 5-min data: Monte Carlo of settings, spread &amp; slippage, price data and trade order; costs x2; nearby settings; walk-forward matrix; without its best day and month; different candle start; monkey tests (beats random entries and random exits); other markets and timeframes. Tap a row to open it.</p></div>
   </div>
   <div id="sq_portfolio" hidden>
     <div class="card"><div class="sec"><h2>Portfolio</h2><span class="mut" id="sq_pfn"></span></div><div id="sq_pfl"></div><div id="sq_pfr"></div>
@@ -1381,7 +1387,7 @@ async function cargar(){
 const fbEsc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const FBT={mitades:"Both halves of out-of-sample","costos x2":"Costs x2",vecinos:"Nearby settings",params:"Monte Carlo: random settings",
   spread:"Monte Carlo: spread & slippage",precios:"Monte Carlo: price data",orden:"Monte Carlo: trade order & skipped trades","sin mes":"Without best day / month",
-  desfase:"Different candle start",wf:"Walk-forward matrix",azar:"Monkey test: random entries",salidas:"Monkey test: random exits",parientes:"Other markets / timeframes"};
+  desfase:"Different candle start",wf:"Walk-forward matrix",azar:"Monkey test: random entries",salidas:"Monkey test: random exits",parientes:"Other markets / timeframes",precision:"Higher precision (5-min candles)"};
 const FBREV=["rsi_rev","bb_rev","cci_rev","stoch_rev","kelt_rev","estirado","sin_adx","vol_baja","rev_ayer","rev_sem","rev_ses","pos_dia_rev","martillo","barrida","racha","doji","sup_sma","sup_cruce","sup_adx","sup_macd","ema","sma"];
 let FB={op:null,est:null,t:0,tab:new URLSearchParams(location.search).get("tab")||LS.get("fab_tab")||"builder",c:null,pr:null,db:null,rt:{},sel:new Set(),orden:["oosPf",-1],filtro:1,ver:null,cv:{},port:JSON.parse(LS.get("fab_port")||"[]")};
 const FBN={sma:"SMA",cruce:"MA cross",rompe:"Channel breakout",rsi_rev:"RSI oversold",rsi_mom:"RSI strong",mom:"Momentum",bb_rev:"Bollinger reversal",bb_rompe:"Bollinger breakout",
@@ -1395,14 +1401,14 @@ const FBN={sma:"SMA",cruce:"MA cross",rompe:"Channel breakout",rsi_rev:"RSI over
 const fbLbl=k=>k.startsWith("sup_")?"HTF "+(FBN[k.slice(4)]||k.slice(4)):(FBN[k]||k.replace(/_/g," "));
 function fbDefecto(){const o=FB.op;return {datos:"ic",mercados:["XAUUSD"],tfs:["H1","H4"],bloques:o.bloques.filter(b=>b.grupo!=="Time filters").map(b=>b.k),
   ordenes:["mercado","stop","limite"],lado:"ambos",cierre:"a veces",sl:[1,1.5,2,3,4],tp:[0,1,1.5,2,3],trail:[0,2,3,4,6],barras:[0,8,16,32,64],be:[0,1,1.5,2],parcial:[0,1,2],
-  contra:true,conds_min:1,conds_max:3,pob:80,gens:6,min_n:120,min_pf:1.25,min_rdd:4,auto_rt:10}}
+  contra:true,conds_min:1,conds_max:3,pob:80,gens:6,min_n:120,min_pf:1.25,min_rdd:4,auto_rt:10,rank:"rdd",mut:60,nuevo:15}}
 const FBPLANT={"Blank":c=>c,
   "Gino · gold breakout":c=>Object.assign(c,{datos:"m5",mercados:["XAUUSD"],tfs:["M5","M15","H1"],ordenes:["stop"],conds_min:2,conds_max:5}),
   "Gino · mean reversion":c=>Object.assign(c,{datos:"m5",mercados:["USTEC","US30","XAUUSD"],tfs:["M5","M15","H1"],bloques:FBREV.slice(),ordenes:["mercado","limite"],conds_min:2,conds_max:4}),
   "Gino · forex trailing":c=>Object.assign(c,{datos:"ic",mercados:["GBPJPY","EURJPY","USDJPY","USDCHF"],tfs:["M30","H1","H4"],trail:[2,3,4,6],conds_min:2,conds_max:5})};
-function fbChips(el,items,on,click,multi){
+function fbChips(el,items,on,click,redib){
   el.innerHTML=items.map(([v,t,tt])=>`<button data-x="${fbEsc(v)}" class="${on(v)?"on":""}"${tt?` title="${fbEsc(tt)}"`:""}>${fbEsc(t)}</button>`).join("");
-  el.onclick=e=>{const b=e.target.closest("button");if(b){click(b.dataset.x);fbBuilder()}};
+  el.onclick=e=>{const b=e.target.closest("button");if(b){click(b.dataset.x);(redib||fbBuilder)()}};
 }
 const fbTog=(a,v,max)=>a.includes(v)?(a.length>1?a.filter(x=>x!==v):a):(a.length<(max||99)?a.concat(v):a);
 const fbNum=v=>isNaN(+v)?v:+v;
@@ -1429,7 +1435,8 @@ function fbBuilder(){
   ex("sq_be","be",v=>v?"at "+v+"×":"none");ex("sq_pa","parcial",v=>v?"half at "+v+"×":"none");
   fbChips(q("sq_co"),[["1","Yes"],["0","No"]],v=>(v==="1")===c.contra,v=>{c.contra=v==="1"});
   fbChips(q("sq_ci"),[["a veces","Sometimes"],["siempre","Always"],["nunca","Never"]],v=>v===c.cierre,v=>{c.cierre=v});
-  ["pob","gens","min_n","min_pf","min_rdd","auto_rt"].forEach(k=>{const i=q("sq_"+k);i.value=c[k];i.onchange=()=>{c[k]=+i.value;fbBuilder()}});
+  fbChips(q("sq_rk"),[["rdd","Return / drawdown"],["pf","Profit Factor"],["suma","Net profit"],["estab","Stability (straight curve)"]],v=>v===(c.rank||"rdd"),v=>{c.rank=v});
+  ["pob","gens","min_n","min_pf","min_rdd","auto_rt","mut","nuevo"].forEach(k=>{const i=q("sq_"+k);i.value=c[k];i.onchange=()=>{c[k]=+i.value;fbBuilder()}});
   const min=Math.ceil(c.mercados.length/4)*(c.datos==="m5"?4:1.2)*(c.pob*c.gens/480)*Math.max(1,c.tfs.length/3);
   q("sq_txt").textContent=`${c.bloques.length} building blocks · ${c.mercados.length} market(s) × ${c.tfs.length} timeframe(s) · about ${Math.max(1,Math.round(min))} min.`;
 }
@@ -1472,7 +1479,7 @@ const FBCOL=[["i","#",x=>x.i],["mercado","Market",x=>x.mercado],["tf","TF",x=>x.
   ["dd","Max DD",x=>Math.max(x.is_.dd,x.oos.dd)],["rdd","Ret/DD OOS",x=>x.oos.rdd],["gana","Win % OOS",x=>x.oos.gana],["rt","Retest",x=>FB.rt[x.i]?(FB.rt[x.i].pasa?2:1):0]];
 function fbTabla(){
   const db=FB.db;if(!db)return;const [k,s]=FB.orden,col=FBCOL.find(c=>c[0]===k);
-  const F=db.filas.filter(x=>x.oos.pf>=FB.filtro).sort((a,b)=>{const x=col[2](a),y=col[2](b);return (x>y?1:x<y?-1:0)*s});
+  const F=db.filas.filter(x=>x.oos.pf>=FB.filtro&&x.is_.n+x.oos.n>=(FB.fn||0)&&x.oos.rdd>=(FB.frd||0)&&(!FB.frt||(FB.rt[x.i]&&(FB.frt<2||FB.rt[x.i].pasa)))).sort((a,b)=>{const x=col[2](a),y=col[2](b);return (x>y?1:x<y?-1:0)*s});
   const dir=l=>l===1?"Long":l===-1?"Short":"Both",rt=x=>{const r=FB.rt[x.i];return r?`<b class="${r.pasa?"verde":"amb"}">${fbK(r)}/${fbN(r)}</b>`:"–"};
   $("sq_dbn").textContent=`${F.length} of ${db.filas.length} strategies`;
   $("sq_tab").innerHTML=`<thead><tr><th></th>${FBCOL.map(c=>`<th data-k="${c[0]}" class="${c[0]===k?"on":""}">${c[1]}${c[0]===k?(s<0?" ▾":" ▴"):""}</th>`).join("")}</tr></thead><tbody>`
@@ -1491,15 +1498,16 @@ function fbCurvaSvg(c){
 async function fbDetalle(i){
   FB.ver=i;fbTabla();const x=FB.db.filas.find(f=>f.i===i),r=FB.rt[i],d=$("sq_det"),f=(a,v)=>`<div class="pcf"><span>${a}</span><b>${v}</b></div>`;
   d.hidden=false;
-  d.innerHTML=`<div class="sec"><h2>#${i} · ${x.mercado} ${x.tf}</h2><button class="btn" id="sq_cer" style="padding:6px 14px;font-size:13px">Close</button></div><div id="sq_cv"><p class="nota">Loading equity curve…</p></div>`
+  d.innerHTML=`<div class="sec"><h2>#${i} · ${x.mercado} ${x.tf}${x.origen?" · "+fbEsc(x.origen):""}</h2><button class="btn" id="sq_cer" style="padding:6px 14px;font-size:13px">Close</button></div><div id="sq_cv"><p class="nota">Loading equity curve…</p></div>`
     +`<p style="font-size:13.5px;line-height:1.5;color:var(--tx2)">${fbEsc(x.reglas)}</p>`
     +`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px"><button class="btn" id="sq_addp" style="padding:8px 14px;font-size:13px"></button><button class="btn" id="sq_mej" style="padding:8px 14px;font-size:13px" title="New project: genetic search that starts from this strategy">Improve it</button></div>`
     +`<div class="sqw"><table class="sqt"><thead><tr><th></th><th>Trades</th><th>Profit (R)</th><th>Profit Factor</th><th>Max DD (R)</th><th>Ret/DD</th><th>Win %</th></tr></thead><tbody>`
-    +[["In-sample",x.is_],["Out-of-sample",x.oos]].map(([t,m])=>`<tr><td>${t}</td><td>${m.n}</td><td>${m.suma}</td><td>${m.pf}</td><td>${m.dd}</td><td>${m.rdd}</td><td>${m.gana}</td></tr>`).join("")+`</tbody></table></div><div id="sq_st"></div>`
+    +[["In-sample",x.is_],["Out-of-sample",x.oos]].map(([t,m])=>`<tr><td>${t}</td><td>${m.n}</td><td>${m.suma}</td><td>${m.pf}</td><td>${m.dd}</td><td>${m.rdd}</td><td>${m.gana}</td></tr>`).join("")+`</tbody></table></div><div id="sq_st"></div><div id="sq_wi"></div><div id="sq_op"></div>`
     +(r?`<div class="fbl" style="margin-top:14px">Retester · ${r.pasa?`<b class="verde">passed all ${fbN(r)}</b>`:"failed "+(fbN(r)-fbK(r))+" of "+fbN(r)}</div><div class="fbt">`
       +Object.keys(FBT).filter(p=>p in r.ok).map(p=>`<span class="${r.ok[p]?"verde":"rojo"}">${r.ok[p]?"✓":"✗"} ${FBT[p]}</span>`).join("")+`</div>`
       +f("Monte Carlo: chance of ending in profit",Math.round(100*r.mc.prob)+"%")+f("Monte Carlo: worst drop (95%)",r.mc.dd95.toFixed(1)+" R")
-      +f("Buys / sells",r.compras+" R / "+r.ventas+" R")+f("Best of 40 random-entry versions",r.azar.mejor.toFixed(1)+" R vs "+r.suma+" R")+(r.salidas?f("Random exits: best / median of 40",r.salidas.mejor.toFixed(1)+" R / "+r.salidas.mediana.toFixed(1)+" R"):""):`<p class="nota">Not retested yet: tick it in the Databank and press Retest.</p>`)
+      +f("Buys / sells",r.compras+" R / "+r.ventas+" R")+f("Best of 40 random-entry versions",r.azar.mejor.toFixed(1)+" R vs "+r.suma+" R")+(r.salidas?f("Random exits: best / median of 40",r.salidas.mejor.toFixed(1)+" R / "+r.salidas.mediana.toFixed(1)+" R"):"")
+      +(r.precision?f("Higher precision · 5-min candles, 2018 – Jun 2024",`PF ${r.precision.pf} vs ${r.precision.pf_ic} · ${r.precision.suma} R vs ${r.precision.suma_ic} R`):"")+fbMC(r):`<p class="nota">Not retested yet: tick it in the Databank and press Retest.</p>`)
     +`<div class="fbl" style="margin-top:14px">Export · rules for the Factory bot in MT5 ("Genoma" input)</div><pre class="fblog" id="sq_gen">${fbEsc(r?r.genoma:fbGenoma(x.g))}</pre>`
     +`<button class="btn" id="sq_cop" style="margin-top:8px;padding:8px 14px;font-size:13px">Copy</button> <button class="btn" id="sq_set" style="margin-top:8px;padding:8px 14px;font-size:13px">Download .set for MT5</button><p class="nota">Not for a real account until it passes the vault test and 3 months in a demo.</p>`;
   $("sq_cer").onclick=()=>{d.hidden=true;FB.ver=null;fbTabla()};
@@ -1511,7 +1519,7 @@ async function fbDetalle(i){
   $("sq_set").onclick=()=>{const t=`Genoma=${$("sq_gen").textContent}\r\nRiesgoPct=${fbPct()}\r\nPermitirCuenta=false\r\nNombre=Fab_${x.mercado}_${x.tf}\r\n`,a=document.createElement("a");
     a.href=URL.createObjectURL(new Blob([t],{type:"text/plain"}));a.download=`Fab_${x.mercado}_${x.tf}_${FB.pr}_${i}.set`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
   d.scrollIntoView({behavior:"smooth",block:"start"});
-  try{const c=await fbCurva(key);if(FB.ver===i){$("sq_cv").innerHTML=fbCurvaSvg(c);$("sq_st").innerHTML=fbStats(c)}}catch(e){$("sq_cv").innerHTML=`<p class="nota">Couldn't load the curve.</p>`}
+  try{const c=await fbCurva(key);if(FB.ver===i){$("sq_cv").innerHTML=fbCurvaSvg(c)+fbDD(c);$("sq_st").innerHTML=fbStats(c);fbWhatIf(c);fbOptimizer(i,c)}}catch(e){$("sq_cv").innerHTML=`<p class="nota">Couldn't load the curve.</p>`}
 }
 function fbGenoma(g){const n=v=>String(+v),l=cs=>(cs||[]).map(c=>[c[0]].concat(c.slice(1).map(n)).join(":")).join(",");
   return `tf=${g.tf};lado=${g.lado};conds=${l(g.conds)};orden=${[g.orden[0]].concat(g.orden.slice(1).map(n)).join(":")};sl=${n(g.sl)};tp=${n(g.tp)};trail=${n(g.trail)};barras=${g.barras};cierre=${+g.cierre};horas=${g.horas?g.horas[0]+"-"+g.horas[1]:""};condsv=${l(g.conds_v)};be=${n(g.be||0)};parcial=${n(g.parcial||0)};contra=${+!!g.contra}`}
@@ -1543,8 +1551,8 @@ function fbStats(c){
     +fbF("Median time in a trade",`${s.horas} h · in the market ${s.expo}% of the time`)+fbF("Longs",`${s.compras[0]} trades · ${fbSg(s.compras[1])} R`)
     +fbF("Shorts",`${s.ventas[0]} trades · ${fbSg(s.ventas[1])} R`)+fbF("Months in profit",`${s.meses_pos}% · worst month ${fbSg(s.peor_mes*k)}%`)+`</div>`
     +`<div class="fbl" style="margin-top:14px">Monthly results · % of the account</div>`+fbMeses(Object.fromEntries(Object.entries(c.meses).map(([m,v])=>[m,v*k])))
-    +`<details style="margin-top:12px"><summary class="fbl" style="cursor:pointer">Last ${c.ops.length} trades</summary><div class="sqw" style="max-height:380px;overflow:auto"><table class="sqt sqm"><thead><tr><th>Open</th><th>Close</th><th>Dir</th><th>Entry</th><th>Exit</th><th>R</th></tr></thead><tbody>`
-    +c.ops.slice().reverse().map(o=>`<tr><td>${o[0].replace("T"," ")}</td><td>${o[1].replace("T"," ")}</td><td>${o[2]>0?"Long":"Short"}</td><td>${o[3]}</td><td>${o[4]}</td><td class="${o[5]>0?"verde":"rojo"}">${fbSg(o[5],2)}</td></tr>`).join("")+"</tbody></table></div></details>";
+    +`<details style="margin-top:12px"><summary class="fbl" style="cursor:pointer">Last ${Math.min(200,c.ops.length)} trades</summary><div class="sqw" style="max-height:380px;overflow:auto"><table class="sqt sqm"><thead><tr><th>Open</th><th>Close</th><th>Dir</th><th>Entry</th><th>Exit</th><th>R</th></tr></thead><tbody>`
+    +c.ops.slice(-200).reverse().map(o=>`<tr><td>${o[0].replace("T"," ")}</td><td>${o[1].replace("T"," ")}</td><td>${o[2]>0?"Long":"Short"}</td><td>${o[3]}</td><td>${o[4]}</td><td class="${o[5]>0?"verde":"rojo"}">${fbSg(o[5],2)}</td></tr>`).join("")+"</tbody></table></div></details>";
 }
 function fbGuardarPort(){LS.set("fab_port",JSON.stringify(FB.port))}
 // la curva y los números de una estrategia: la Fábrica tarda unos segundos la primera vez (después la guarda); si se pasa del tope, reintenta
@@ -1584,9 +1592,86 @@ async function fbPortafolio(){
 $("sq_cta").value=fbCta();$("sq_rie").value=fbPct();
 $("sq_cta").onchange=()=>{LS.set("fab_cta",Math.max(100,+$("sq_cta").value||5000));$("sq_cta").value=fbCta();if(FB.ver!=null)fbDetalle(FB.ver)};
 $("sq_rie").onchange=()=>{LS.set("fab_rie",Math.min(5,Math.max(0.05,+$("sq_rie").value||0.5)));$("sq_rie").value=fbPct();if(FB.ver!=null)fbDetalle(FB.ver)};
+// ---- agregado 29/11 (2): bajada, What-if, análisis por día y hora, Monte Carlo con niveles de confianza y Optimizer (como StrategyQuant)
+const FBDIAS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function fbMed(R){let s=0,g=0,p=0,pk=0,dd=0,w=0;for(const v of R){s+=v;if(v>0){g+=v;w++}else p-=v;pk=Math.max(pk,s);dd=Math.max(dd,pk-s)}
+  return {n:R.length,suma:s,pf:p?g/p:(g?9.99:0),dd,rdd:dd?s/dd:0,gana:R.length?100*w/R.length:0}}
+function fbDD(c){
+  if(!c.ops||!c.ops.length)return"";let s=0,pk=0;const d=c.ops.map(o=>{s+=o[5];pk=Math.max(pk,s);return s-pk}),n=d.length,mn=Math.min(-1,...d),X=i=>(300*i/Math.max(1,n-1)).toFixed(1);
+  const k=Math.max(1,Math.floor(n/400)),pts=d.filter((_,i)=>i%k===0||i===n-1).map((v,j,a)=>X(Math.min(n-1,j*k))+","+(40*v/mn).toFixed(1));
+  return `<div class="mut" style="font-size:11px;margin-top:8px">Drawdown (worst drop ${(-mn).toFixed(1)} R)</div><svg class="gr" viewBox="0 0 300 40" preserveAspectRatio="none" style="height:56px">`
+    +`<polygon fill="var(--rojo,#e5484d)" fill-opacity=".25" stroke="none" points="0,0 ${pts.join(" ")} 300,0"/></svg>`;
+}
+function fbTablaGrupos(t,ops,clave,etq){
+  const G={};ops.forEach(o=>{const k=clave(o);(G[k]=G[k]||[]).push(o[5])});
+  return `<div class="fbl" style="margin-top:12px">${t}</div><div class="sqw"><table class="sqt sqm"><thead><tr><th></th><th>Trades</th><th>Profit (R)</th><th>Profit Factor</th><th>Win %</th></tr></thead><tbody>`
+    +Object.keys(G).sort((a,b)=>a-b).map(k=>{const m=fbMed(G[k]);return `<tr><td>${etq(k)}</td><td>${m.n}</td><td class="${m.suma>0?"verde":"rojo"}">${fbSg(m.suma)}</td><td>${m.pf.toFixed(2)}</td><td>${m.gana.toFixed(0)}</td></tr>`}).join("")+"</tbody></table></div>";
+}
+function fbWhatIf(c){
+  const el=$("sq_wi");if(!c.ops||!c.ops.length){el.innerHTML="";return}
+  const W=FB.wi||(FB.wi={l:true,s:true,dias:[1,2,3,4,5],h0:0,h1:24,top:0}),dia=o=>new Date(o[0].slice(0,10)+"T00:00Z").getUTCDay(),hora=o=>+o[0].slice(11,13);
+  el.innerHTML=`<div class="fbl" style="margin-top:16px">What-if · what if it only traded…</div>`
+    +`<div class="fsel" id="sq_wil"></div><div class="fsel" id="sq_wid"></div>`
+    +`<div class="sqg"><label>Entry from (server hour)<input type="number" id="sq_wh0" min="0" max="23" value="${W.h0}"></label><label>to<input type="number" id="sq_wh1" min="1" max="24" value="${W.h1}"></label>`
+    +`<label>Remove best trades %<input type="number" id="sq_wtop" min="0" max="50" value="${W.top}"></label></div><div id="sq_wir"></div>`
+    +`<details style="margin-top:10px"><summary class="fbl" style="cursor:pointer">Analysis by day and hour</summary>`+fbTablaGrupos("By day of entry",c.ops,dia,k=>FBDIAS[k])+fbTablaGrupos("By hour of entry (server time)",c.ops,hora,k=>String(k).padStart(2,"0")+":00")+`</details>`;
+  const pintar=()=>{
+    fbChips($("sq_wil"),[["l","Longs"],["s","Shorts"]],v=>W[v],v=>{if(W[v]&&!W[v==="l"?"s":"l"])return;W[v]=!W[v]},()=>pintar());
+    fbChips($("sq_wid"),[1,2,3,4,5,0,6].map(d=>[d,FBDIAS[d]]),v=>W.dias.includes(+v),v=>{W.dias=fbTog(W.dias,+v)},()=>pintar());
+    let O=c.ops.filter(o=>(o[2]>0?W.l:W.s)&&W.dias.includes(dia(o))&&hora(o)>=W.h0&&hora(o)<W.h1);
+    if(W.top>0&&O.length){const lim=O.map(o=>o[5]).sort((a,b)=>b-a)[Math.floor(O.length*W.top/100)];const sac=Math.floor(O.length*W.top/100);let q=0;O=O.filter(o=>!(o[5]>=lim&&q++<sac))}
+    const m=fbMed(O.map(o=>o[5])),b=fbMed(c.ops.map(o=>o[5])),R1=fbR1();let s=0;
+    $("sq_wir").innerHTML=`<div class="sqw"><table class="sqt sqm"><thead><tr><th></th><th>Trades</th><th>Profit (R)</th><th>Profit</th><th>Profit Factor</th><th>Max DD (R)</th><th>Ret/DD</th><th>Win %</th></tr></thead><tbody>`
+      +[["All trades",b],["What-if",m]].map(([t,x])=>`<tr><td>${t}</td><td>${x.n}</td><td>${fbSg(x.suma)}</td><td>${fbUsd(x.suma*R1)}</td><td>${x.pf.toFixed(2)}</td><td>${x.dd.toFixed(1)}</td><td>${x.rdd.toFixed(1)}</td><td>${x.gana.toFixed(0)}</td></tr>`).join("")+"</tbody></table></div>"
+      +(O.length?fbCurvaSvg({t:O.map(o=>o[1].slice(0,10)),r:O.map(o=>+(s+=o[5]).toFixed(2)),corte:c.corte}):"");
+  };
+  pintar();
+  ["sq_wh0","sq_wh1","sq_wtop"].forEach((id,j)=>$(id).onchange=()=>{const v=+$(id).value||0;W[["h0","h1","top"][j]]=Math.max(0,Math.min(j===1?24:j===2?50:23,v));pintar()});
+}
+function fbMC(r){const n=r.mc.niveles;if(!n)return"";
+  return `<div class="fbl" style="margin-top:12px">Monte Carlo · 1,000 runs with trades resampled and 10% skipped</div><div class="sqw"><table class="sqt sqm"><thead><tr><th>Confidence</th><th>Profit at least (R)</th><th>Worst drop at most (R)</th><th>Ret/DD</th></tr></thead><tbody>`
+    +Object.keys(n).map(k=>`<tr><td>${k}%</td><td class="${n[k][0]>0?"verde":"rojo"}">${fbSg(n[k][0])}</td><td>${n[k][1]}</td><td>${n[k][1]?(n[k][0]/n[k][1]).toFixed(1):"–"}</td></tr>`).join("")+"</tbody></table></div>";
+}
+function fbOptimizer(i,c){
+  const el=$("sq_op"),P=c.params||[];if(!P.length){el.innerHTML="";return}
+  const opt=(sel)=>P.map(p=>`<option value="${fbEsc(p[0])}"${p[0]===sel?" selected":""}>${fbEsc(p[1].replace(/^(\w+)/,m=>FB.op.bloques.some(b=>b.k===m)?fbLbl(m):m))}</option>`).join("");
+  el.innerHTML=`<div class="fbl" style="margin-top:16px">Optimizer · try every value of 1 or 2 settings</div>`
+    +`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="sq_ox" class="sqsel" style="max-width:240px">${opt("sl")}</select><span class="mut">×</span>`
+    +`<select id="sq_oy" class="sqsel" style="max-width:240px"><option value="">(only one)</option>${opt("tp")}</select>`
+    +`<button class="btn" id="sq_or" style="padding:8px 14px;font-size:13px">Run</button></div><div class="fsel" id="sq_om" style="margin-top:8px"></div><div id="sq_og"><p class="nota">Loading…</p></div>`
+    +`<p class="nota">Choosing by in-sample is how strategies get over-fitted: look for a wide green area, not the single best cell, and check it out-of-sample.</p>`;
+  $("sq_or").onclick=async()=>{const x=$("sq_ox").value,y=$("sq_oy").value;if(x===y)return;$("sq_or").disabled=true;$("sq_og").innerHTML=`<p class="nota">Running on the PC…</p>`;
+    await fbCorrer(`fabrica/api/correr?que=optimizar&s=${FB.pr}&i=${i}&x=${encodeURIComponent(x)}${y?"&y="+encodeURIComponent(y):""}`,{method:"POST"});
+    const pr=FB.pr;for(let t=0;t<120;t++){await new Promise(z=>setTimeout(z,4000));if(FB.ver!==i||FB.pr!==pr)return;
+      try{const e=await (await api("fabrica/api/fab/estado")).json();if(!e.corriendo)break}catch(e){}}
+    fbOptCargar(i)};
+  fbOptCargar(i);
+}
+async function fbOptCargar(i){
+  try{FB.opt=await (await api(`fabrica/api/fab/opt?s=${FB.pr}`)).json()}catch(e){FB.opt={}}
+  if(FB.ver===i)fbOptPintar(i);
+}
+function fbOptPintar(i){
+  const o=FB.opt&&FB.opt[i],el=$("sq_og");if(!el)return;if($("sq_or"))$("sq_or").disabled=false;
+  if(!o){el.innerHTML=`<p class="nota">Not optimized yet: pick the settings and press Run.</p>`;$("sq_om").innerHTML="";return}
+  if($("sq_ox")){$("sq_ox").value=o.ejes[0][0];$("sq_oy").value=o.ejes[1]?o.ejes[1][0]:""}
+  const M=FB.om||(FB.om="is"),val=c=>M==="is"?c[0].pf:M==="oos"?c[1].pf:c[0].suma,cx=o.xs.indexOf(o.ejes[0][2]),cy=o.ejes[1]?o.ys.indexOf(o.ejes[1][2]):0;
+  fbChips($("sq_om"),[["is","Profit Factor in-sample"],["oos","Profit Factor out-of-sample"],["r","Profit in-sample (R)"]],v=>v===M,v=>{FB.om=v},()=>fbOptPintar(i));
+  const vs=o.celdas.flat().map(val),mx=Math.max(...vs),mn=Math.min(...vs),bg=v=>{const b=M==="r"?0:1;return v>=b?`rgba(48,164,108,${(0.12+0.6*(v-b)/Math.max(1e-9,mx-b)).toFixed(2)})`:`rgba(229,72,77,${(0.15+0.5*(b-v)/Math.max(1e-9,b-mn)).toFixed(2)})`};
+  const nx=o.ejes[0][1],ny=o.ejes[1]?o.ejes[1][1]:"";
+  el.innerHTML=`<div class="sqw"><table class="sqt sqm sqh"><thead><tr><th>${fbEsc(ny?ny+" ↓ · ":"")}${fbEsc(nx)} →</th>${o.xs.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>`
+    +o.celdas.map((f,y)=>`<tr><td>${o.ys[y]==null?"":o.ys[y]}</td>${f.map((c,x)=>`<td data-x="${x}" data-y="${y}" title="In-sample: ${c[0].n} trades, PF ${c[0].pf}, ${c[0].suma} R · Out-of-sample: ${c[1].n} trades, PF ${c[1].pf}, ${c[1].suma} R" style="background:${bg(val(c))};cursor:pointer;${x===cx&&y===cy?"outline:2px solid var(--pri);outline-offset:-2px":""}">${M==="r"?val(c).toFixed(0):val(c).toFixed(2)}</td>`).join("")}</tr>`).join("")
+    +`</tbody></table></div><p class="nota">Outlined = current settings. Tap a cell to see it and add that version to the Databank.</p><div id="sq_oc"></div>`;
+  el.querySelector("tbody").onclick=e=>{const td=e.target.closest("td[data-x]");if(!td)return;const x=+td.dataset.x,y=+td.dataset.y,c=o.celdas[y][x];
+    $("sq_oc").innerHTML=`<div class="pcf"><span>${fbEsc(nx)} ${o.xs[x]}${ny?" · "+fbEsc(ny)+" "+o.ys[y]:""}</span><b>IS PF ${c[0].pf} · ${c[0].n} trades · OOS PF ${c[1].pf} · ${c[1].n} trades</b></div>`
+      +`<button class="btn" id="sq_og2" style="padding:8px 14px;font-size:13px">Add this version to the Databank</button>`;
+    $("sq_og2").onclick=async()=>{$("sq_og2").disabled=true;try{const j=await (await api(`fabrica/api/fab/guardar?s=${FB.pr}&i=${i}&cx=${x}&cy=${y}`,{method:"POST"})).json();
+      if(j.i==null)throw new Error(j.error||"error");FB.db=null;await fbCargarDb();fbDetalle(j.i)}catch(e){$("sq_og2").textContent="Couldn't add it ("+(e.message||e)+")"}}};
+}
 $("sq_tabs").onclick=e=>{const b=e.target.closest("button");if(b){FB.tab=b.dataset.x;LS.set("fab_tab",FB.tab);fbTabs()}};
 $("sq_pr").onchange=()=>{FB.pr=$("sq_pr").value;FB.db=null;$("sq_det").hidden=true;fbCargarDb()};
 $("sq_fil").onchange=()=>{FB.filtro=+$("sq_fil").value||0;fbTabla()};
+$("sq_fn").onchange=()=>{FB.fn=+$("sq_fn").value||0;fbTabla()};$("sq_frd").onchange=()=>{FB.frd=+$("sq_frd").value||0;fbTabla()};$("sq_frt").onchange=()=>{FB.frt=+$("sq_frt").value;fbTabla()};
 $("sq_tab").onclick=e=>{const th=e.target.closest("th[data-k]");if(th){FB.orden=[th.dataset.k,FB.orden[0]===th.dataset.k?-FB.orden[1]:-1];return fbTabla()}
   const cb=e.target.closest("input[data-c]");if(cb){const i=+cb.dataset.c;cb.checked?FB.sel.add(i):FB.sel.delete(i);if(FB.sel.size>30){FB.sel.delete(i);cb.checked=false}fbTabla();return}
   const tr=e.target.closest("tr[data-i]");if(tr)fbDetalle(+tr.dataset.i)};
