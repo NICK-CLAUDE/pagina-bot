@@ -1701,7 +1701,7 @@ $("sq_ir").onclick=()=>{$("sq_ir").disabled=true;FB.pr=null;fbCorrer("fabrica/ap
 $("sq_ret").onclick=()=>{if(!FB.sel.size)return;$("sq_ret").disabled=true;fbCorrer(`fabrica/api/correr?que=retest&s=${FB.pr}&ids=${[...FB.sel].join(",")}`,{method:"POST"});FB.db=null};
 $("fb_parar").onclick=async()=>{if(!confirm("Stop it? What it found so far is lost."))return;try{await api("fabrica/api/parar",{method:"POST"})}catch(e){}setTimeout(cargarFab,1000)};
 {const h=SOLO?"fabrica":location.hash.slice(1)||LS.get("panel_vista");if(TITULOS[h]&&(SOLO||h!=="fabrica"))irA(h)}   // al recargar vuelve a la última pestaña
-if(FIJA&&!CLAVE)pedirClave();
+if(FIJA&&!CLAVE&&!SOLO)pedirClave();   // la app Factory no pide clave
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 // cuenta regresiva al cierre de la vela: las velas vienen en hora del servidor (GMT+2 invierno / +3 verano, horario de EE.UU.)
