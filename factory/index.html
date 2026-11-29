@@ -516,6 +516,7 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
       <div class="fbl">Start from a template</div><div class="fsel" id="sq_pl"></div>
       <div class="fbl">Data</div><div class="fsel" id="sq_datos"></div>
       <div class="fbl">Markets (up to 6)</div><div class="fsel" id="sq_merc"></div>
+      <div class="fbl">Basket: each strategy trades ALL the chosen markets at once (more trades per idea, so the luck test can pass; risk is split)</div><div class="fsel" id="sq_cesta"></div>
       <div class="fbl">Timeframes (up to 4)</div><div class="fsel" id="sq_tf"></div>
       <div class="fbl">Periods</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px" id="sq_per"></div>
       <div class="fbl">Direction</div><div class="fsel" id="sq_lado"></div>
@@ -547,6 +548,9 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
     <div class="card"><div class="sec"><h2>Queue</h2><span class="mut" id="sq_coln"></span></div>
       <p class="nota" style="margin-top:0">Set up a search, press "Add to queue", change the settings, add another… and go to sleep: they run one after another on the PC (each one with its automatic retest). Better 3–8 searches with a clear idea than 20 at random: every search adds to how many strategies were tried, and the "Not luck" test gets stricter.</p>
       <div class="sqw"><table class="sqt sqm"><thead><tr><th>#</th><th>Search</th><th>Status</th><th>Project</th><th>Retested</th><th>Pass all</th><th></th></tr></thead><tbody id="sq_coll"></tbody></table></div>
+      <h3 style="margin:14px 0 6px;font-size:14px">Best for your challenge</h3>
+      <div class="sqw"><table class="sqt sqm"><thead><tr><th>Strategy</th><th>Challenge 10k</th><th>Fails</th><th></th></tr></thead><tbody id="sq_colc"></tbody></table></div>
+      <p class="nota">Raises the simulated pass chance by 1+ point with your bots, does not lower it even if it were luck, does not clash with a market your bots trade (no hedging), wins on Funding Pips prices and is different from your bots. Nothing goes to an account without your OK.</p>
       <h3 style="margin:14px 0 6px;font-size:14px">Best of the queue</h3>
       <div class="sqw"><table class="sqt sqm"><thead><tr><th>Strategy</th><th>Score</th><th>Trades</th><th>PF</th><th>Profit (R)</th><th></th></tr></thead><tbody id="sq_colm"></tbody></table></div>
       <p class="nota">Only strategies that pass ALL the tests, the best one per market and timeframe. "Stop" stops only the one running: to stop the queue, remove the pending ones. Nothing here goes to an account: the next step is "Incubate".</p>
@@ -741,7 +745,7 @@ const fdl=t=>new Date(AR(t)*1000).toLocaleDateString("en-US",{weekday:"short",mo
 const precio=(v,d)=>Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 const NOM={"Tendencia 4H":"Trend 4H","Williams Ruptura":"Williams Breakout","Rango Asiatico":"Asian Range","Manual / otro":"Manual / other"};
 const nb=n=>NOM[n]||n;   // nombre del bot en inglés (los datos siguen usando el nombre original)
-const INI={"Tendencia 4H":["T4","a1"],"Williams Ruptura":["WB","a2"],"Rango Asiatico":["AR","a3"]};
+const INI={"Tendencia 4H":["T4","a1"],"Williams Ruptura":["WB","a2"],"Rango Asiatico":["AR","a3"],"Fabrica EURUSD":["FE","a1"],"Fabrica Dow":["FD","a2"]};
 const avatar=n=>{const a=INI[n]||["B","a1"];return `<span class="av-b ${a[1]}">${a[0]}</span>`};
 const TITULOS={fabrica:"Factory",pc:"PC",resumen:"Overview",bots:"Bots",graficos:"Charts",historial:"History",resultados:"Results",reglas:"Rules",alertas:"Alerts"};
 const ICONO={verde:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-7"/></svg>',
@@ -871,7 +875,9 @@ function calendario(cal,actualizado){
   c.innerHTML=h;
   $("t_cal").innerHTML=`5 weeks · <span class="${cl(tot)}">${usdS(tot)}</span> · ${verdes}W / ${rojos}L`;
 }
-const DESC={"Tendencia 4H":["ETH · BTC · gold · oil · long only · 4-hour candles",
+const DESC={"Fabrica EURUSD":["EUR/USD · buys and sells · 4-hour candles · from the Factory",["Idea","buys after a dip when the bigger trend is strong, sells after a spike (stochastic + ADX)."],["Risk","0.5% per trade (about $50 on $10,000)."],["Stops","shares the account stops: 4% in the day, 8% in total, closes everything at the target."]],
+ "Fabrica Dow":["Dow Jones · buys and sells · 1-hour candles · from the Factory",["Idea","enters on an indecision candle in the direction of momentum (stochastic + MACD), 10:00-17:00 server time, at most 1 trade a day."],["Risk","0.5% per trade (about $30-45 on $10,000 because of the minimum lot)."],["Stops","shares the account stops: 4% in the day, 8% in total, closes everything at the target."]],
+ "Tendencia 4H":["ETH · BTC · gold · oil · long only · 4-hour candles",
   ["Idea","buys when the price rises strongly and keeps the trade open for several days."],
   ["Risk","1% per trade (about $50 on $5,000), with a Stop Loss from the moment it opens."],
   ["Stops","closes everything if it loses 4% in the day or 9% in total."]],
@@ -1198,7 +1204,7 @@ function detalleTrade(h,cerrable){
     </div>`;
 }
 // riesgo de los presets cargados: fondeada (fondeada_5k_*) y challenge con riesgo x2 (challenge_10k_*_etapa1)
-const INFO_CH={"Tendencia 4H":["ETH · BTC · gold · oil","2%"],"Williams Ruptura":["Nasdaq · S&P 500","1.12% and 0.84%"],"Rango Asiatico":["USD/JPY","0.8%"]};
+const INFO_CH={"Tendencia 4H":["ETH · BTC · gold · oil","2%"],"Williams Ruptura":["Nasdaq · S&P 500","1.12% and 0.84%"],"Rango Asiatico":["USD/JPY","0.8%"],"Fabrica EURUSD":["EUR/USD · Factory","0.5%"],"Fabrica Dow":["Dow Jones · Factory","0.5%"]};
 const INFO_FD={"Williams Ruptura":["Nasdaq · S&P 500","0.28% and 0.21%"],"Rango Asiatico":["USD/JPY","0.2%"]};
 // cobro quincenal: cada 14 días desde la primera operación de la fondeada
 function proxCobro(d){const ts=(d.historial||[]).map(h=>h.ab).concat(d.posiciones.map(p=>p.desde)).filter(Boolean);
@@ -1469,6 +1475,7 @@ function fbBuilder(){
     if(v===c.datos)return;c.datos=v;const o=FB.op.datos[v];c.mercados=c.mercados.filter(m=>o.mercados.includes(m));if(!c.mercados.length)c.mercados=["XAUUSD"];
     c.tfs=c.tfs.filter(t=>o.tfs.includes(t));if(!c.tfs.length)c.tfs=o.tfs.slice(1,3)});
   fbChips(q("sq_merc"),O.mercados.map(m=>[m,m]),v=>c.mercados.includes(v),v=>{c.mercados=fbTog(c.mercados,v,6)});
+  fbChips(q("sq_cesta"),[["0","No · one market per strategy"],["1","Yes · basket"]],v=>(v==="1")===!!c.cesta,v=>{c.cesta=v==="1"});
   fbChips(q("sq_tf"),O.tfs.map(t=>[t,t]),v=>c.tfs.includes(v),v=>{c.tfs=fbTog(c.tfs,v,4)});
   q("sq_per").innerHTML=`<span class="chip azul">In-sample ${O.cortes[0].slice(0,4)}–${+O.cortes[1].slice(0,4)-1}</span> <span class="chip amb">Out-of-sample ${O.cortes[1].slice(0,7)} → ${O.cortes[2].slice(0,7)}</span> <span class="chip gris">Vault ${O.cortes[2].slice(0,7)} → today · locked</span>`;
   fbChips(q("sq_lado"),[["ambos","Long & short"],["compra","Long only"],["venta","Short only"],["cualquiera","Any"]],v=>v===c.lado,v=>{c.lado=v});
@@ -1528,13 +1535,15 @@ async function fbCargarDb(){
   }
   fbTabla();fbRetester();
 }
+function fbR2(x){const v=x.sp||[],n=v.length;if(n<3)return 0;const mx=(n-1)/2,my=v.reduce((a,b)=>a+b,0)/n;let sxy=0,sxx=0,syy=0;   // R² de la curva (29/11): 1 = sube recta
+  v.forEach((y,i)=>{sxy+=(i-mx)*(y-my);sxx+=(i-mx)**2;syy+=(y-my)**2});return syy&&sxy>0?Math.round(100*sxy*sxy/(sxx*syy))/100:0}
 function fbSpark(x){const v=x.sp;if(!v||v.length<2)return"";const n=v.length,mn=Math.min(0,...v),mx=Math.max(...v,mn+1),X=i=>(84*i/(n-1)).toFixed(1),Y=a=>(22-20*(a-mn)/(mx-mn)).toFixed(1);
   const k=Math.min(Math.max(x.spk||0,0),n-1),p=v.map((a,i)=>X(i)+","+Y(a)),c=x.oos.suma>0?"var(--verde,#30a46c)":"var(--rojo,#e5484d)";
   return `<svg viewBox="0 0 84 24" width="84" height="24" style="display:block"><line x1="0" x2="84" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ln)" stroke-width="1"/>`
     +`<polyline fill="none" stroke="var(--pri)" stroke-width="1.5" points="${p.slice(0,k+1).join(" ")}"/>`+(k<n-1?`<polyline fill="none" stroke="${c}" stroke-width="1.5" points="${p.slice(k).join(" ")}"/>`:"")+`</svg>`}
 const FBCOL=[["i","#",x=>x.i],["mercado","Market",x=>x.mercado],["tf","TF",x=>x.tf],["sp","Equity",x=>x.is_.suma+x.oos.suma],["lado","Dir",x=>x.lado],["n","Trades",x=>x.is_.n+x.oos.n],
   ["isPf","PF IS",x=>x.is_.pf],["oosPf","PF OOS",x=>x.oos.pf],["isR","Profit IS",x=>x.is_.suma],["oosR","Profit OOS",x=>x.oos.suma],
-  ["dd","Max DD",x=>Math.max(x.is_.dd,x.oos.dd)],["rdd","Ret/DD OOS",x=>x.oos.rdd],["gana","Win % OOS",x=>x.oos.gana],["rt","Retest",x=>FB.rt[x.i]?(FB.rt[x.i].pasa?2:1):0]];
+  ["dd","Max DD",x=>Math.max(x.is_.dd,x.oos.dd)],["rdd","Ret/DD OOS",x=>x.oos.rdd],["gana","Win % OOS",x=>x.oos.gana],["r2","R² curve",x=>fbR2(x)],["rt","Retest",x=>FB.rt[x.i]?(FB.rt[x.i].pasa?2:1):0]];
 function fbTabla(){
   const db=FB.db;if(!db)return;const [k,s]=FB.orden,col=FBCOL.find(c=>c[0]===k);
   const F=db.filas.filter(x=>x.oos.pf>=FB.filtro&&x.is_.n+x.oos.n>=(FB.fn||0)&&x.oos.rdd>=(FB.frd||0)&&(!FB.frt||(FB.rt[x.i]&&(FB.frt<2||FB.rt[x.i].pasa)))).sort((a,b)=>{const x=col[2](a),y=col[2](b);return (x>y?1:x<y?-1:0)*s});
@@ -1543,7 +1552,7 @@ function fbTabla(){
   $("sq_tab").innerHTML=`<thead><tr><th></th>${FBCOL.map(c=>`<th data-k="${c[0]}" class="${c[0]===k?"on":""}">${c[1]}${c[0]===k?(s<0?" ▾":" ▴"):""}</th>`).join("")}</tr></thead><tbody>`
     +F.map(x=>`<tr data-i="${x.i}" class="${FB.ver===x.i?"on":""}"><td><input type="checkbox" data-c="${x.i}" ${FB.sel.has(x.i)?"checked":""}></td><td>${x.i}</td><td>${x.mercado}</td><td>${x.tf}</td><td>${fbSpark(x)}</td><td>${dir(x.lado)}</td><td>${x.is_.n+x.oos.n}</td>`
     +`<td>${x.is_.pf}</td><td class="${x.oos.pf>=1.2?"verde":x.oos.pf<1?"rojo":""}">${x.oos.pf}</td><td>${x.is_.suma}</td><td class="${x.oos.suma>0?"verde":"rojo"}">${x.oos.suma}</td>`
-    +`<td>${Math.max(x.is_.dd,x.oos.dd)}</td><td>${x.oos.rdd}</td><td>${x.oos.gana}</td><td>${rt(x)}</td></tr>`).join("")+"</tbody>";
+    +`<td>${Math.max(x.is_.dd,x.oos.dd)}</td><td>${x.oos.rdd}</td><td>${x.oos.gana}</td><td class="${fbR2(x)>=0.9?"verde":""}">${fbR2(x)}</td><td>${rt(x)}</td></tr>`).join("")+"</tbody>";
   $("sq_ret").textContent=FB.sel.size?`Retest ${FB.sel.size} selected`:"Select strategies to retest";
 }
 function fbCurvaSvg(c){
@@ -1564,10 +1573,10 @@ async function fbDetalle(i){
     +(r?`<div class="fbl" style="margin-top:14px">Retester · ${r.pasa?`<b class="verde">passed all ${fbN(r)}</b>`:"failed "+(fbN(r)-fbK(r))+" of "+fbN(r)}</div><div class="fbt">`
       +Object.keys(FBT).filter(p=>p in r.ok).map(p=>`<span class="${r.ok[p]?"verde":"rojo"}">${r.ok[p]?"✓":"✗"} ${FBT[p]}</span>`).join("")+`</div>`
       +f("Monte Carlo: chance of ending in profit",Math.round(100*r.mc.prob)+"%")+f("Monte Carlo: worst drop (95%)",r.mc.dd95.toFixed(1)+" R")
-      +(r.challenge?f("Challenge 10k · your bots + this one at "+r.challenge.riesgo+"% (simulated)",r.challenge.base+"% → "+r.challenge.con+"% pass · if it were pure luck "+r.challenge.sin_ventaja+"%"+(r.challenge.choca?" · <b class=\"rojo\">⚠ clashes: another bot already trades this market (no hedging at Funding Pips)</b>":"")):"")+f("Buys / sells",r.compras+" R / "+r.ventas+" R")+f("Best of 40 random-entry versions",r.azar.mejor.toFixed(1)+" R vs "+r.suma+" R")+(r.salidas?f("Random exits: best / median of 40",r.salidas.mejor.toFixed(1)+" R / "+r.salidas.mediana.toFixed(1)+" R"):"")
+      +(r.challenge?f("Challenge 10k · your bots + this one at "+r.challenge.riesgo+"% (quick simulation, closed trades only: the full one with floating losses and minimum lots gives ~6 points less)",r.challenge.base+"% → "+r.challenge.con+"% pass · if it were pure luck "+r.challenge.sin_ventaja+"%"+(r.challenge.choca?" · <b class=\"rojo\">⚠ clashes: another bot already trades this market (no hedging at Funding Pips)</b>":"")):"")+f("Buys / sells",r.compras+" R / "+r.ventas+" R")+f("Best of 40 random-entry versions",r.azar.mejor.toFixed(1)+" R vs "+r.suma+" R")+(r.salidas?f("Random exits: best / median of 40",r.salidas.mejor.toFixed(1)+" R / "+r.salidas.mediana.toFixed(1)+" R"):"")
       +(r.precision?f("Higher precision · 5-min candles, 2018 – Jun 2024",`PF ${r.precision.pf} vs ${r.precision.pf_ic} · ${r.precision.suma} R vs ${r.precision.suma_ic} R`):"")+fbMC(r):`<p class="nota">Not retested yet: tick it in the Databank and press Retest.</p>`)
     +`<div class="fbl" style="margin-top:14px">Export · rules for the Factory bot in MT5 ("Genoma" input)</div><pre class="fblog" id="sq_gen">${fbEsc(r?r.genoma:fbGenoma(x.g))}</pre>`
-    +`<button class="btn" id="sq_cop" style="margin-top:8px;padding:8px 14px;font-size:13px">Copy</button> <button class="btn" id="sq_set" style="margin-top:8px;padding:8px 14px;font-size:13px">Download .set for MT5</button><p class="nota">Not for a real account until it passes the vault test and 3 months in a demo.</p>`;
+    +`<button class="btn" id="sq_cop" style="margin-top:8px;padding:8px 14px;font-size:13px">Copy</button> <button class="btn" id="sq_set" style="margin-top:8px;padding:8px 14px;font-size:13px">Download .set for MT5</button><p class="nota">Not for a real account until it passes the vault test and 3 months in a demo.</p>${x.mercado.includes("+")?`<p class="nota">Basket: load this same .set on one chart of each market (${fbEsc(fbGenoma?(x.reglas||"").split(" en velas")[0]:"")}), with the risk split between them.</p>`:""}`;
   $("sq_cer").onclick=()=>{d.hidden=true;FB.ver=null;fbTabla()};
   $("sq_cop").onclick=()=>{const t=$("sq_gen").textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$("sq_cop").textContent="Copied",()=>$("sq_cop").textContent="Select the text to copy")};
   const key=FB.pr+":"+i,enP=()=>FB.port.some(p=>p.k===key),pb=()=>$("sq_addp").textContent=enP()?"✓ In portfolio · remove":"Add to portfolio";pb();
@@ -1823,8 +1832,12 @@ async function fbCola(){
   $("sq_colm").innerHTML=M.length?M.map(m=>`<tr><td>#${m.s} · #${m.i} ${fbEsc(m.mercado)} ${fbEsc(m.tf)}</td><td>${m.puntaje}</td><td>${m.ops}</td><td>${m.pf}</td><td>${fbSg(m.suma)}</td>`
     +`<td><button class="btn" data-o="${m.s}" style="padding:3px 8px;font-size:11px">Open</button></td></tr>`).join("")
     :`<tr><td colspan="6" class="mut">None yet (it fills in as the searches finish).</td></tr>`;
+  const C=d.para_challenge||[];
+  $("sq_colc").innerHTML=C.length?C.map(m=>`<tr><td>#${m.s} · #${m.i} ${fbEsc(m.mercado)} ${fbEsc(m.tf)}</td><td>${m.base}% → <b class="verde">${m.con}%</b> · ${m.riesgo}%/trade</td>`
+    +`<td class="mut">${m.fallan.length?fbEsc(m.fallan.join(", ")):"none"}</td><td><button class="btn" data-o="${m.s}" style="padding:3px 8px;font-size:11px">Open</button></td></tr>`).join("")
+    :`<tr><td colspan="4" class="mut">None yet.</td></tr>`;
   document.querySelectorAll("#sq_coll button[data-q]").forEach(b=>b.onclick=async()=>{try{await api("fabrica/api/fab/cola?quitar="+b.dataset.q,{method:"POST"})}catch(e){}fbCola()});
-  document.querySelectorAll("#sq_coll button[data-o],#sq_colm button[data-o]").forEach(b=>b.onclick=()=>{FB.pr=b.dataset.o;FB.db=null;$("sq_pr").value=FB.pr;FB.tab="databank";fbTabs()});
+  document.querySelectorAll("#sq_coll button[data-o],#sq_colm button[data-o],#sq_colc button[data-o]").forEach(b=>b.onclick=()=>{FB.pr=b.dataset.o;FB.db=null;$("sq_pr").value=FB.pr;FB.tab="databank";fbTabs()});
 }
 $("sq_ret").onclick=()=>{if(!FB.sel.size)return;$("sq_ret").disabled=true;fbCorrer(`fabrica/api/correr?que=retest&s=${FB.pr}&ids=${[...FB.sel].join(",")}`,{method:"POST"});FB.db=null};
 $("fb_parar").onclick=async()=>{if(!confirm("Stop it? What it found so far is lost."))return;try{await api("fabrica/api/parar",{method:"POST"})}catch(e){}setTimeout(cargarFab,1000)};
