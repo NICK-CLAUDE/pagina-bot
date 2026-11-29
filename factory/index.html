@@ -529,7 +529,10 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
       <div class="fbl">Move stop to breakeven</div><div class="fsel" id="sq_be"></div>
       <div class="fbl">Partial close</div><div class="fsel" id="sq_pa"></div>
       <div class="fbl">Exit on opposite signal</div><div class="fsel" id="sq_co"></div>
-      <div class="fbl">Close at end of New York day</div><div class="fsel" id="sq_ci"></div></div>
+      <div class="fbl">Close at end of New York day</div><div class="fsel" id="sq_ci"></div>
+      <div class="fbl">Close on Friday (before the weekend)</div><div class="fsel" id="sq_vi"></div>
+      <div class="fbl">Exit rules (own conditions that close the trade)</div><div class="fsel" id="sq_rx"></div>
+      <div class="fbl">Max trades per day</div><div class="fsel" id="sq_md"></div></div>
     <div class="card"><div class="sec"><h2>Genetic options &amp; ranking</h2></div>
       <div class="fbl">Rank by (what the genetic search maximizes, in-sample)</div><div class="fsel" id="sq_rk"></div>
       <div class="sqg"><label>Population<input type="number" id="sq_pob" min="20" max="300"></label><label>Generations<input type="number" id="sq_gens" min="2" max="20"></label>
@@ -1407,7 +1410,7 @@ const FBN={sma:"SMA",cruce:"MA cross",rompe:"Channel breakout",rsi_rev:"RSI over
 const fbLbl=k=>k.startsWith("sup_")?"HTF "+(FBN[k.slice(4)]||k.slice(4)):(FBN[k]||k.replace(/_/g," "));
 function fbDefecto(){const o=FB.op;return {datos:"ic",mercados:["XAUUSD"],tfs:["H1","H4"],bloques:o.bloques.filter(b=>b.grupo!=="Time filters").map(b=>b.k),
   ordenes:["mercado","stop","limite"],lado:"ambos",cierre:"a veces",sl:[1,1.5,2,3,4],tp:[0,1,1.5,2,3],trail:[0,2,3,4,6],barras:[0,8,16,32,64],be:[0,1,1.5,2],parcial:[0,1,2],
-  contra:true,conds_min:1,conds_max:3,pob:80,gens:6,min_n:120,min_pf:1.25,min_rdd:4,auto_rt:10,rank:"rdd",mut:60,nuevo:15}}
+  contra:true,conds_min:1,conds_max:3,pob:80,gens:6,min_n:120,min_pf:1.25,min_rdd:4,auto_rt:10,rank:"rdd",mut:60,nuevo:15,reglas_sal:true,maxdia:[0],viernes:"a veces"}}
 const FBPLANT={"Blank":c=>c,
   "Gino · gold breakout":c=>Object.assign(c,{datos:"m5",mercados:["XAUUSD"],tfs:["M5","M15","H1"],ordenes:["stop"],conds_min:2,conds_max:5}),
   "Gino · mean reversion":c=>Object.assign(c,{datos:"m5",mercados:["USTEC","US30","XAUUSD"],tfs:["M5","M15","H1"],bloques:FBREV.slice(),ordenes:["mercado","limite"],conds_min:2,conds_max:4}),
@@ -1441,6 +1444,9 @@ function fbBuilder(){
   ex("sq_be","be",v=>v?"at "+v+"×":"none");ex("sq_pa","parcial",v=>v?"half at "+v+"×":"none");
   fbChips(q("sq_co"),[["1","Yes"],["0","No"]],v=>(v==="1")===c.contra,v=>{c.contra=v==="1"});
   fbChips(q("sq_ci"),[["a veces","Sometimes"],["siempre","Always"],["nunca","Never"]],v=>v===c.cierre,v=>{c.cierre=v});
+  fbChips(q("sq_vi"),[["a veces","Sometimes"],["siempre","Always"],["nunca","Never"]],v=>v===(c.viernes||"nunca"),v=>{c.viernes=v});
+  fbChips(q("sq_rx"),[["1","Yes"],["0","No"]],v=>(v==="1")===!!c.reglas_sal,v=>{c.reglas_sal=v==="1"});
+  fbChips(q("sq_md"),[[0,"No limit"],[1,"1"],[2,"2"],[3,"3"]],v=>(c.maxdia||[0]).includes(+v),v=>{c.maxdia=fbTog(c.maxdia||[0],+v)});
   fbChips(q("sq_rk"),[["rdd","Return / drawdown"],["pf","Profit Factor"],["suma","Net profit"],["estab","Stability (straight curve)"]],v=>v===(c.rank||"rdd"),v=>{c.rank=v});
   ["pob","gens","min_n","min_pf","min_rdd","auto_rt","mut","nuevo"].forEach(k=>{const i=q("sq_"+k);i.value=c[k];i.onchange=()=>{c[k]=+i.value;fbBuilder()}});
   const min=Math.ceil(c.mercados.length/4)*(c.datos==="m5"?4:1.2)*(c.pob*c.gens/480)*Math.max(1,c.tfs.length/3);
@@ -1532,7 +1538,7 @@ async function fbDetalle(i){
   try{const c=await fbCurva(key);if(FB.ver===i){$("sq_cv").innerHTML=fbCurvaSvg(c)+fbDD(c);$("sq_st").innerHTML=fbStats(c);fbWhatIf(c);fbOptimizer(i,c)}}catch(e){$("sq_cv").innerHTML=`<p class="nota">Couldn't load the curve.</p>`}
 }
 function fbGenoma(g){const n=v=>String(+v),l=cs=>(cs||[]).map(c=>[c[0]].concat(c.slice(1).map(n)).join(":")).join(",");
-  return `tf=${g.tf};lado=${g.lado};conds=${l(g.conds)};orden=${[g.orden[0]].concat(g.orden.slice(1).map(n)).join(":")};sl=${n(g.sl)};tp=${n(g.tp)};trail=${n(g.trail)};barras=${g.barras};cierre=${+g.cierre};horas=${g.horas?g.horas[0]+"-"+g.horas[1]:""};condsv=${l(g.conds_v)};be=${n(g.be||0)};parcial=${n(g.parcial||0)};contra=${+!!g.contra}`}
+  return `tf=${g.tf};lado=${g.lado};conds=${l(g.conds)};orden=${[g.orden[0]].concat(g.orden.slice(1).map(n)).join(":")};sl=${n(g.sl)};tp=${n(g.tp)};trail=${n(g.trail)};barras=${g.barras};cierre=${+g.cierre};horas=${g.horas?g.horas[0]+"-"+g.horas[1]:""};condsv=${l(g.conds_v)};be=${n(g.be||0)};parcial=${n(g.parcial||0)};contra=${+!!g.contra};condsx=${l(g.condsx)};maxdia=${g.maxdia||0};viernes=${+!!g.viernes}`}
 function fbRetester(){
   const ids=Object.keys(FB.rt).map(Number);
   $("sq_rtn").textContent=ids.length?`${ids.filter(i=>FB.rt[i].pasa).length} of ${ids.length} passed all tests`:"";
