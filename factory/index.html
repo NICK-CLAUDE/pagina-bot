@@ -509,7 +509,7 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
 <!-- FACTORY: la Fábrica de estrategias (proyectos/fabrica) -->
 <section class="vista" id="v_fabrica">
   <div class="estado" id="fb_estado"><i></i><div><b>Loading…</b></div></div>
-  <div class="fsel" id="sq_tabs" style="margin:4px 0 12px"><button data-x="builder" class="on">1 · Builder</button><button data-x="databank">2 · Databank</button><button data-x="retester">3 · Retester</button><button data-x="portfolio">4 · Portfolio</button><button data-x="tips">5 · Tips</button></div>
+  <div class="fsel" id="sq_tabs" style="margin:4px 0 12px"><button data-x="builder" class="on">1 · Builder</button><button data-x="databank">2 · Databank</button><button data-x="retester">3 · Retester</button><button data-x="portfolio">4 · Portfolio</button><button data-x="tips">5 · Tips</button><button data-x="incubation">6 · Incubation</button></div>
   <div class="card" id="fb_corre" hidden><div class="sec"><h2>Running</h2><button class="btn" id="fb_parar" style="padding:6px 14px;font-size:13px">Stop</button></div><pre class="fblog" id="fb_log"></pre></div>
   <div id="sq_builder">
     <div class="card"><div class="sec"><h2>What to build</h2></div>
@@ -568,6 +568,13 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
     <div class="card"><div class="sec"><h2>Portfolio</h2><span class="mut" id="sq_pfn"></span></div><div class="fbl">Add my live bots (backtest until the vault, to compare)</div><div class="fsel" id="sq_pfb"></div><div id="sq_pfl"></div><div id="sq_pfr"></div>
       <div id="sq_prop"></div>
       <p class="nota">Add strategies from the Databank (open one → "Add to portfolio"), from any project. Same risk per trade for all (Databank settings). Profit in % of the account, without the vault year. Correlation of monthly results: close to 1 = they win and lose in the same months (no diversification).</p></div>
+  </div>
+  <div id="sq_incubation" hidden>
+    <div class="card"><div class="sec"><h2>Incubation</h2><span class="mut" id="sq_inn"></span></div>
+      <p class="nota" style="margin-top:0">Each strategy runs on NEW Funding Pips prices that no strategy has seen (from the day after the data used to build them). It graduates with 30+ trades, profit &gt; 0, Profit Factor ≥ 1.1 and not among the worst 10% of its own past. This is the honest test: nothing goes to an account before graduating.</p>
+      <button class="btn azul" id="sq_inup">Update now (new candles from MT5, read-only)</button>
+      <div class="sqw" style="margin-top:12px"><table class="sqt sqm"><thead><tr><th>Strategy</th><th>Since</th><th>Trades</th><th>Profit (R)</th><th>Expected</th><th>PF</th><th>Percentile</th><th>Status</th><th></th></tr></thead><tbody id="sq_inl"></tbody></table></div>
+      <p class="nota">Add strategies from the Databank (open one → "Incubate"). Percentile = how many of 100 stretches of its past with the same number of trades did worse. Fewer than 10 trades says little.</p></div>
   </div>
   <div id="sq_tips" hidden>
     <div class="card"><div class="sec"><h2>Tips inbox</h2><span class="mut" id="sq_tpn"></span></div>
@@ -1421,7 +1428,7 @@ async function cargarSalud(){
 const fbEsc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const FBT={mitades:"Both halves of out-of-sample","costos x2":"Costs x2",vecinos:"Nearby settings",params:"Monte Carlo: random settings",
   spread:"Monte Carlo: spread & slippage",precios:"Monte Carlo: price data",orden:"Monte Carlo: trade order & skipped trades","sin mes":"Without best day / month",
-  desfase:"Different candle start",wf:"Walk-forward matrix",azar:"Monkey test: random entries",salidas:"Monkey test: random exits",parientes:"Other markets / timeframes",precision:"Higher precision (5-min candles)",distinta:"Different from my 3 bots (weekly correlation ≤ 0.3)"};
+  desfase:"Different candle start",wf:"Walk-forward matrix",azar:"Monkey test: random entries",salidas:"Monkey test: random exits",parientes:"Other markets / timeframes",precision:"Higher precision (5-min candles)",distinta:"Different from my 3 bots (weekly correlation ≤ 0.3)",suerte:"Not luck (deflated Sharpe ≥ 95%, counts how many were tested)"};
 const FBREV=["rsi_rev","bb_rev","cci_rev","stoch_rev","kelt_rev","estirado","sin_adx","vol_baja","rev_ayer","rev_sem","rev_ses","pos_dia_rev","martillo","barrida","racha","doji","sup_sma","sup_cruce","sup_adx","sup_macd","ema","sma"];
 let FB={op:null,est:null,t:0,tab:new URLSearchParams(location.search).get("tab")||LS.get("fab_tab")||"builder",c:null,pr:null,db:null,rt:{},sel:new Set(),orden:["oosPf",-1],filtro:1,ver:null,cv:{},port:JSON.parse(LS.get("fab_port")||"[]")};
 const FBN={sma:"SMA",cruce:"MA cross",rompe:"Channel breakout",rsi_rev:"RSI oversold",rsi_mom:"RSI strong",mom:"Momentum",bb_rev:"Bollinger reversal",bb_rompe:"Bollinger breakout",
@@ -1481,8 +1488,8 @@ function fbBuilder(){
 }
 function fbTabs(){
   document.querySelectorAll("#sq_tabs button").forEach(b=>b.classList.toggle("on",b.dataset.x===FB.tab));
-  ["builder","databank","retester","portfolio","tips"].forEach(t=>$("sq_"+t).hidden=t!==FB.tab);
-  if(FB.tab==="portfolio")fbPortafolio();else if(FB.tab==="tips")fbTips();else if(FB.tab!=="builder"&&FB.pr)fbCargarDb();
+  ["builder","databank","retester","portfolio","tips","incubation"].forEach(t=>$("sq_"+t).hidden=t!==FB.tab);
+  if(FB.tab==="portfolio")fbPortafolio();else if(FB.tab==="tips")fbTips();else if(FB.tab==="incubation")fbIncu();else if(FB.tab!=="builder"&&FB.pr)fbCargarDb();
 }
 function fbPintar(e){
   const c=!!e.corriendo,B=e.busquedas||[];
@@ -1543,7 +1550,7 @@ async function fbDetalle(i){
   d.hidden=false;
   d.innerHTML=`<div class="sec"><h2>#${i} · ${x.mercado} ${x.tf}${x.origen?" · "+fbEsc(x.origen):""}</h2><button class="btn" id="sq_cer" style="padding:6px 14px;font-size:13px">Close</button></div><div id="sq_cv"><p class="nota">Loading equity curve…</p></div>`
     +`<p style="font-size:13.5px;line-height:1.5;color:var(--tx2)">${fbEsc(x.reglas)}</p>`
-    +`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px"><button class="btn" id="sq_addp" style="padding:8px 14px;font-size:13px"></button><button class="btn" id="sq_mej" style="padding:8px 14px;font-size:13px" title="New project: genetic search that starts from this strategy">Improve it</button></div>`
+    +`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px"><button class="btn" id="sq_addp" style="padding:8px 14px;font-size:13px"></button><button class="btn" id="sq_mej" style="padding:8px 14px;font-size:13px" title="New project: genetic search that starts from this strategy">Improve it</button><button class="btn" id="sq_inc" style="padding:8px 14px;font-size:13px" title="Run it on new Funding Pips prices until it graduates">Incubate</button></div>`
     +`<div class="sqw"><table class="sqt"><thead><tr><th></th><th>Trades</th><th>Profit (R)</th><th>Profit Factor</th><th>Max DD (R)</th><th>Ret/DD</th><th>Win %</th></tr></thead><tbody>`
     +[["In-sample",x.is_],["Out-of-sample",x.oos]].map(([t,m])=>`<tr><td>${t}</td><td>${m.n}</td><td>${m.suma}</td><td>${m.pf}</td><td>${m.dd}</td><td>${m.rdd}</td><td>${m.gana}</td></tr>`).join("")+`</tbody></table></div><div id="sq_st"></div><div id="sq_wi"></div><div id="sq_op"></div>`
     +(r?`<div class="fbl" style="margin-top:14px">Retester · ${r.pasa?`<b class="verde">passed all ${fbN(r)}</b>`:"failed "+(fbN(r)-fbK(r))+" of "+fbN(r)}</div><div class="fbt">`
@@ -1557,6 +1564,8 @@ async function fbDetalle(i){
   $("sq_cop").onclick=()=>{const t=$("sq_gen").textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$("sq_cop").textContent="Copied",()=>$("sq_cop").textContent="Select the text to copy")};
   const key=FB.pr+":"+i,enP=()=>FB.port.some(p=>p.k===key),pb=()=>$("sq_addp").textContent=enP()?"✓ In portfolio · remove":"Add to portfolio";pb();
   $("sq_addp").onclick=()=>{FB.port=enP()?FB.port.filter(p=>p.k!==key):FB.port.concat({k:key,n:x.mercado+" "+x.tf}).slice(-10);fbGuardarPort();pb()};
+  $("sq_inc").onclick=async()=>{const b=$("sq_inc");b.textContent="Adding…";
+    try{const r=await api(`fabrica/api/fab/incubar?s=${FB.pr}&i=${i}`,{method:"POST"});const j=await r.json();b.textContent=j.ok?"✓ In incubation":"✗ "+(j.error||"error").slice(-80)}catch(e){if(!(e instanceof SinClave))b.textContent="✗ "+(e.message||e)}};
   $("sq_mej").onclick=()=>{if(!confirm(`New project: evolve #${i} (${x.mercado} ${x.tf}) with the settings of this project?`))return;$("sq_mej").disabled=true;FB.pr=null;
     fbCorrer("fabrica/api/fab/build",{method:"POST",body:JSON.stringify({mejorar:key,auto_rt:FB.c.auto_rt|0})})};
   $("sq_set").onclick=()=>{const t=`Genoma=${$("sq_gen").textContent}\r\nRiesgoPct=${fbPct()}\r\nPermitirCuenta=false\r\nNombre=Fab_${x.mercado}_${x.tf}\r\n`,a=document.createElement("a");
@@ -1598,6 +1607,21 @@ function fbStats(c){
     +c.ops.slice(-200).reverse().map(o=>`<tr><td>${o[0].replace("T"," ")}</td><td>${o[1].replace("T"," ")}</td><td>${o[2]>0?"Long":"Short"}</td><td>${o[3]}</td><td>${o[4]}</td><td class="${o[5]>0?"verde":"rojo"}">${fbSg(o[5],2)}</td></tr>`).join("")+"</tbody></table></div></details>";
 }
 function fbGuardarPort(){LS.set("fab_port",JSON.stringify(FB.port))}
+// ---------- incubación (proyectos/fabrica/incubadora.py): velas nuevas de Funding Pips que ninguna estrategia vio
+async function fbIncu(){
+  let d;try{const r=await api("fabrica/api/fab/incubadora");if(!r.ok)throw new Error("error "+r.status);d=await r.json()}
+  catch(e){if(!(e instanceof SinClave))$("sq_inl").innerHTML=`<tr><td colspan="9">Couldn't load (${fbEsc(e.message||e)})</td></tr>`;return}
+  const E=d.estrategias||[],col={graduada:"verde",incubando:"amb",mal:"rojo"},txt={graduada:"Graduated",incubando:"Incubating",mal:"Bad"};
+  $("sq_inn").textContent=E.length?`${E.length} strategies · updated ${d.revisado||"never"}`:"";
+  $("sq_inl").innerHTML=E.length?E.map(e=>{const r=e.res||{};return `<tr><td>#${fbEsc(e.id.replace(":"," · #"))} ${fbEsc(e.sim)} ${fbEsc(e.tf)}</td><td>${fbEsc(e.desde)}</td><td>${r.n??"–"}/${d.n_min}</td>`
+    +`<td class="${(r.suma||0)>=0?"verde":"rojo"}">${r.suma!=null?fbSg(r.suma):"–"}</td><td>${r.esperado!=null?fbSg(r.esperado):"–"}</td><td>${r.pf??"–"}</td><td>${r.pctl??"–"}</td>`
+    +`<td class="${col[r.estado]||"mut"}">● ${txt[r.estado]||"Not run yet"}</td><td><button class="btn" data-q="${fbEsc(e.id)}" style="padding:3px 8px;font-size:11px">Remove</button></td></tr>`}).join(""):`<tr><td colspan="9">Nothing in incubation yet.</td></tr>`;
+  $("sq_inl").querySelectorAll("button[data-q]").forEach(b=>b.onclick=async()=>{const [s,i]=b.dataset.q.split(":");if(!confirm("Remove #"+b.dataset.q+" from incubation?"))return;
+    try{await api(`fabrica/api/fab/desincubar?s=${s}&i=${i}`,{method:"POST"});fbIncu()}catch(e){}});
+}
+$("sq_inup").onclick=async()=>{const b=$("sq_inup");b.textContent="Running… (see the log above)";
+  try{const r=await api("fabrica/api/correr?que=incubar",{method:"POST"});const j=await r.json();if(!j.ok)b.textContent="✗ "+(j.error||"error");else setTimeout(()=>{b.textContent="Update now (new candles from MT5, read-only)";fbIncu()},60000)}
+  catch(e){if(!(e instanceof SinClave))b.textContent="✗ "+(e.message||e)}};
 // ---------- Tips: links de videos para que Claude tome nota (proyectos/fabrica/tips.py); veredicto de experto por cada tip
 const FBAREA={builder:"Builder",robustez:"Robustness",portafolio:"Portfolio",riesgo:"Risk",en_vivo:"Live",otro:"Other"};
 const FBVER={"útil":"verde","a probar":"amb","dudoso":"amb","descartado":"rojo"};
