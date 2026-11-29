@@ -509,7 +509,7 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
 <!-- FACTORY: la Fábrica de estrategias (proyectos/fabrica) -->
 <section class="vista" id="v_fabrica">
   <div class="estado" id="fb_estado"><i></i><div><b>Loading…</b></div></div>
-  <div class="fsel" id="sq_tabs" style="margin:4px 0 12px"><button data-x="builder" class="on">1 · Builder</button><button data-x="databank">2 · Databank</button><button data-x="retester">3 · Retester</button><button data-x="portfolio">4 · Portfolio</button></div>
+  <div class="fsel" id="sq_tabs" style="margin:4px 0 12px"><button data-x="builder" class="on">1 · Builder</button><button data-x="databank">2 · Databank</button><button data-x="retester">3 · Retester</button><button data-x="portfolio">4 · Portfolio</button><button data-x="tips">5 · Tips</button></div>
   <div class="card" id="fb_corre" hidden><div class="sec"><h2>Running</h2><button class="btn" id="fb_parar" style="padding:6px 14px;font-size:13px">Stop</button></div><pre class="fblog" id="fb_log"></pre></div>
   <div id="sq_builder">
     <div class="card"><div class="sec"><h2>What to build</h2></div>
@@ -566,7 +566,18 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
   </div>
   <div id="sq_portfolio" hidden>
     <div class="card"><div class="sec"><h2>Portfolio</h2><span class="mut" id="sq_pfn"></span></div><div class="fbl">Add my live bots (backtest until the vault, to compare)</div><div class="fsel" id="sq_pfb"></div><div id="sq_pfl"></div><div id="sq_pfr"></div>
+      <div id="sq_prop"></div>
       <p class="nota">Add strategies from the Databank (open one → "Add to portfolio"), from any project. Same risk per trade for all (Databank settings). Profit in % of the account, without the vault year. Correlation of monthly results: close to 1 = they win and lose in the same months (no diversification).</p></div>
+  </div>
+  <div id="sq_tips" hidden>
+    <div class="card"><div class="sec"><h2>Tips inbox</h2><span class="mut" id="sq_tpn"></span></div>
+      <div class="fbl">Paste a TikTok, YouTube, Instagram or X link (in the app: Share → Copy link)</div>
+      <input id="sq_tpu" class="sqin" style="width:100%;margin:4px 0" placeholder="https://vm.tiktok.com/..." autocomplete="off">
+      <input id="sq_tpc" class="sqin" style="width:100%;margin:4px 0" placeholder="What caught your attention? (optional)" maxlength="500">
+      <button class="btn azul" id="sq_tpok" style="margin-top:6px">Send to Claude</button><span class="mut" id="sq_tpm" style="margin-left:10px"></span>
+      <div id="sq_tpq" style="margin-top:10px"></div>
+      <p class="nota">Claude watches each video when you ask ("process the tips" in the chat), keeps only what has evidence behind it and gives every tip a verdict and a place in the Factory. Nothing changes in the Factory or the bots without your OK.</p></div>
+    <div class="card"><div class="sec"><h2>Notes for the Factory</h2><span class="mut" id="sq_tpk"></span></div><div class="fsel" id="sq_tpf"></div><div id="sq_tpl"></div></div>
   </div>
 </section>
 
@@ -1426,9 +1437,10 @@ function fbDefecto(){const o=FB.op;return {datos:"ic",mercados:["XAUUSD"],tfs:["
   ordenes:["mercado","stop","limite"],lado:"ambos",cierre:"a veces",sl:[1,1.5,2,3,4],tp:[0,1,1.5,2,3],trail:[0,2,3,4,6],barras:[0,8,16,32,64],be:[0,1,1.5,2],parcial:[0,1,2],
   contra:true,conds_min:1,conds_max:3,pob:80,gens:6,min_n:120,min_pf:1.25,min_rdd:4,auto_rt:10,rank:"rdd",mut:60,nuevo:15,reglas_sal:true,maxdia:[0],viernes:"a veces"}}
 const FBPLANT={"Blank":c=>c,
-  "Gino · gold breakout":c=>Object.assign(c,{datos:"m5",mercados:["XAUUSD"],tfs:["M5","M15","H1"],ordenes:["stop"],conds_min:2,conds_max:5}),
-  "Gino · mean reversion":c=>Object.assign(c,{datos:"m5",mercados:["USTEC","US30","XAUUSD"],tfs:["M5","M15","H1"],bloques:FBREV.slice(),ordenes:["mercado","limite"],conds_min:2,conds_max:4}),
-  "Gino · forex trailing":c=>Object.assign(c,{datos:"ic",mercados:["GBPJPY","EURJPY","USDJPY","USDCHF"],tfs:["M30","H1","H4"],trail:[2,3,4,6],conds_min:2,conds_max:5})};
+  "Gino · forex & indices":c=>Object.assign(c,{datos:"ic",mercados:["EURUSD","GBPUSD","US30","DE40","UK100","XAUUSD"],tfs:["M30","H1","H4"],perfil:"gino",lado:"ambos",conds_min:2,conds_max:5,maxdia:[0,1,2],viernes:"a veces"}),
+  "Gino · gold breakout":c=>Object.assign(c,{datos:"m5",mercados:["XAUUSD"],tfs:["M5","M15","H1"],ordenes:["stop"],conds_min:2,conds_max:5,perfil:"ruptura",lado:"ambos"}),
+  "Gino · mean reversion":c=>Object.assign(c,{datos:"m5",mercados:["USTEC","US30","XAUUSD"],tfs:["M5","M15","H1"],bloques:FBREV.slice(),ordenes:["mercado","limite"],conds_min:2,conds_max:5,perfil:"reversion",lado:"ambos"}),
+  "Gino · forex trailing":c=>Object.assign(c,{datos:"ic",mercados:["GBPJPY","EURJPY","USDJPY","USDCHF"],tfs:["M30","H1","H4"],trail:[2,3,4,6],conds_min:2,conds_max:5,perfil:"trailing",lado:"ambos"})};
 function fbChips(el,items,on,click,redib){
   el.innerHTML=items.map(([v,t,tt])=>`<button data-x="${fbEsc(v)}" class="${on(v)?"on":""}"${tt?` title="${fbEsc(tt)}"`:""}>${fbEsc(t)}</button>`).join("");
   el.onclick=e=>{const b=e.target.closest("button");if(b){click(b.dataset.x);(redib||fbBuilder)()}};
@@ -1446,7 +1458,7 @@ function fbBuilder(){
   fbChips(q("sq_tf"),O.tfs.map(t=>[t,t]),v=>c.tfs.includes(v),v=>{c.tfs=fbTog(c.tfs,v,4)});
   q("sq_per").innerHTML=`<span class="chip azul">In-sample ${O.cortes[0].slice(0,4)}–${+O.cortes[1].slice(0,4)-1}</span> <span class="chip amb">Out-of-sample ${O.cortes[1].slice(0,7)} → ${O.cortes[2].slice(0,7)}</span> <span class="chip gris">Vault ${O.cortes[2].slice(0,7)} → today · locked</span>`;
   fbChips(q("sq_lado"),[["ambos","Long & short"],["compra","Long only"],["venta","Short only"],["cualquiera","Any"]],v=>v===c.lado,v=>{c.lado=v});
-  fbChips(q("sq_pf"),[["libre","Free"],["gino","Gino style"]],v=>v===(c.perfil||"libre"),v=>{c.perfil=v;if(v==="gino"){c.lado="ambos";c.conds_max=Math.max(c.conds_max,5)}});
+  fbChips(q("sq_pf"),[["libre","Free"],["gino","Gino"],["ruptura","Gino · breakout"],["reversion","Gino · reversion"],["trailing","Gino · trailing"]],v=>v===(c.perfil||"libre"),v=>{c.perfil=v;if(v!=="libre"){c.lado="ambos";c.conds_max=Math.max(c.conds_max,5)}});
   const G={};FB.op.bloques.forEach(b=>(G[b.grupo]=G[b.grupo]||[]).push(b));
   q("sq_bloq").innerHTML=Object.entries(G).map(([g,bs])=>`<div class="fbl">${g} · <a href="#" data-g="${g}" data-on="1">all</a> · <a href="#" data-g="${g}" data-on="0">none</a></div><div class="fsel" data-grupo="${g}"></div>`).join("");
   Object.entries(G).forEach(([g,bs])=>fbChips(q("sq_bloq").querySelector(`[data-grupo="${g}"]`),bs.map(b=>[b.k,fbLbl(b.k),b.texto]),v=>c.bloques.includes(v),v=>{c.bloques=fbTog(c.bloques,v)}));
@@ -1469,8 +1481,8 @@ function fbBuilder(){
 }
 function fbTabs(){
   document.querySelectorAll("#sq_tabs button").forEach(b=>b.classList.toggle("on",b.dataset.x===FB.tab));
-  ["builder","databank","retester","portfolio"].forEach(t=>$("sq_"+t).hidden=t!==FB.tab);
-  if(FB.tab==="portfolio")fbPortafolio();else if(FB.tab!=="builder"&&FB.pr)fbCargarDb();
+  ["builder","databank","retester","portfolio","tips"].forEach(t=>$("sq_"+t).hidden=t!==FB.tab);
+  if(FB.tab==="portfolio")fbPortafolio();else if(FB.tab==="tips")fbTips();else if(FB.tab!=="builder"&&FB.pr)fbCargarDb();
 }
 function fbPintar(e){
   const c=!!e.corriendo,B=e.busquedas||[];
@@ -1586,6 +1598,53 @@ function fbStats(c){
     +c.ops.slice(-200).reverse().map(o=>`<tr><td>${o[0].replace("T"," ")}</td><td>${o[1].replace("T"," ")}</td><td>${o[2]>0?"Long":"Short"}</td><td>${o[3]}</td><td>${o[4]}</td><td class="${o[5]>0?"verde":"rojo"}">${fbSg(o[5],2)}</td></tr>`).join("")+"</tbody></table></div></details>";
 }
 function fbGuardarPort(){LS.set("fab_port",JSON.stringify(FB.port))}
+// ---------- Tips: links de videos para que Claude tome nota (proyectos/fabrica/tips.py); veredicto de experto por cada tip
+const FBAREA={builder:"Builder",robustez:"Robustness",portafolio:"Portfolio",riesgo:"Risk",en_vivo:"Live",otro:"Other"};
+const FBVER={"útil":"verde","a probar":"amb","dudoso":"amb","descartado":"rojo"};
+async function fbTips(){
+  try{const r=await api("fabrica/api/fab/tips");if(!r.ok)throw new Error("error "+r.status);FB.tips=await r.json()}
+  catch(e){if(!(e instanceof SinClave))$("sq_tpq").innerHTML=`<p class="nota">Couldn't load the tips (${fbEsc(e.message||e)}).</p>`;return}
+  const T=FB.tips,Q=T.cola||[],N=T.notas||[];
+  $("sq_tpn").textContent=Q.length?Q.length+" waiting for Claude":"";
+  $("sq_tpq").innerHTML=Q.map(x=>fbF(`⏳ ${fbEsc(x.url)}`,`<span class="mut">${fbEsc(x.fecha)}</span>`)+(x.nota?`<div class="mut" style="font-size:12px;margin:-4px 0 6px">${fbEsc(x.nota)}</div>`:"")).join("");
+  const areas=[...new Set(N.flatMap(n=>(n.tips||[]).map(t=>t.area)))];FB.tpf=FB.tpf&&areas.includes(FB.tpf)?FB.tpf:"";
+  fbChips($("sq_tpf"),[["","All"]].concat(areas.map(a=>[a,FBAREA[a]||a])),v=>v===FB.tpf,v=>{FB.tpf=v},fbTips);
+  $("sq_tpk").textContent=N.length?N.length+" videos · "+N.reduce((a,n)=>a+(n.tips||[]).length,0)+" tips":"";
+  $("sq_tpl").innerHTML=N.length?N.map((n,k)=>{const ts=(n.tips||[]).filter(t=>!FB.tpf||t.area===FB.tpf);if(!ts.length)return "";
+    return `<div class="sal"><b>${fbEsc(n.titulo)}</b> <span class="mut">· ${fbEsc(n.autor||"")} · <a href="${fbEsc(n.url)}" target="_blank" rel="noopener">video</a></span>`
+      +`<div style="font-size:13px;margin:4px 0">${fbEsc(n.resumen)}</div>`
+      +ts.map(t=>`<div style="font-size:13px;margin:3px 0 3px 8px"><span class="${FBVER[t.veredicto]||"mut"}">● ${fbEsc(t.veredicto)}</span> <span class="mut">[${FBAREA[t.area]||t.area} · ${fbEsc(t.estado||"")}]</span> ${fbEsc(t.texto)}</div>`).join("")
+      +(n.plantilla?`<button class="btn" data-tp="${k}" style="padding:4px 10px;font-size:12px;margin-top:4px">Load in the Builder</button>`:"")+`</div>`}).join(""):`<p class="nota">Nothing yet: send a link above.</p>`;
+  $("sq_tpl").querySelectorAll("button[data-tp]").forEach(b=>b.onclick=()=>{FB.c=Object.assign(fbDefecto(),N[+b.dataset.tp].plantilla);FB.tab="builder";LS.set("fab_tab","builder");fbBuilder();fbTabs();scrollTo(0,0)});
+}
+$("sq_tpok").onclick=async()=>{
+  const u=$("sq_tpu").value.trim();if(!u)return;$("sq_tpm").textContent="Sending…";
+  try{const r=await api("fabrica/api/fab/tips",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:u,nota:$("sq_tpc").value.trim()})});
+    const j=await r.json();if(!j.ok)throw new Error(j.error||"error");$("sq_tpu").value=$("sq_tpc").value="";$("sq_tpm").textContent="✓ Saved. Tell Claude: process the tips.";fbTips()}
+  catch(e){if(!(e instanceof SinClave))$("sq_tpm").textContent="✗ "+(e.message||e)}
+};
+// ---------- simulación de la firma (Funding Pips 2-Step Standard y fondeada) con el resultado por día del portafolio
+// solo operaciones cerradas (no ve lo flotante) y sin el lote mínimo: es optimista; arranca un challenge en cada día de la historia
+function fbProp(ds,D){
+  const t=ds.map(d=>Date.parse(d)/864e5),n=ds.length;
+  const fase=(i,obj)=>{let eq=0;for(let j=i;j<n;j++){const v=D[ds[j]];if(v<=-5)return["día",j];eq+=v;if(eq<=-10)return["total",j];if(eq>=obj)return["ok",j]}return["fin",n-1]};
+  let ok=0,mal=0,dias=[];
+  for(let i=0;i<n;i++){const a=fase(i,8);if(a[0]==="fin")break;if(a[0]!=="ok"){mal++;continue}
+    const b=fase(a[1]+1,5);if(b[0]==="fin")break;if(b[0]!=="ok"){mal++;continue}ok++;dias.push(t[b[1]]-t[i])}
+  let perd=0,tot=0;
+  for(let i=0;i<n&&t[n-1]-t[i]>=365;i++){tot++;let eq=0;for(let j=i;j<n&&t[j]-t[i]<365;j++){const v=D[ds[j]];eq+=v;if(v<=-5||eq<=-10){perd++;break}}}
+  dias.sort((a,b)=>a-b);const med=dias.length?dias[dias.length>>1]:0,p90=dias.length?dias[Math.floor(dias.length*0.9)]:0;
+  return {ok,mal,med,p90,perd,tot};
+}
+function fbPropHtml(ds,D,mv){
+  const P=fbProp(ds,D),N=P.ok+P.mal,cta=fbCta(),mes=mv.reduce((a,b)=>a+b,0)/mv.length;
+  return `<div class="fbl" style="margin-top:14px">Prop firm simulation · Funding Pips · ${fbUsd(cta)} account · ${fbPct()}% risk per trade</div><div class="sqst">`
+    +fbF("Challenge 2-Step (8% then 5%, daily 5%, max 10%)",N?`passes ${Math.round(100*P.ok/N)} of 100 starts`:"–")
+    +fbF("Days to pass both phases",P.ok?`median ${Math.round(P.med)} · slow case ${Math.round(P.p90)}`:"–")
+    +fbF("Funded: lost within a year",P.tot?`${Math.round(100*P.perd/P.tot)} of 100 starts`:"–")
+    +fbF("Funded: average month for you (80%)",`${fbUsd(mes/100*cta*0.8)} · ${fbSg(mes,2)}%`)+`</div>`
+    +`<p class="nota">Starts a challenge on every day of the history. Only closed trades (it doesn't see open losses) and without the minimum lot: optimistic. Change account and risk in the Databank settings.</p>`;
+}
 // la curva y los números de una estrategia: la Fábrica tarda unos segundos la primera vez (después la guarda); si se pasa del tope, reintenta
 async function fbCurva(k){
   if(FB.cv[k])return FB.cv[k];const [s,i]=k.split(":");
@@ -1615,6 +1674,7 @@ async function fbPortafolio(){
     +`<div class="sqst" style="margin-top:12px">`+fbF("Total profit",`${fbSg(eq)}% · ${fbUsd(eq*R1/k)}`)+fbF("Max drawdown (worst drop)",`${dd.toFixed(1)}% · ${fbUsd(-dd*R1/k)}`)
     +fbF("Return / drawdown",dd?(eq/dd).toFixed(1):"–")+fbF("Worst day",fbSg(Math.min(...Object.values(D)))+"%")+fbF("Months in profit",Math.round(100*mv.filter(v=>v>0).length/mv.length)+"%")
     +fbF("Average month",fbSg(mv.reduce((a,b)=>a+b,0)/mv.length,2)+"%")+fbF("Worst month",fbSg(Math.min(...mv))+"%")+fbF("Period",ds[0]+" → "+ds[ds.length-1])+`</div>`
+    +fbPropHtml(ds,D,mv)
     +`<div class="fbl" style="margin-top:14px">Each strategy</div><div class="sqw"><table class="sqt sqm"><thead><tr><th>Strategy</th><th>Trades</th><th>Profit %</th><th>Max DD %</th></tr></thead><tbody>`
     +S.map((c,j)=>`<tr><td>${j+1} · ${fbEsc(P[j].n)}</td><td>${c.stats.n}</td><td>${fbSg(c.stats.suma*k)}</td><td>${(c.stats.dd*k).toFixed(1)}</td></tr>`).join("")+"</tbody></table></div>"
     +(S.length>1&&ms.length>5?`<div class="fbl" style="margin-top:14px">Correlation of monthly results (${ms[0]} → ${ms[ms.length-1]})</div><div class="sqw"><table class="sqt sqm"><thead><tr><th></th>${S.map((_,j)=>`<th>${j+1}</th>`).join("")}</tr></thead><tbody>`
