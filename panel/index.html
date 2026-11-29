@@ -547,7 +547,7 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
       <div style="display:flex;gap:10px;align-items:center;margin:0 0 10px;flex-wrap:wrap"><label class="mut" style="font-size:13px">Account $ <input type="number" step="1000" id="sq_cta" class="sqin" style="width:80px"></label>
         <label class="mut" style="font-size:13px">Risk per trade % <input type="number" step="0.1" id="sq_rie" class="sqin"></label></div>
       <div class="sqw"><table class="sqt" id="sq_tab"></table></div>
-      <p class="nota">IS = in-sample (used to build) · OOS = out-of-sample (never used to choose). Profit in R = times the risk per trade. Tap a column to sort, a row to open it.</p></div>
+      <p class="nota">IS = in-sample (used to build) · OOS = out-of-sample (never used to choose). Profit in R = times the risk per trade. Equity: blue = in-sample, green/red = out-of-sample. Tap a column to sort, a row to open it.</p></div>
     <div class="card" id="sq_det" hidden></div>
   </div>
   <div id="sq_retester" hidden>
@@ -1474,7 +1474,11 @@ async function fbCargarDb(){
   }
   fbTabla();fbRetester();
 }
-const FBCOL=[["i","#",x=>x.i],["mercado","Market",x=>x.mercado],["tf","TF",x=>x.tf],["lado","Dir",x=>x.lado],["n","Trades",x=>x.is_.n+x.oos.n],
+function fbSpark(x){const v=x.sp;if(!v||v.length<2)return"";const n=v.length,mn=Math.min(0,...v),mx=Math.max(...v,mn+1),X=i=>(84*i/(n-1)).toFixed(1),Y=a=>(22-20*(a-mn)/(mx-mn)).toFixed(1);
+  const k=Math.min(Math.max(x.spk||0,0),n-1),p=v.map((a,i)=>X(i)+","+Y(a)),c=x.oos.suma>0?"var(--verde,#30a46c)":"var(--rojo,#e5484d)";
+  return `<svg viewBox="0 0 84 24" width="84" height="24" style="display:block"><line x1="0" x2="84" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ln)" stroke-width="1"/>`
+    +`<polyline fill="none" stroke="var(--pri)" stroke-width="1.5" points="${p.slice(0,k+1).join(" ")}"/>`+(k<n-1?`<polyline fill="none" stroke="${c}" stroke-width="1.5" points="${p.slice(k).join(" ")}"/>`:"")+`</svg>`}
+const FBCOL=[["i","#",x=>x.i],["mercado","Market",x=>x.mercado],["tf","TF",x=>x.tf],["sp","Equity",x=>x.is_.suma+x.oos.suma],["lado","Dir",x=>x.lado],["n","Trades",x=>x.is_.n+x.oos.n],
   ["isPf","PF IS",x=>x.is_.pf],["oosPf","PF OOS",x=>x.oos.pf],["isR","Profit IS",x=>x.is_.suma],["oosR","Profit OOS",x=>x.oos.suma],
   ["dd","Max DD",x=>Math.max(x.is_.dd,x.oos.dd)],["rdd","Ret/DD OOS",x=>x.oos.rdd],["gana","Win % OOS",x=>x.oos.gana],["rt","Retest",x=>FB.rt[x.i]?(FB.rt[x.i].pasa?2:1):0]];
 function fbTabla(){
@@ -1483,7 +1487,7 @@ function fbTabla(){
   const dir=l=>l===1?"Long":l===-1?"Short":"Both",rt=x=>{const r=FB.rt[x.i];return r?`<b class="${r.pasa?"verde":"amb"}">${fbK(r)}/${fbN(r)}</b>`:"–"};
   $("sq_dbn").textContent=`${F.length} of ${db.filas.length} strategies`;
   $("sq_tab").innerHTML=`<thead><tr><th></th>${FBCOL.map(c=>`<th data-k="${c[0]}" class="${c[0]===k?"on":""}">${c[1]}${c[0]===k?(s<0?" ▾":" ▴"):""}</th>`).join("")}</tr></thead><tbody>`
-    +F.map(x=>`<tr data-i="${x.i}" class="${FB.ver===x.i?"on":""}"><td><input type="checkbox" data-c="${x.i}" ${FB.sel.has(x.i)?"checked":""}></td><td>${x.i}</td><td>${x.mercado}</td><td>${x.tf}</td><td>${dir(x.lado)}</td><td>${x.is_.n+x.oos.n}</td>`
+    +F.map(x=>`<tr data-i="${x.i}" class="${FB.ver===x.i?"on":""}"><td><input type="checkbox" data-c="${x.i}" ${FB.sel.has(x.i)?"checked":""}></td><td>${x.i}</td><td>${x.mercado}</td><td>${x.tf}</td><td>${fbSpark(x)}</td><td>${dir(x.lado)}</td><td>${x.is_.n+x.oos.n}</td>`
     +`<td>${x.is_.pf}</td><td class="${x.oos.pf>=1.2?"verde":x.oos.pf<1?"rojo":""}">${x.oos.pf}</td><td>${x.is_.suma}</td><td class="${x.oos.suma>0?"verde":"rojo"}">${x.oos.suma}</td>`
     +`<td>${Math.max(x.is_.dd,x.oos.dd)}</td><td>${x.oos.rdd}</td><td>${x.oos.gana}</td><td>${rt(x)}</td></tr>`).join("")+"</tbody>";
   $("sq_ret").textContent=FB.sel.size?`Retest ${FB.sel.size} selected`:"Select strategies to retest";
