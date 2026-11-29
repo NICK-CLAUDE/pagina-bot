@@ -1471,7 +1471,7 @@ function fbFila(t,id){return `<div class="fbl">${t}</div><div class="fsel" id="$
 function fbBuilder(){
   const c=FB.c,O=FB.op.datos[c.datos],V=FB.op.valores,q=s=>$(s);
   fbChips(q("sq_pl"),Object.keys(FBPLANT).map(k=>[k,k]),()=>false,k=>{FB.c=FBPLANT[k](fbDefecto())});
-  fbChips(q("sq_datos"),[["m5","5-min candles · 2013–2026 · "+FB.op.datos.m5.mercados.length+" markets"],["ic","30-min candles · 2018–2026 · "+FB.op.datos.ic.mercados.length+" markets"]],v=>v===c.datos,v=>{
+  fbChips(q("sq_datos"),[["m5","5-min candles · 2013–2026 · "+FB.op.datos.m5.mercados.length+" markets"],["ic","30-min candles · 2018–2026 · "+FB.op.datos.ic.mercados.length+" markets"]].concat(FB.op.datos.h1&&FB.op.datos.h1.mercados.length?[["h1","1-hour candles · 2010–2026 · "+FB.op.datos.h1.mercados.length+" markets"]]:[]),v=>v===c.datos,v=>{
     if(v===c.datos)return;c.datos=v;const o=FB.op.datos[v];c.mercados=c.mercados.filter(m=>o.mercados.includes(m));if(!c.mercados.length)c.mercados=["XAUUSD"];
     c.tfs=c.tfs.filter(t=>o.tfs.includes(t));if(!c.tfs.length)c.tfs=o.tfs.slice(1,3)});
   fbChips(q("sq_merc"),O.mercados.map(m=>[m,m]),v=>c.mercados.includes(v),v=>{c.mercados=fbTog(c.mercados,v,6)});
