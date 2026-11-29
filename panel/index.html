@@ -381,6 +381,10 @@ dialog#fic{background:transparent;border:0;box-shadow:none;padding:0 0 var(--sb)
  .acc{display:flex;justify-content:flex-end}
  .ficha .fil{grid-template-columns:140px minmax(0,1fr)}
 }
+/* app "Factory" (factory/index.html): solo la Fábrica; el panel de bots ya no muestra la pestaña Factory */
+html[data-app=factory] .side,html[data-app=factory] #masmenu,html[data-app=factory] .panico,html[data-app=factory] .selc,html[data-app=factory] .cab-t p{display:none!important}
+html[data-app=factory] .main{padding-bottom:40px}
+html:not([data-app=factory]) [data-v=fabrica],html:not([data-app=factory]) [data-m=fabrica]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .grp{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--mut);margin:16px 2px 8px}.grp:first-of-type{margin-top:2px}
 .grp i,.pill i{width:7px;height:7px;border-radius:50%;background:var(--pri);box-shadow:0 0 0 0 var(--pri);animation:lat 1.8s infinite}@keyframes lat{70%{box-shadow:0 0 0 6px transparent}}
@@ -656,6 +660,8 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
 const $=id=>document.getElementById(id);
 // ---------- conexión: la página fija (GitHub Pages) busca sola la dirección del túnel de la PC (cambia en cada reinicio)
 const FIJA=location.hostname.endsWith("github.io");
+const SOLO=document.documentElement.dataset.app==="factory";   // app "Factory": esta misma página en modo solo Fábrica (la arma tools/publicar_pagina.sh)
+if(SOLO){document.title="Factory";$("cab").querySelector(".logo").innerHTML='<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.6 9.4A1.7 1.7 0 0 0 5.9 21h12.2a1.7 1.7 0 0 0 1.5-2.6L14 9V3"/><path d="M7.5 15h9"/></svg>'}
 const TUNEL_API="https://api.github.com/repos/NICK-CLAUDE/pagina-bot/contents/panel/tunel.txt";
 const LS={get:k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 let BASE=FIJA?LS.get("panel_base"):"",CLAVE=LS.get("panel_clave"),BUSCADO=0;
@@ -667,7 +673,7 @@ const conCuenta=r=>CUENTA==="10k"&&/^(estado\.json|velas|control)/.test(r)?r+(r.
 async function buscarTunel(){   // como mucho una vez cada 90 s (GitHub deja 60 consultas por hora)
   if(!FIJA||Date.now()-BUSCADO<90000)return false;BUSCADO=Date.now();
   const leer=[async()=>atob((await (await fetch(TUNEL_API,{cache:"no-store"})).json()).content),   // al día, pero GitHub corta si se agotó el límite de la red
-    async()=>(await fetch("tunel.txt?x="+Date.now(),{cache:"no-store"})).text()];   // sin límite, puede tardar unos minutos en actualizarse
+    async()=>(await fetch((SOLO?"../panel/":"")+"tunel.txt?x="+Date.now(),{cache:"no-store"})).text()];   // sin límite, puede tardar unos minutos en actualizarse
   for(const f of leer){try{const u=(await f()).trim()+"/";
     if(/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/$/.test(u)&&u!==BASE){BASE=u;LS.set("panel_base",BASE);return true}}catch(e){}}
   return false;
@@ -734,7 +740,7 @@ function irA(v){
   document.querySelectorAll(".vista").forEach(x=>x.classList.toggle("on",x.id==="v_"+v));
   $("titulo").textContent=TITULOS[v]||v;
   window.scrollTo(0,0);document.querySelectorAll(".main,.app").forEach(e=>e.scrollTop=0);   // cada pestaña arranca desde arriba
-  VISTA=v;LS.set("panel_vista",v);if(v==="graficos")refrescarGraficos();if(v==="pc")cargarPC();if(v==="fabrica")cargarFab();
+  VISTA=v;if(!SOLO)LS.set("panel_vista",v);if(v==="graficos")refrescarGraficos();if(v==="pc")cargarPC();if(v==="fabrica")cargarFab();
   if(ULT)pintar(ULT);
 }
 let ULT=null;
@@ -1120,7 +1126,7 @@ function pintarGrafico(){
   if(ords.length)h+=`<div class="gp-h">Pending orders</div><div class="gp">${ords.map(o=>celda(o.lado==="compra"?"Buy stop":"Sell stop",o.precio)).join("")}</div>`;
   $("g_pos").innerHTML=h||`<div class="gp-v">No open position on ${sym}.</div>`;
 }
-async function refrescarGraficos(){
+async function refrescarGraficos(){if(SOLO)return;
   if(VISTA!=="graficos")return;
   if(VELAS&&G&&Date.now()-ULTV<12000){pintarGrafico();return}   // las velas pesan (~150 KB): se bajan cada 12 s
   const g=GEN;let vv;try{vv=await leerVelas()}catch(e){return}
@@ -1688,7 +1694,7 @@ async function fbCorrer(ruta,op){
 $("sq_ir").onclick=()=>{$("sq_ir").disabled=true;FB.pr=null;fbCorrer("fabrica/api/fab/build",{method:"POST",body:JSON.stringify(FB.c)})};
 $("sq_ret").onclick=()=>{if(!FB.sel.size)return;$("sq_ret").disabled=true;fbCorrer(`fabrica/api/correr?que=retest&s=${FB.pr}&ids=${[...FB.sel].join(",")}`,{method:"POST"});FB.db=null};
 $("fb_parar").onclick=async()=>{if(!confirm("Stop it? What it found so far is lost."))return;try{await api("fabrica/api/parar",{method:"POST"})}catch(e){}setTimeout(cargarFab,1000)};
-{const h=location.hash.slice(1)||LS.get("panel_vista");if(TITULOS[h])irA(h)}   // al recargar vuelve a la última pestaña
+{const h=SOLO?"fabrica":location.hash.slice(1)||LS.get("panel_vista");if(TITULOS[h]&&(SOLO||h!=="fabrica"))irA(h)}   // al recargar vuelve a la última pestaña
 if(FIJA&&!CLAVE)pedirClave();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 
@@ -1699,8 +1705,8 @@ function relojVela(){const V=VELAS&&VELAS[MERC]?getV():null,el=$("g_cd");if(!V||
   el.textContent=(h?h+":"+z(m):z(m))+":"+z(s)}
 setInterval(relojVela,1000);
 let OCUP=false;async function ciclo(){if(OCUP)return;OCUP=true;try{await cargar();await refrescarGraficos();await cargarPC()}catch(e){}OCUP=false}   // sin pedidos apilados si la conexión se atasca
-ciclo();setInterval(ciclo,3000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){probarTS();BUSCADO=0;ciclo()}});addEventListener("online",()=>{probarTS();BUSCADO=0;ciclo()});
+if(!SOLO){ciclo();setInterval(ciclo,3000)}   // la app Factory no pide los datos de los bots
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){probarTS();BUSCADO=0;(SOLO?cargarFab:ciclo)()}});addEventListener("online",()=>{probarTS();BUSCADO=0;(SOLO?cargarFab:ciclo)()});
 </script>
 </body>
 </html>

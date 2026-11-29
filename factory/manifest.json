@@ -1,0 +1,31 @@
+{
+  "name": "Factory \u00b7 Strategy builder",
+  "short_name": "Factory",
+  "description": "Build, test and compare trading strategies (like StrategyQuant)",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14100a",
+  "theme_color": "#14100a",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "icono-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icono-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icono-mask-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "factory"
+}
