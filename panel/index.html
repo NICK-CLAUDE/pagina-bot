@@ -517,7 +517,8 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
       <div class="fbl">Markets (up to 6)</div><div class="fsel" id="sq_merc"></div>
       <div class="fbl">Timeframes (up to 4)</div><div class="fsel" id="sq_tf"></div>
       <div class="fbl">Periods</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px" id="sq_per"></div>
-      <div class="fbl">Direction</div><div class="fsel" id="sq_lado"></div></div>
+      <div class="fbl">Direction</div><div class="fsel" id="sq_lado"></div>
+      <div class="fbl">Style (Gino: 2-3 indicators + up to 2 price action, long &amp; short)</div><div class="fsel" id="sq_pf"></div></div>
     <div class="card"><div class="sec"><h2>Building blocks</h2><span class="mut">hold or hover for the description</span></div><div id="sq_bloq"></div>
       <div class="fbl">Conditions per strategy (min–max)</div><div class="fsel" id="sq_nc"></div></div>
     <div class="card"><div class="sec"><h2>Trading options</h2></div>
@@ -563,7 +564,7 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
       <p class="nota">13 robustness tests per strategy, plus "higher precision" (the same strategy on 5-min candles from another data source) when it was built on 30-min candles and the market has 5-min data: Monte Carlo of settings, spread &amp; slippage, price data and trade order; costs x2; nearby settings; walk-forward matrix; without its best day and month; different candle start; monkey tests (beats random entries and random exits); other markets and timeframes. Tap a row to open it.</p></div>
   </div>
   <div id="sq_portfolio" hidden>
-    <div class="card"><div class="sec"><h2>Portfolio</h2><span class="mut" id="sq_pfn"></span></div><div id="sq_pfl"></div><div id="sq_pfr"></div>
+    <div class="card"><div class="sec"><h2>Portfolio</h2><span class="mut" id="sq_pfn"></span></div><div class="fbl">Add my live bots (backtest until the vault, to compare)</div><div class="fsel" id="sq_pfb"></div><div id="sq_pfl"></div><div id="sq_pfr"></div>
       <p class="nota">Add strategies from the Databank (open one → "Add to portfolio"), from any project. Same risk per trade for all (Databank settings). Profit in % of the account, without the vault year. Correlation of monthly results: close to 1 = they win and lose in the same months (no diversification).</p></div>
   </div>
 </section>
@@ -1396,7 +1397,7 @@ async function cargar(){
 const fbEsc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const FBT={mitades:"Both halves of out-of-sample","costos x2":"Costs x2",vecinos:"Nearby settings",params:"Monte Carlo: random settings",
   spread:"Monte Carlo: spread & slippage",precios:"Monte Carlo: price data",orden:"Monte Carlo: trade order & skipped trades","sin mes":"Without best day / month",
-  desfase:"Different candle start",wf:"Walk-forward matrix",azar:"Monkey test: random entries",salidas:"Monkey test: random exits",parientes:"Other markets / timeframes",precision:"Higher precision (5-min candles)"};
+  desfase:"Different candle start",wf:"Walk-forward matrix",azar:"Monkey test: random entries",salidas:"Monkey test: random exits",parientes:"Other markets / timeframes",precision:"Higher precision (5-min candles)",distinta:"Different from my 3 bots (weekly correlation ≤ 0.3)"};
 const FBREV=["rsi_rev","bb_rev","cci_rev","stoch_rev","kelt_rev","estirado","sin_adx","vol_baja","rev_ayer","rev_sem","rev_ses","pos_dia_rev","martillo","barrida","racha","doji","sup_sma","sup_cruce","sup_adx","sup_macd","ema","sma"];
 let FB={op:null,est:null,t:0,tab:new URLSearchParams(location.search).get("tab")||LS.get("fab_tab")||"builder",c:null,pr:null,db:null,rt:{},sel:new Set(),orden:["oosPf",-1],filtro:1,ver:null,cv:{},port:JSON.parse(LS.get("fab_port")||"[]")};
 const FBN={sma:"SMA",cruce:"MA cross",rompe:"Channel breakout",rsi_rev:"RSI oversold",rsi_mom:"RSI strong",mom:"Momentum",bb_rev:"Bollinger reversal",bb_rompe:"Bollinger breakout",
@@ -1432,6 +1433,7 @@ function fbBuilder(){
   fbChips(q("sq_tf"),O.tfs.map(t=>[t,t]),v=>c.tfs.includes(v),v=>{c.tfs=fbTog(c.tfs,v,4)});
   q("sq_per").innerHTML=`<span class="chip azul">In-sample ${O.cortes[0].slice(0,4)}–${+O.cortes[1].slice(0,4)-1}</span> <span class="chip amb">Out-of-sample ${O.cortes[1].slice(0,7)} → ${O.cortes[2].slice(0,7)}</span> <span class="chip gris">Vault ${O.cortes[2].slice(0,7)} → today · locked</span>`;
   fbChips(q("sq_lado"),[["ambos","Long & short"],["compra","Long only"],["venta","Short only"],["cualquiera","Any"]],v=>v===c.lado,v=>{c.lado=v});
+  fbChips(q("sq_pf"),[["libre","Free"],["gino","Gino style"]],v=>v===(c.perfil||"libre"),v=>{c.perfil=v;if(v==="gino"){c.lado="ambos";c.conds_max=Math.max(c.conds_max,5)}});
   const G={};FB.op.bloques.forEach(b=>(G[b.grupo]=G[b.grupo]||[]).push(b));
   q("sq_bloq").innerHTML=Object.entries(G).map(([g,bs])=>`<div class="fbl">${g} · <a href="#" data-g="${g}" data-on="1">all</a> · <a href="#" data-g="${g}" data-on="0">none</a></div><div class="fsel" data-grupo="${g}"></div>`).join("");
   Object.entries(G).forEach(([g,bs])=>fbChips(q("sq_bloq").querySelector(`[data-grupo="${g}"]`),bs.map(b=>[b.k,fbLbl(b.k),b.texto]),v=>c.bloques.includes(v),v=>{c.bloques=fbTog(c.bloques,v)}));
@@ -1578,9 +1580,10 @@ async function fbCurva(k){
     catch(e){if(e instanceof SinClave||t>2)throw e}await new Promise(z=>setTimeout(z,3000))}
 }
 async function fbPortafolio(){
-  const P=FB.port,k=fbPct(),R1=fbR1();
+  const P=FB.port,k=fbPct(),R1=fbR1(),BOTS=["Bot 1 (trend 4H)","Bot 2 (Nasdaq + S&P)","Bot 3 (yen)"];
+  fbChips($("sq_pfb"),BOTS.map((n,i)=>[i,n]),v=>P.some(p=>p.k==="bot:"+v),v=>{const kk="bot:"+v;FB.port=P.some(p=>p.k===kk)?P.filter(p=>p.k!==kk):P.concat({k:kk,n:BOTS[v]});fbGuardarPort()},fbPortafolio);
   $("sq_pfn").textContent=P.length?P.length+" strategies":"";
-  $("sq_pfl").innerHTML=P.length?P.map((p,j)=>fbF(`${j+1} · #${p.k.replace(":"," · #")} · ${fbEsc(p.n)}`,`<button class="btn" data-q="${j}" style="padding:4px 10px;font-size:12px">Remove</button>`)).join(""):`<p class="nota">Empty: open a strategy in the Databank and press "Add to portfolio".</p>`;
+  $("sq_pfl").innerHTML=P.length?P.map((p,j)=>fbF(`${j+1} · ${p.k.startsWith("bot:")?"":"#"+p.k.replace(":"," · #")+" · "}${fbEsc(p.n)}`,`<button class="btn" data-q="${j}" style="padding:4px 10px;font-size:12px">Remove</button>`)).join(""):`<p class="nota">Empty: open a strategy in the Databank and press "Add to portfolio".</p>`;
   $("sq_pfl").querySelectorAll("button[data-q]").forEach(a=>a.onclick=e=>{FB.port.splice(+a.dataset.q,1);fbGuardarPort();fbPortafolio()});
   if(!P.length){$("sq_pfr").innerHTML="";return}
   $("sq_pfr").innerHTML=`<p class="nota">Loading…</p>`;
