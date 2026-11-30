@@ -601,7 +601,7 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
 
 <section class="vista" id="v_pc">
   <div class="estado" id="pc_estado"><i></i><div><b>Loading…</b></div></div>
-  <div class="card" id="c_modo"><div class="sec"><h2>Mode</h2><span class="chip gris" id="pc_modo">–</span></div><div id="pc_chk"></div></div>
+  <div class="card" id="c_modo"><div class="sec"><h2>Mode</h2><span class="chip gris" id="pc_modo">–</span></div><div id="pc_chk"></div><div class="acc" style="margin-top:12px"><button class="btn" id="pc_bots">MODO BOTS</button></div></div>
   <div class="pcg" id="pc_top"></div>
   <div class="card"><div class="sec"><h2>Using the processor</h2><span class="mut">average of the last 30 s</span></div><div id="pc_apps"></div></div>
   <div class="card" id="c_nitro"><div class="sec"><h2>Fans</h2><span class="mut" id="nt_t"></span></div>
@@ -1395,6 +1395,10 @@ async function ponerFan(modo){   // a pedido del usuario: un toque y listo, sin 
     if(!r.ok)throw 0;await pintarNitro()}
   catch(e){NTULT=0;$("nt_t").textContent="Didn't work, try again."}
 }
+$("pc_bots").onclick=async()=>{const b=$("pc_bots");b.disabled=true;b.textContent="Switching…";
+  try{const r=await api("modo",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});if(!r.ok)throw 0;b.textContent="Done ✓"}
+  catch(e){b.textContent="Didn't work, try again"}
+  setTimeout(()=>{b.disabled=false;b.textContent="MODO BOTS";cargarPC()},5000)};
 $("nt_auto").onclick=()=>ponerFan("auto");$("nt_boost").onclick=()=>ponerFan("boost");
 $("panico").onclick=()=>pedirCambio("todos","pausar");
 // selector de cuenta: cambia a qué MT5 le pide todo la página (datos, velas y pausa) y borra lo bajado de la otra
