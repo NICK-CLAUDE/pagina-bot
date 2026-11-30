@@ -394,38 +394,62 @@ html:not([data-app=factory]) [data-v=fabrica],html:not([data-app=factory]) [data
 .pos-c{display:flex;justify-content:space-between;gap:8px;margin-top:9px;padding-top:9px;border-top:1px solid var(--ln2)}
 .pos-c div{background:none;border-radius:0;padding:0;flex:1;font-size:11px;text-transform:uppercase;letter-spacing:.06em}.pos-c b{font-size:14.5px;text-transform:none;letter-spacing:0}.pos-c .ahora{background:none}
 body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
+/* Diseño v4 (29/11, "más profesional"): paleta sobria, títulos de sección como rótulos, selector de cuenta segmentado, menos brillo y animación */
+:root{--bg:#090b0f;--card:#11151b;--card2:#161b22;--raise:#1d232c;--ln:#232a34;--ln2:#1a2029;--pri:#3d8bfd;--prib:rgba(61,139,253,.12);--r:14px}
+body{font-feature-settings:"cv11" 1,"ss01" 1,"tnum" 1;letter-spacing:-.005em}
+.card{box-shadow:0 1px 0 rgba(255,255,255,.02) inset}
+.sec{margin-bottom:14px}
+.sec h2{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--mut)}
+.sec .mut{font-size:12px;color:var(--mut2)}
+.hero{background:linear-gradient(180deg,rgba(61,139,253,.07),rgba(61,139,253,0) 60%),var(--card);border-color:var(--ln)}
+.hero-t>span:first-child{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--mut)}
+.eqv{font-weight:650;letter-spacing:-.035em}
+.selc{gap:0;padding:3px;background:var(--card);border:1px solid var(--ln2);border-radius:11px}
+.selc button{background:none;border:0;border-radius:8px;padding:8px 6px;font-size:13px}
+.selc button.on{background:var(--raise);border:0;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.panico{background:transparent;border-color:rgba(246,70,93,.4);color:#ff6b7f;font-size:13px;padding:7px 11px}
+.av-b{background:var(--raise)!important;border:1px solid var(--ln);font-size:11.5px;letter-spacing:.04em}
+.chip,.est,.pill{font-weight:600;letter-spacing:.01em}
+.grp i,.pill i{animation:none}
+.vm i{animation:none;box-shadow:0 0 0 3px rgba(46,189,133,.18)}
+.sub{font-size:11px;letter-spacing:.09em}
+.kpi b{font-weight:650}.mini b{font-weight:650}
+.sal{padding:10px 0}.sal-h{display:flex;align-items:center;gap:8px;margin-bottom:3px}.sal-h b{font-size:13.5px;font-weight:600}
+.grp[hidden]{display:none}.bot>svg:empty{display:none}.sal .mut{font-size:12px}
+.side>button{font-size:10.5px;letter-spacing:.01em}
+@media(min-width:900px){.side>button{font-size:14px}.marca{letter-spacing:.14em;font-size:14px}}
 </style>
 </head>
 <body>
 <div class="app">
 <nav class="side" id="menu">
   <div class="marca"><span class="logo"><svg viewBox="0 0 24 24"><polyline points="2,13 6,13 9,4 15,20 18,13 22,13"/></svg></span>BOTS</div>
-  <button data-v="resumen" class="on"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>Overview</button>
-  <button data-v="graficos"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 3v18M12 5v14M18 7v10"/><rect x="4" y="7" width="4" height="8" rx="1"/><rect x="10" y="9" width="4" height="6" rx="1"/><rect x="16" y="10" width="4" height="4" rx="1"/></svg></span>Charts</button>
-  <button data-v="historial"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></span>History</button>
-  <button data-v="bots"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg></span>Bots</button>
-  <button data-v="pc"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>PC</button>
-  <button data-v="resultados"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span>Results</button>
-  <button data-v="reglas"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>Rules</button>
+  <button data-v="resumen" class="on"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>Dashboard</button>
+  <button data-v="graficos"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 3v18M12 5v14M18 7v10"/><rect x="4" y="7" width="4" height="8" rx="1"/><rect x="10" y="9" width="4" height="6" rx="1"/><rect x="16" y="10" width="4" height="4" rx="1"/></svg></span>Markets</button>
+  <button data-v="historial"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></span>Journal</button>
+  <button data-v="bots"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg></span>Strategies</button>
+  <button data-v="pc"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>System</button>
+  <button data-v="resultados"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span>Performance</button>
+  <button data-v="reglas"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>Risk</button>
   <button data-v="alertas"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>Alerts</button>
   <button data-v="fabrica"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.6 9.4A1.7 1.7 0 0 0 5.9 21h12.2a1.7 1.7 0 0 0 1.5-2.6L14 9V3"/><path d="M7.5 15h9"/></svg></span>Factory</button>
   <button id="mas" aria-haspopup="true"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span>More</button>
   <div class="vivo" id="vivo"><i></i><span id="vivo_t">connecting…</span></div>
 </nav>
 <div id="masmenu">
-  <button data-m="resultados"><span class="mi"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><span><b>Results</b><small>Calendar, stats and live vs. tests</small></span></button>
-  <button data-m="reglas"><span class="mi"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span><b>Rules</b><small>Funding Pips limits and bot limits</small></span></button>
-  <button data-m="alertas"><span class="mi"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span><b>Alerts</b><small>Latest warnings</small></span></button>
+  <button data-m="resultados"><span class="mi"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><span><b>Performance</b><small>Daily P&amp;L, statistics, live vs. backtest</small></span></button>
+  <button data-m="reglas"><span class="mi"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span><b>Risk</b><small>Funding Pips rules and strategy limits</small></span></button>
+  <button data-m="alertas"><span class="mi"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span><b>Alerts</b><small>Notifications and warnings</small></span></button>
   <button data-m="fabrica"><span class="mi"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.6 9.4A1.7 1.7 0 0 0 5.9 21h12.2a1.7 1.7 0 0 0 1.5-2.6L14 9V3"/><path d="M7.5 15h9"/></svg></span><span><b>Factory</b><small>Build and test new strategies</small></span></button>
 </div>
 
 <main class="main">
 <header class="cab" id="cab">
   <span class="logo"><svg viewBox="0 0 24 24"><polyline points="2,13 6,13 9,4 15,20 18,13 22,13"/></svg></span>
-  <div class="cab-t"><h1 id="titulo">Overview</h1><p><span id="vivo_m" class="vm mal"><i></i><em>Connecting</em></span><span id="subt"></span></p></div>
+  <div class="cab-t"><h1 id="titulo">Dashboard</h1><p><span id="vivo_m" class="vm mal"><i></i><em>Connecting</em></span><span id="subt"></span></p></div>
   <button class="panico" id="panico"><svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>Pause all</button>
 </header>
-<div class="selc" id="selc" role="tablist" aria-label="Account"><button data-c="fp" role="tab">Funded $5k</button><button data-c="10k" role="tab">Challenge $10k</button></div>
+<div class="selc" id="selc" role="tablist" aria-label="Account"><button data-c="fp" role="tab">Funded · $5K</button><button data-c="10k" role="tab">Challenge · $10K</button></div>
 
 <!-- RESUMEN -->
 <section class="vista on" id="v_resumen">
@@ -438,21 +462,21 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
       <span class="delta" id="k_tot">–</span>
       <div class="hst">
         <div><small>Balance</small><b class="num" id="k_bal">–</b><em id="k_balp">closed trades</em></div>
-        <div><small>Open trades</small><b class="num" id="k_flo">–</b><em>not closed yet</em></div>
-        <div><small>Today</small><b class="num" id="k_hoy">–</b><em>since 19:00 Arg.</em></div>
+        <div><small>Open P&amp;L</small><b class="num" id="k_flo">–</b><em>unrealized</em></div>
+        <div><small>Today</small><b class="num" id="k_hoy">–</b><em>since 19:00 ART</em></div>
       </div>
     </div>
-    <div class="card" id="c_ops"><div class="sec"><h2>Today's trades</h2><span id="t_ops" class="mut"></span></div><div class="grp" id="g_ab" hidden><i></i>OPEN</div><div id="abiertas"></div><div class="grp" id="g_ce" hidden>CLOSED TODAY</div><div id="cerradas"></div><p class="toque" id="t_toque">Tap a trade to see it on its chart.</p></div>
-    <div class="card c-obj"><div class="sec"><h2 id="t_obj">Challenge objectives</h2><span class="mut" id="t_fase"></span></div>
-      <div class="obj sin solo-fd"><span class="oi ok" id="o_pago"></span><span class="on-t">Payout · every 14 days, 80% to you</span><span class="ov num" id="t_pago"></span></div>
+    <div class="card" id="c_ops"><div class="sec"><h2>Positions</h2><span id="t_ops" class="mut"></span></div><div class="grp" id="g_ab" hidden><i></i>OPEN</div><div id="abiertas"></div><div class="grp" id="g_ce" hidden>CLOSED TODAY</div><div id="cerradas"></div><p class="toque" id="t_toque">Tap a trade to see it on its chart.</p></div>
+    <div class="card c-obj"><div class="sec"><h2 id="t_obj">Objectives</h2><span class="mut" id="t_fase"></span></div>
+      <div class="obj sin solo-fd"><span class="oi ok" id="o_pago"></span><span class="on-t">Next payout · biweekly, 80% split</span><span class="ov num" id="t_pago"></span></div>
       <div class="obj solo-ch"><span class="oi" id="o_meta"></span><span class="on-t">Profit target</span><span class="ov num" id="t_meta"></span><div class="pista meta"><i id="b_meta"></i></div></div>
       <div class="obj"><span class="oi" id="o_dia"></span><span class="on-t">Daily loss limit</span><span class="ov num" id="t_dia"></span><div class="pista"><i id="b_dia"></i><u id="f_dia"></u></div></div>
-      <div class="obj"><span class="oi" id="o_tot"></span><span class="on-t">Max loss limit</span><span class="ov num" id="t_tot"></span><div class="pista"><i id="b_tot"></i><u id="f_tot"></u></div></div>
+      <div class="obj"><span class="oi" id="o_tot"></span><span class="on-t">Max overall loss</span><span class="ov num" id="t_tot"></span><div class="pista"><i id="b_tot"></i><u id="f_tot"></u></div></div>
       <div class="obj sin solo-ch"><span class="oi" id="o_dias"></span><span class="on-t">Minimum trading days</span><span class="ov num" id="s_dias"></span></div>
-      <p class="ley-o"><u></u>where the bots stop by themselves, before the firm's limit</p>
+      <p class="ley-o"><u></u>strategy kill switch, set below the firm's limit</p>
     </div>
-    <div class="card c-bots"><div class="sec"><h2>Bots</h2><span class="mut">result since the start</span></div><div id="bots_res"></div><div id="salud_res"></div></div>
-    <div class="card c-curva"><div class="sec"><h2>Account curve</h2><span id="t_curva" class="mut"></span></div><svg class="gr" id="curva"></svg></div>
+    <div class="card c-bots"><div class="sec"><h2>Strategies</h2><span class="mut">net P&amp;L since inception</span></div><div id="bots_res"></div><div id="salud_res"></div></div>
+    <div class="card c-curva"><div class="sec"><h2>Equity curve</h2><span id="t_curva" class="mut"></span></div><svg class="gr" id="curva"></svg></div>
   </div>
   <p class="nota" id="pie">Limits counted like Funding Pips; their day starts at 19:00 Argentina time. Official numbers: Funding Pips dashboard.</p>
 </section>
@@ -494,7 +518,7 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
 <!-- BOTS -->
 <section class="vista" id="v_bots">
   <div class="bots" id="bots_det"></div>
-  <div class="card solo-ch"><div class="sec"><h2>What the tests said</h2><span class="mut">176 simulated challenges</span></div>
+  <div class="card solo-ch"><div class="sec"><h2>Backtest summary</h2><span class="mut">176 simulated challenges</span></div>
     <div class="kpis">
       <div class="kpi"><b>95%</b><small>passed</small></div>
       <div class="kpi"><b>72 d</b><small>typical time to pass</small></div>
@@ -622,10 +646,10 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
 <!-- RESULTADOS -->
 <section class="vista" id="v_resultados">
   <div class="card"><div class="sec"><h2>Performance</h2><span id="t_res" class="mut"></span></div><div class="kpis" id="kpis_res"></div></div>
-  <div class="card"><div class="sec"><h2>Calendar</h2><span id="t_cal" class="mut"></span></div><div class="cal" id="cal"></div></div>
-  <div class="card"><div class="sec"><h2>Live vs. tests</h2><span class="mut">verdict after 20 trades</span></div><div class="cmps" id="cmp"></div>
-    <p class="nota">Tests 2018-26 on a $5,000 account.</p></div>
-  <div class="card"><div class="sec"><h2>Account curve</h2></div><svg class="gr" id="curva2"></svg></div>
+  <div class="card"><div class="sec"><h2>Daily P&amp;L</h2><span id="t_cal" class="mut"></span></div><div class="cal" id="cal"></div></div>
+  <div class="card"><div class="sec"><h2>Live vs. backtest</h2><span class="mut">verdict after 20 trades</span></div><div class="cmps" id="cmp"></div>
+    <p class="nota">Backtest 2018–2026 on a $5,000 account.</p></div>
+  <div class="card"><div class="sec"><h2>Equity curve</h2></div><svg class="gr" id="curva2"></svg></div>
 </section>
 
 <!-- REGLAS -->
@@ -700,7 +724,7 @@ const TUNEL_API="https://api.github.com/repos/NICK-CLAUDE/pagina-bot/contents/pa
 const LS={get:k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 let BASE=FIJA?LS.get("panel_base"):"",CLAVE=LS.get("panel_clave"),BUSCADO=0;
 // cuenta que se mira: "fp" = fondeada de 5k (MT5 principal), "10k" = challenge de 10k (segunda MT5); el servidor lee el estado.json de cada una
-let CUENTA=LS.get("panel_cuenta")==="10k"?"10k":"fp";const CNOM={fp:"Funded $5k",["10k"]:"Challenge $10k"};
+let CUENTA=LS.get("panel_cuenta")==="10k"?"10k":"fp";const CNOM={fp:"Funded · $5K",["10k"]:"Challenge · $10K"};
 let GEN=0;   // sube en cada cambio de cuenta: una respuesta pedida antes del cambio se descarta (si no, se vería la otra cuenta bajo el botón nuevo)
 const conCuenta=r=>CUENTA==="10k"&&/^(estado\.json|velas|control|salud)/.test(r)?r+(r.includes("?")?"&":"?")+"cuenta=10k":r;
 {const m=location.hash.match(/k=([\w-]+)/);if(m){CLAVE=m[1];LS.set("panel_clave",CLAVE);history.replaceState(null,"",location.pathname+location.hash.replace(/k=[\w-]+&?/,""))}}
@@ -743,11 +767,11 @@ const hhmm=t=>new Date(AR(t)*1000).toLocaleTimeString("en-GB",{hour:"2-digit",mi
 const fdm=t=>new Date(AR(t)*1000).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
 const fdl=t=>new Date(AR(t)*1000).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
 const precio=(v,d)=>Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
-const NOM={"Tendencia 4H":"Trend 4H","Williams Ruptura":"Williams Breakout","Rango Asiatico":"Asian Range","Manual / otro":"Manual / other"};
+const NOM={"Tendencia 4H":"Trend Follower","Williams Ruptura":"Index Breakout","Rango Asiatico":"Asian Range","Fabrica EURUSD":"Lab · EUR/USD","Fabrica Dow":"Lab · Dow","Fabrica Oro":"Lab · Gold","Manual / otro":"Manual"};   // 29/11: nombres más profesionales (pedido del usuario)
 const nb=n=>NOM[n]||n;   // nombre del bot en inglés (los datos siguen usando el nombre original)
-const INI={"Tendencia 4H":["T4","a1"],"Williams Ruptura":["WB","a2"],"Rango Asiatico":["AR","a3"],"Fabrica EURUSD":["FE","a1"],"Fabrica Dow":["FD","a2"],"Fabrica Oro":["FO","a3"]};
+const INI={"Tendencia 4H":["TF","a1"],"Williams Ruptura":["IB","a2"],"Rango Asiatico":["AR","a3"],"Fabrica EURUSD":["EU","a1"],"Fabrica Dow":["DJ","a2"],"Fabrica Oro":["AU","a3"]};
 const avatar=n=>{const a=INI[n]||["B","a1"];return `<span class="av-b ${a[1]}">${a[0]}</span>`};
-const TITULOS={fabrica:"Factory",pc:"PC",resumen:"Overview",bots:"Bots",graficos:"Charts",historial:"History",resultados:"Results",reglas:"Rules",alertas:"Alerts"};
+const TITULOS={fabrica:"Factory",pc:"System",resumen:"Dashboard",bots:"Strategies",graficos:"Markets",historial:"Journal",resultados:"Performance",reglas:"Risk",alertas:"Alerts"};
 const ICONO={verde:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-7"/></svg>',
   amb:'<svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18.2v.1"/></svg>',
   rojo:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>'};
@@ -829,7 +853,7 @@ function resultados(h){   // 29/11: desde el historial (antes, restas de la curv
   const it=(b,s,c2)=>`<div class="kpi"><b class="num ${c2||""}">${b}</b><small>${s}</small></div>`;
   k.innerHTML=it(dif.length,"trades")+it(Math.round(100*g.length/dif.length)+"%","win rate")
     +it(usdS(sg-sp),"net result",(sg-sp)>=0?"verde":"rojo")+it(usdS(sg/(g.length||1)),"average win","verde")
-    +it(usdS(-sp/(p.length||1)),"average loss","rojo")+it(sp?(sg/sp).toFixed(2):"–","profit factor (won ÷ lost)");
+    +it(usdS(-sp/(p.length||1)),"average loss","rojo")+it(sp?(sg/sp).toFixed(2):"–","profit factor");
   $("t_res").textContent=dif.length+" closes";
 }
 function spark(v,col){
@@ -846,7 +870,7 @@ function realBot(b){
   return {n:r.length,gan:r.length?100*g.length/r.length:0,pg:g.length?sg/g.length:0,pp:l.length?-sl/l.length:0,x1:sl?sg/sl:0,racha:racha,actual:m};
 }
 function juicio(e,r){
-  if(r.n<20)return ["gris","Too early · "+r.n+"/20"];
+  if(r.n<20)return ["gris","Sample "+r.n+"/20"];
   if(r.racha>e.racha*1.5||(r.n>=40&&r.x1<0.8))return ["rojo","Far from tests"];
   if(r.racha>e.racha||r.x1<1||r.gan<e.gan-15)return ["amb","Below tests"];
   return ["","As tested"];
@@ -855,7 +879,7 @@ function comparar(bots){   // una tarjeta por bot (sin tabla ancha: en el celula
   $("cmp").innerHTML=bots.map(b=>{const e=ESPERADO[b.nombre]||{},r=realBot(b),j=juicio(e,r);
     const f=(t,a,x)=>`<div class="cmpr"><span>${t}</span><span>${a}</span><span><b>${x}</b></span></div>`;
     return `<div class="cmpb"><div class="cmpb-h"><b>${nb(b.nombre)}</b><span class="chip ${j[0]}">${j[1]}</span></div>
-      <div class="cmpr hd"><span></span><span>Tests</span><span>Live</span></div>
+      <div class="cmpr hd"><span></span><span>Backtest</span><span>Live</span></div>
       ${f("Trades",`~${e.mes}/month`,r.n)}${f("Win rate",e.gan+"%",Math.round(r.gan)+"%")}${f("Average win",usd0(e.pg),usd0(r.pg))}
       ${f("Average loss",usd0(e.pp),usd0(r.pp))}${f("Profit factor",String(e.x1),r.x1.toFixed(2))}${f("Losing streak",e.racha,r.racha)}</div>`}).join("");
 }
@@ -901,13 +925,13 @@ function botsDetalle(d){
     const ult=(d.historial||[]).filter(h=>h.bot===b.nombre).slice(-5).reverse();
     return `<div class="card bot"><div class="bot-h">${avatar(b.nombre)}<div class="bot-n"><h2>${nb(b.nombre)}</h2><small>${ds[0]}</small></div>
       <button class="sw" role="switch" aria-checked="${act}" data-bot="${b.nombre}"><span>${act?(ok?"On":"On (algo off)"):((d.pausa_bots||{})[b.nombre]>0?"Paused":"Pausing…")}</span><i></i></button></div>
-      <div class="bot-r"><div><small>Result so far</small><div class="eq num ${cl(tot)}">${usdS(tot)}<span>${pct(100*tot/d.capital)}</span></div></div><span class="chip ${j[0]}">${j[1]}</span></div>
+      <div class="bot-r"><div><small>Net P&amp;L</small><div class="eq num ${cl(tot)}">${usdS(tot)}<span>${pct(100*tot/d.capital)}</span></div></div><span class="chip ${j[0]}">${j[1]}</span></div>
       ${spark(b.spark,tot>=0?"#2ebd85":"#f6465d")}
-      <div class="mini"><div><small>Trades</small><b class="num">${b.ops||0}</b></div><div><small>Win rate</small><b class="num">${Math.round(r.gan)}%</b></div>
-        <div><small>Profit factor · won÷lost</small><b class="num">${r.x1.toFixed(2)}</b></div><div><small>Open</small><b class="num">${b.abiertas||0}</b></div></div>
-      <div class="sub"><span>Latest trades</span><button class="lnk" data-hist="${b.nombre}">All trades ›</button></div>
+      <div class="mini"><div><small>Trades</small><b class="num">${b.ops||0}</b></div><div><small>Win rate</small><b class="num">${r.n?Math.round(r.gan)+"%":"–"}</b></div>
+        <div><small>Profit factor</small><b class="num">${r.n?r.x1.toFixed(2):"–"}</b></div><div><small>Open</small><b class="num">${b.abiertas||0}</b></div></div>
+      <div class="sub"><span>Recent trades</span><button class="lnk" data-hist="${b.nombre}">All trades ›</button></div>
       ${ult.length?ult.map(h=>filaOp(h,`data-b="${BI.push(h)-1}"`)).join(""):'<div class="vacio">No closed trades yet.</div>'}
-      <details data-bot="${b.nombre}"${abiertos.has(b.nombre)?" open":""}><summary>How it works</summary>${ds.slice(1).map(x=>`<p class="d"><span class="mut">${x[0]}:</span> ${x[1]}</p>`).join("")}</details></div>`}).join("");
+      <details data-bot="${b.nombre}"${abiertos.has(b.nombre)?" open":""}><summary>Strategy details</summary>${ds.slice(1).map(x=>`<p class="d"><span class="mut">${x[0]}:</span> ${x[1]}</p>`).join("")}</details></div>`}).join("");
   document.querySelectorAll("#bots_det .sw").forEach(x=>x.onclick=()=>pedirCambio(x.dataset.bot,x.getAttribute("aria-checked")==="true"?"pausar":"reanudar"));
   document.querySelectorAll("#bots_det [data-hist]").forEach(x=>x.onclick=()=>{HF.bot=x.dataset.hist;HF.max=50;marcarFiltros();irA("historial")});
   document.querySelectorAll("#bots_det .tr[data-b]").forEach(x=>x.onclick=()=>abrirFicha(BI[+x.dataset.b]));
@@ -930,7 +954,7 @@ function historial(d){
   h=h.slice().sort((a,b)=>{const va=k(a),vb=k(b);return (va<vb?-1:va>vb?1:0)*(HF.desc?-1:1)});
   const g=h.filter(x=>x.neto>0),tot=h.reduce((a,x)=>a+x.neto,0),sg=g.reduce((a,x)=>a+x.neto,0),sp=-h.filter(x=>x.neto<0).reduce((a,x)=>a+x.neto,0);
   $("h_res").innerHTML=`<div><small>Trades</small><b class="num">${h.length}</b></div><div><small>Win rate</small><b class="num">${h.length?Math.round(100*g.length/h.length):0}%</b></div>`
-    +`<div><small>Net result</small><b class="num ${cl(tot)}">${usdS(tot)}</b></div><div><small>Profit factor · won÷lost</small><b class="num">${sp?(sg/sp).toFixed(2):"–"}</b></div>`;
+    +`<div><small>Net result</small><b class="num ${cl(tot)}">${usdS(tot)}</b></div><div><small>Profit factor</small><b class="num">${sp?(sg/sp).toFixed(2):"–"}</b></div>`;
   let html="",dia=null;
   const porDia=HF.orden==="ci",suma={};
   const cant={};
@@ -1234,7 +1258,7 @@ function pintar(d){
   $("subt").textContent="updated "+hhmm(d.actualizado||0);
   // cuenta
   const fase=d.fondeada?"Funded":d.meta_pct>=8?"Phase 1":"Phase 2";
-  document.body.classList.toggle("fd",!!d.fondeada);$("t_obj").textContent=d.fondeada?"Account rules":"Challenge objectives";
+  document.body.classList.toggle("fd",!!d.fondeada);$("t_obj").textContent=d.fondeada?"Risk & payout":"Objectives";
   if(d.fondeada){const pc=proxCobro(d);$("t_pago").innerHTML=pc?"from "+fdm(pc):"–";objetivo("o_pago","run")}
   $("k_fase").textContent=fase+" · "+usd0(d.capital);$("t_fase").textContent=fase;
   $("k_cap").textContent=usd(d.patrimonio);
@@ -1437,9 +1461,9 @@ async function cargarSalud(){
   if(Date.now()-SALT<60000&&SALC===CUENTA)return;SALT=Date.now();SALC=CUENTA;const g=GEN;
   try{const r=await api("salud.json");if(!r.ok||g!==GEN)return;const F=await r.json();
     const col={normal:"verde",atencion:"amb",revisar:"rojo"},txt={normal:"Normal",atencion:"Attention",revisar:"Review"};
-    $("salud_res").innerHTML=F.length?`<div class="fbl" style="margin-top:12px">Health vs. its backtest (last 90 days, in R = times the risk)</div>`+F.map(f=>
-      `<div class="sal"><b>${f.bot}</b> <span class="${col[f.nivel]}">● ${txt[f.nivel]}</span><span class="mut"> · ${f.n} trades · ${f.suma>=0?"+":""}${f.suma}R${f.pctl!=null?" · better than "+f.pctl+"% of the past":""}`
-      +` · losing streak ${f.racha}/${f.racha_max} · drop ${f.dd_ahora}/${f.dd_max}R · ${f.quieto}d without trades (max ${f.hueco_max})</span>`
+    $("salud_res").innerHTML=F.length?`<div class="fbl" style="margin-top:12px">Health check vs. backtest · last 90 days · R = multiples of risk</div>`+F.map(f=>
+      `<div class="sal"><div class="sal-h"><b>${f.bot.replace(/^Williams/,"Index Breakout ·")}</b><span class="est ${{verde:"",amb:"amb",rojo:"mal"}[col[f.nivel]]}"><i></i>${txt[f.nivel]}</span></div><span class="mut">${f.n} trades · ${f.suma>=0?"+":""}${f.suma}R${f.pctl!=null?" · beats "+f.pctl+"% of backtest":""}`
+      +` · streak ${f.racha}/${f.racha_max} · drawdown ${f.dd_ahora}/${f.dd_max}R · idle ${f.quieto}/${f.hueco_max}d</span>`
       +(f.motivos.length?`<div class="${col[f.nivel]}" style="font-size:12px">${f.motivos.join(" · ")}</div>`:"")+`</div>`).join(""):""}
   catch(e){}
 }
