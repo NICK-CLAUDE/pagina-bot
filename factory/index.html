@@ -419,6 +419,29 @@ body{font-feature-settings:"cv11" 1,"ss01" 1,"tnum" 1;letter-spacing:-.005em}
 .fab-i{width:13px;height:13px;stroke:var(--pri);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:4px}.av-b .fab-i{width:18px;height:18px;margin:0;vertical-align:0}.bot>svg:empty{display:none}.sal .mut{font-size:12px}
 .side>button{font-size:10.5px;letter-spacing:.01em}
 @media(min-width:900px){.side>button{font-size:14px}.marca{letter-spacing:.14em;font-size:14px}}
+/* v5 (29/11): estructura. Saldo abierto sobre el fondo con su curva; estado en una línea; títulos de sección como títulos, no rótulos */
+.sec h2{font-size:14.5px;font-weight:600;text-transform:none;letter-spacing:-.01em;color:var(--tx)}
+.ovg{gap:10px}
+.hero{padding:2px 2px 6px;background:none;border:0}
+.hero-t{margin-top:16px}.hero-t>span:first-child{font-size:13px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--mut)}
+.eqv{font-size:40px;margin:4px 0 8px}
+.delta{background:none!important;padding:0;font-size:14px}
+svg.hero-gr{height:132px;margin:14px 0 2px}
+.pos.live{border-left:1px solid rgba(61,139,253,.45);padding-left:13px;background:linear-gradient(180deg,rgba(61,139,253,.06),rgba(61,139,253,0)),var(--card2)}
+.hst{margin-top:10px;padding:14px 0 6px;border-top:1px solid var(--ln2);border-bottom:1px solid var(--ln2)}
+.estado:not(.amb):not(.rojo){background:none;border:0;padding:4px 2px 0;margin:0;gap:8px}
+.estado:not(.amb):not(.rojo)>i svg{width:16px;height:16px}
+.estado:not(.amb):not(.rojo) b{font-size:13px}.estado:not(.amb):not(.rojo) span{font-size:12.5px;color:var(--mut)}
+.estado.amb,.estado.rojo{margin:6px 0 0}
+#c_ops .toque{display:none}
+@media(min-width:900px){
+ .ovg{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"av av" "hero obj" "hero ops" "bots ops";grid-template-rows:auto auto 1fr auto;gap:16px 18px}
+ .ovg>#c_avisos{grid-area:av}.ovg>.hero{grid-area:hero}.ovg>.c-obj{grid-area:obj}.ovg>#c_ops{grid-area:ops}.ovg>.c-bots{grid-area:bots}
+ svg.hero-gr{height:200px}.eqv{font-size:46px}
+}
+.mini small,.tag,.ld,.grp,.cmpr.hd,.sub,.est,.cal .dn,.pos-c div,.hst em,.av em,.tot small,.mk-c{font-size:12px}
+.side>button{font-size:11.5px}
+@media(min-width:900px){.side>button{font-size:14px}}
 </style>
 </head>
 <body>
@@ -454,20 +477,21 @@ body{font-feature-settings:"cv11" 1,"ss01" 1,"tnum" 1;letter-spacing:-.005em}
 
 <!-- RESUMEN -->
 <section class="vista on" id="v_resumen">
-  <div class="estado" id="estado"><i></i><div><b>Connecting…</b></div></div>
-  <div class="card" id="c_avisos" style="display:none"><div class="sec"><h2>Warnings</h2></div><div id="avisos"></div></div>
+  <!-- 29/11 v5: saldo con su curva arriba (como Binance/Bybit), estado en una línea, después límites, posiciones y estrategias -->
   <div class="ovg">
-    <div class="card hero">
+    <div class="hero">
+      <div class="estado" id="estado"><i></i><div><b>Connecting…</b></div></div>
       <div class="hero-t"><span>Equity</span><span class="chip azul" id="k_fase">–</span></div>
       <div class="eqv num" id="k_cap">–</div>
       <span class="delta" id="k_tot">–</span>
+      <svg class="gr hero-gr" id="curva" aria-label="Equity curve"></svg>
       <div class="hst">
         <div><small>Balance</small><b class="num" id="k_bal">–</b><em id="k_balp">closed trades</em></div>
         <div><small>Open P&amp;L</small><b class="num" id="k_flo">–</b><em>unrealized</em></div>
         <div><small>Today</small><b class="num" id="k_hoy">–</b><em>since 19:00 ART</em></div>
       </div>
     </div>
-    <div class="card" id="c_ops"><div class="sec"><h2>Positions</h2><span id="t_ops" class="mut"></span></div><div class="grp" id="g_ab" hidden><i></i>OPEN</div><div id="abiertas"></div><div class="grp" id="g_ce" hidden>CLOSED TODAY</div><div id="cerradas"></div><p class="toque" id="t_toque">Tap a trade to see it on its chart.</p></div>
+    <div class="card" id="c_avisos" style="display:none"><div class="sec"><h2>Warnings</h2></div><div id="avisos"></div></div>
     <div class="card c-obj"><div class="sec"><h2 id="t_obj">Objectives</h2><span class="mut" id="t_fase"></span></div>
       <div class="obj sin solo-fd"><span class="oi ok" id="o_pago"></span><span class="on-t">Next payout · biweekly, 80% split</span><span class="ov num" id="t_pago"></span></div>
       <div class="obj solo-ch"><span class="oi" id="o_meta"></span><span class="on-t">Profit target</span><span class="ov num" id="t_meta"></span><div class="pista meta"><i id="b_meta"></i></div></div>
@@ -476,8 +500,8 @@ body{font-feature-settings:"cv11" 1,"ss01" 1,"tnum" 1;letter-spacing:-.005em}
       <div class="obj sin solo-ch"><span class="oi" id="o_dias"></span><span class="on-t">Minimum trading days</span><span class="ov num" id="s_dias"></span></div>
       <p class="ley-o"><u></u>strategy kill switch, set below the firm's limit</p>
     </div>
-    <div class="card c-bots"><div class="sec"><h2>Strategies</h2><span class="mut">net P&amp;L since inception</span></div><div id="bots_res"></div><div id="salud_res"></div></div>
-    <div class="card c-curva"><div class="sec"><h2>Equity curve</h2><span id="t_curva" class="mut"></span></div><svg class="gr" id="curva"></svg></div>
+    <div class="card" id="c_ops"><div class="sec"><h2>Positions</h2><span id="t_ops" class="mut"></span></div><div class="grp" id="g_ab" hidden><i></i>OPEN</div><div id="abiertas"></div><div class="grp" id="g_ce" hidden>CLOSED TODAY</div><div id="cerradas"></div><p class="toque" id="t_toque">Tap a trade to see it on its chart.</p></div>
+    <div class="card c-bots"><div class="sec"><h2>Strategies</h2><span class="mut">net P&amp;L since inception</span></div><div id="bots_res"></div></div>
   </div>
   <p class="nota" id="pie">Limits counted like Funding Pips; their day starts at 19:00 Argentina time. Official numbers: Funding Pips dashboard.</p>
 </section>
@@ -519,6 +543,7 @@ body{font-feature-settings:"cv11" 1,"ss01" 1,"tnum" 1;letter-spacing:-.005em}
 <!-- BOTS -->
 <section class="vista" id="v_bots">
   <div class="bots" id="bots_det"></div>
+  <div class="card"><div class="sec"><h2>Health check</h2><span class="mut">vs. backtest · last 90 days</span></div><div id="salud_res"><div class="vacio">Loading…</div></div></div>
   <div class="card solo-ch"><div class="sec"><h2>Backtest summary</h2><span class="mut">176 simulated challenges</span></div>
     <div class="kpis">
       <div class="kpi"><b>95%</b><small>passed</small></div>
@@ -772,7 +797,7 @@ const NOM={"Tendencia 4H":"Trend Follower","Williams Ruptura":"Index Breakout","
 const nb=n=>NOM[n]||n;
 const FLASK='<svg class="fab-i" viewBox="0 0 24 24" aria-label="Factory"><path d="M9 3h6M10 3v6l-5.6 9.4A1.7 1.7 0 0 0 5.9 21h12.2a1.7 1.7 0 0 0 1.5-2.6L14 9V3"/><path d="M7.5 15h9"/></svg>';
 const nbh=n=>(/^Fabrica /.test(n)?FLASK:"")+nb(n);   // en HTML: los bots de la Fábrica llevan el matraz   // nombre del bot en inglés (los datos siguen usando el nombre original)
-const INI={"Tendencia 4H":["TF","a1"],"Williams Ruptura":["IB","a2"],"Rango Asiatico":["AR","a3"],"Fabrica EURUSD":["EU","a1"],"Fabrica Dow":["DJ","a2"],"Fabrica Oro":["AU","a3"]};
+const INI={"Tendencia 4H":["TF","a1"],"Williams Ruptura":["IB","a2"],"Rango Asiatico":["AR","a3"],"Fabrica EURUSD":["EU","a1"],"Fabrica Dow":["DJ","a2"],"Fabrica Oro":["AU","a3"],"Fabrica Oro 2":["A2","a1"]};
 const avatar=n=>{const a=INI[n]||["B","a1"];return `<span class="av-b ${a[1]}">${/^Fabrica /.test(n)?FLASK:a[0]}</span>`};
 const TITULOS={fabrica:"Factory",pc:"System",resumen:"Dashboard",bots:"Strategies",graficos:"Markets",historial:"Journal",resultados:"Performance",reglas:"Risk",alertas:"Alerts"};
 const ICONO={verde:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-7"/></svg>',
@@ -833,7 +858,7 @@ function avisos(d){
 function area(c,id,opts){
   const s=$(id);
   if(!c||c.length<2){s.innerHTML='<text x="10" y="40" fill="#848e9c" font-size="16">No closed trades</text>';return}
-  const o=opts||{};const W=Math.max(300,s.clientWidth||900),H=Math.max(160,s.clientHeight||260),pl=o.ejes?64:0,pb=o.ejes?28:0,ph=H-pb-22;
+  const o=opts||{};const bx=s.getBoundingClientRect(),W=Math.max(280,bx.width||s.clientWidth||900),H=Math.max(110,bx.height||s.clientHeight||260),pl=o.ejes?64:0,pb=o.ejes?28:0,ph=H-pb-22;
   s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.removeAttribute('preserveAspectRatio');
   const v=c.map(x=>Array.isArray(x)?x[1]:x);
   let mn=Math.min(...v,...(o.ref!=null?[o.ref]:[])),mx=Math.max(...v,...(o.ref!=null?[o.ref]:[]));
@@ -903,6 +928,7 @@ function calendario(cal,actualizado){
 }
 const DESC={"Fabrica EURUSD":["EURUSD · long & short · H4 · Strategy Factory",["Idea","buys after a dip when the bigger trend is strong, sells after a spike (stochastic + ADX)."],["Risk","0.5% per trade (about $50 on $10,000)."],["Stops","shares the account stops: 4% in the day, 8% in total, closes everything at the target."]],
  "Fabrica Dow":["DJI30 · long & short · H1 · Strategy Factory",["Idea","enters on an indecision candle in the direction of momentum (stochastic + MACD), 10:00-17:00 server time, at most 1 trade a day."],["Risk","0.5% per trade (about $30-45 on $10,000 because of the minimum lot)."],["Stops","shares the account stops: 4% in the day, 8% in total, closes everything at the target."]],
+ "Fabrica Oro 2":["XAUUSD · buys and sells · H4 · Strategy Factory",["Idea","follows the bigger trend: buys strength in uptrends and sells weakness in downtrends after an inside candle, entering on a pullback; closes at 16:00 New York."],["Risk","0.5% per trade (about $50 on $10,000)."],["Stops","shares the account stops: 4% in the day, 8% in total, closes everything at the target. Never opens against another bot (no hedging)."]],
  "Fabrica Oro":["XAUUSD · long only · H4 · Strategy Factory",["Idea","buys the breakout of the candle high when the 10-candle average is above the 200 (uptrend); closes at 16:00 New York."],["Risk","0.75% per trade (about $75 on $10,000; up to 1.5x if the minimum lot needs it)."],["Stops","shares the account stops: 4% in the day, 8% in total, closes everything at the target."]],
  "Tendencia 4H":["ETHUSD · BTCUSD · XAUUSD · USOIL · long only · H4",
   ["Idea","buys when the price rises strongly and keeps the trade open for several days."],
@@ -1231,7 +1257,7 @@ function detalleTrade(h,cerrable){
     </div>`;
 }
 // riesgo de los presets cargados: fondeada (fondeada_5k_*) y challenge con riesgo x2 (challenge_10k_*_etapa1)
-const INFO_CH={"Tendencia 4H":["ETHUSD · BTCUSD · XAUUSD · USOIL","2%"],"Williams Ruptura":["NDX100 · SPX500","1.12% and 0.84%"],"Rango Asiatico":["USDJPY","0.8%"],"Fabrica EURUSD":["EURUSD","0.5%"],"Fabrica Dow":["DJI30","0.5%"],"Fabrica Oro":["XAUUSD","0.75%"]};
+const INFO_CH={"Tendencia 4H":["ETHUSD · BTCUSD · XAUUSD · USOIL","2%"],"Williams Ruptura":["NDX100 · SPX500","1.12% and 0.84%"],"Rango Asiatico":["USDJPY","0.8%"],"Fabrica EURUSD":["EURUSD","0.5%"],"Fabrica Dow":["DJI30","0.5%"],"Fabrica Oro":["XAUUSD","0.75%"],"Fabrica Oro 2":["XAUUSD · buys & sells","0.5%"]};
 const INFO_FD={"Williams Ruptura":["NDX100 · SPX500","0.28% and 0.21%"],"Rango Asiatico":["USDJPY","0.2%"]};
 // cobro quincenal: cada 14 días desde la primera operación de la fondeada
 function proxCobro(d){const ts=(d.historial||[]).map(h=>h.ab).concat(d.posiciones.map(p=>p.desde)).filter(Boolean);
@@ -1308,9 +1334,9 @@ function pintar(d){
   const av=avisos(d).filter(x=>x[0]&&x[1]!=="MIN. DAYS");
   $("c_avisos").style.display=av.length?"":"none";
   $("avisos").innerHTML=av.map(x=>`<div class="av ${x[0]}"><em>${x[1]}</em><div>${x[2]}${x[3]?`<small>${x[3]}</small>`:""}</div></div>`).join("");
-  area(d.curva,"curva",{ejes:true,ref:d.capital});
+  area(d.curva,"curva",{ref:d.capital,col:d.total_usd<0?"#f6465d":"#2ebd85"});
   area(d.curva,"curva2",{ejes:true,ref:d.capital});
-  $("t_curva").textContent=(d.curva||[]).length+" closes";
+  
   resultados(d.historial);
   comparar(bots.filter(b=>!d.fondeada||INFO_FD[b.nombre]));
   botsDetalle(d);
@@ -1464,10 +1490,10 @@ async function cargarSalud(){
   if(Date.now()-SALT<60000&&SALC===CUENTA)return;SALT=Date.now();SALC=CUENTA;const g=GEN;
   try{const r=await api("salud.json");if(!r.ok||g!==GEN)return;const F=await r.json();
     const col={normal:"verde",atencion:"amb",revisar:"rojo"},txt={normal:"Normal",atencion:"Attention",revisar:"Review"};
-    $("salud_res").innerHTML=F.length?`<div class="fbl" style="margin-top:12px">Health check vs. backtest · last 90 days · R = multiples of risk</div>`+F.map(f=>
+    $("salud_res").innerHTML=F.length?F.map(f=>
       `<div class="sal"><div class="sal-h"><b>${f.bot.replace(/^Williams Nasdaq/,"Index Breakout · NDX100").replace(/^Williams S&P/,"Index Breakout · SPX500").replace(/^Asian Range/,"Asian Range · USDJPY")}</b><span class="est ${{verde:"",amb:"amb",rojo:"mal"}[col[f.nivel]]}"><i></i>${txt[f.nivel]}</span></div><span class="mut">${f.n} trades · ${f.suma>=0?"+":""}${f.suma}R${f.pctl!=null?" · beats "+f.pctl+"% of backtest":""}`
       +` · streak ${f.racha}/${f.racha_max} · drawdown ${f.dd_ahora}/${f.dd_max}R · idle ${f.quieto}/${f.hueco_max}d</span>`
-      +(f.motivos.length?`<div class="${col[f.nivel]}" style="font-size:12px">${f.motivos.join(" · ")}</div>`:"")+`</div>`).join(""):""}
+      +(f.motivos.length?`<div class="${col[f.nivel]}" style="font-size:12px">${f.motivos.join(" · ")}</div>`:"")+`</div>`).join("")+`<p class="nota">R = multiples of the risk per trade.</p>`:`<div class="vacio">No data yet.</div>`}
   catch(e){}
 }
 // ---------- pestaña Factory = la Fábrica de proyectos/fabrica con la forma de StrategyQuant (pedido del usuario 28/11): Builder -> Databank -> Retester -> Export.
