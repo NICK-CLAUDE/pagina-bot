@@ -494,7 +494,7 @@ body.fd .solo-ch,body:not(.fd) .solo-fd{display:none!important}
 <!-- BOTS -->
 <section class="vista" id="v_bots">
   <div class="bots" id="bots_det"></div>
-  <div class="card"><div class="sec"><h2>What the tests said</h2><span class="mut">176 simulated challenges</span></div>
+  <div class="card solo-ch"><div class="sec"><h2>What the tests said</h2><span class="mut">176 simulated challenges</span></div>
     <div class="kpis">
       <div class="kpi"><b>95%</b><small>passed</small></div>
       <div class="kpi"><b>72 d</b><small>typical time to pass</small></div>
@@ -745,7 +745,7 @@ const fdl=t=>new Date(AR(t)*1000).toLocaleDateString("en-US",{weekday:"short",mo
 const precio=(v,d)=>Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 const NOM={"Tendencia 4H":"Trend 4H","Williams Ruptura":"Williams Breakout","Rango Asiatico":"Asian Range","Manual / otro":"Manual / other"};
 const nb=n=>NOM[n]||n;   // nombre del bot en inglés (los datos siguen usando el nombre original)
-const INI={"Tendencia 4H":["T4","a1"],"Williams Ruptura":["WB","a2"],"Rango Asiatico":["AR","a3"],"Fabrica EURUSD":["FE","a1"],"Fabrica Dow":["FD","a2"]};
+const INI={"Tendencia 4H":["T4","a1"],"Williams Ruptura":["WB","a2"],"Rango Asiatico":["AR","a3"],"Fabrica EURUSD":["FE","a1"],"Fabrica Dow":["FD","a2"],"Fabrica Oro":["FO","a3"]};
 const avatar=n=>{const a=INI[n]||["B","a1"];return `<span class="av-b ${a[1]}">${a[0]}</span>`};
 const TITULOS={fabrica:"Factory",pc:"PC",resumen:"Overview",bots:"Bots",graficos:"Charts",historial:"History",resultados:"Results",reglas:"Rules",alertas:"Alerts"};
 const ICONO={verde:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-7"/></svg>',
@@ -822,10 +822,9 @@ function area(c,id,opts){
   h+=`<polygon points="${X(0)},${12+ph} ${pts.join(" ")} ${X(v.length-1)},${12+ph}" fill="url(#g${id})"/><polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="2.2" vector-effect="non-scaling-stroke"/>`;
   s.innerHTML=h;
 }
-function resultados(c){
-  const k=$("kpis_res");
-  if(!c||c.length<3){k.innerHTML='<div class="vacio">Insufficient data.</div>';return}
-  const dif=[];for(let i=1;i<c.length;i++)dif.push(c[i][1]-c[i-1][1]);
+function resultados(h){   // 29/11: desde el historial (antes, restas de la curva: se perdía la primera operación)
+  const k=$("kpis_res"),dif=(h||[]).map(x=>x.neto);
+  if(dif.length<2){k.innerHTML='<div class="vacio">Insufficient data.</div>';return}
   const g=dif.filter(x=>x>0),p=dif.filter(x=>x<0),sg=g.reduce((a,b)=>a+b,0),sp=-p.reduce((a,b)=>a+b,0);
   const it=(b,s,c2)=>`<div class="kpi"><b class="num ${c2||""}">${b}</b><small>${s}</small></div>`;
   k.innerHTML=it(dif.length,"trades")+it(Math.round(100*g.length/dif.length)+"%","win rate")
@@ -877,6 +876,7 @@ function calendario(cal,actualizado){
 }
 const DESC={"Fabrica EURUSD":["EUR/USD · buys and sells · 4-hour candles · from the Factory",["Idea","buys after a dip when the bigger trend is strong, sells after a spike (stochastic + ADX)."],["Risk","0.5% per trade (about $50 on $10,000)."],["Stops","shares the account stops: 4% in the day, 8% in total, closes everything at the target."]],
  "Fabrica Dow":["Dow Jones · buys and sells · 1-hour candles · from the Factory",["Idea","enters on an indecision candle in the direction of momentum (stochastic + MACD), 10:00-17:00 server time, at most 1 trade a day."],["Risk","0.5% per trade (about $30-45 on $10,000 because of the minimum lot)."],["Stops","shares the account stops: 4% in the day, 8% in total, closes everything at the target."]],
+ "Fabrica Oro":["Gold · buys only · 4-hour candles · from the Factory",["Idea","buys the breakout of the candle high when the 10-candle average is above the 200 (uptrend); closes at 16:00 New York."],["Risk","0.75% per trade (about $75 on $10,000; up to 1.5x if the minimum lot needs it)."],["Stops","shares the account stops: 4% in the day, 8% in total, closes everything at the target."]],
  "Tendencia 4H":["ETH · BTC · gold · oil · long only · 4-hour candles",
   ["Idea","buys when the price rises strongly and keeps the trade open for several days."],
   ["Risk","1% per trade (about $50 on $5,000), with a Stop Loss from the moment it opens."],
@@ -896,7 +896,7 @@ const filaOp=(x,attr)=>`<div class="tr" ${attr||""}><div class="tr-a"><b>${x.sim
 function botsDetalle(d){
   const ok=d.conectado&&d.algo_terminal&&d.algo_cuenta;
   const abiertos=new Set([...document.querySelectorAll("#bots_det details[open]")].map(x=>x.dataset.bot)),BI=[];
-  $("bots_det").innerHTML=(d.bots||[]).map(b=>{
+  $("bots_det").innerHTML=(d.bots||[]).filter(b=>!d.fondeada||INFO_FD[b.nombre]).map(b=>{   // en la fondeada no corre Trend 4H
     const act=estadoBot(d,b.nombre)!=="pausado",tot=(b.cerrado||0)+(b.flotante||0),r=realBot(b),j=juicio(ESPERADO[b.nombre]||{},r),ds=DESC[b.nombre]||[""];
     const ult=(d.historial||[]).filter(h=>h.bot===b.nombre).slice(-5).reverse();
     return `<div class="card bot"><div class="bot-h">${avatar(b.nombre)}<div class="bot-n"><h2>${nb(b.nombre)}</h2><small>${ds[0]}</small></div>
@@ -1204,7 +1204,7 @@ function detalleTrade(h,cerrable){
     </div>`;
 }
 // riesgo de los presets cargados: fondeada (fondeada_5k_*) y challenge con riesgo x2 (challenge_10k_*_etapa1)
-const INFO_CH={"Tendencia 4H":["ETH · BTC · gold · oil","2%"],"Williams Ruptura":["Nasdaq · S&P 500","1.12% and 0.84%"],"Rango Asiatico":["USD/JPY","0.8%"],"Fabrica EURUSD":["EUR/USD · Factory","0.5%"],"Fabrica Dow":["Dow Jones · Factory","0.5%"]};
+const INFO_CH={"Tendencia 4H":["ETH · BTC · gold · oil","2%"],"Williams Ruptura":["Nasdaq · S&P 500","1.12% and 0.84%"],"Rango Asiatico":["USD/JPY","0.8%"],"Fabrica EURUSD":["EUR/USD · Factory","0.5%"],"Fabrica Dow":["Dow Jones · Factory","0.5%"],"Fabrica Oro":["Gold · Factory","0.75%"]};
 const INFO_FD={"Williams Ruptura":["Nasdaq · S&P 500","0.28% and 0.21%"],"Rango Asiatico":["USD/JPY","0.2%"]};
 // cobro quincenal: cada 14 días desde la primera operación de la fondeada
 function proxCobro(d){const ts=(d.historial||[]).map(h=>h.ab).concat(d.posiciones.map(p=>p.desde)).filter(Boolean);
@@ -1284,8 +1284,8 @@ function pintar(d){
   area(d.curva,"curva",{ejes:true,ref:d.capital});
   area(d.curva,"curva2",{ejes:true,ref:d.capital});
   $("t_curva").textContent=(d.curva||[]).length+" closes";
-  resultados(d.curva);
-  comparar(bots);
+  resultados(d.historial);
+  comparar(bots.filter(b=>!d.fondeada||INFO_FD[b.nombre]));
   botsDetalle(d);
   historial(d);
   calendario(d.calendario,d.hoy_firma!=null?d.hoy_firma*86400:d.actualizado);
@@ -1415,6 +1415,9 @@ function normalizar(d){ // el Bot 2 se llamaba "Williams Nasdaq" cuando operaba 
   const n=x=>x&&NOMBRE_VIEJO.test(x)?"Williams Ruptura":x;
   (d.bots||[]).forEach(b=>b.nombre=n(b.nombre));["posiciones","cerradas_hoy","historial"].forEach(k=>(d[k]||[]).forEach(o=>o.bot=n(o.bot)));
   if(d.control){const c={};Object.keys(d.control).forEach(k=>c[n(k)]=d.control[k]);d.control=c}
+  // 29/11: resultado y curva de cada bot desde el historial (neto con la comisión de entrada; Panel_Estado la deja afuera y su curva perdía la primera operación)
+  (d.bots||[]).forEach(b=>{const v=(d.historial||[]).filter(h=>h.bot===b.nombre).map(h=>h.neto);if(!v.length||v.length!==b.ops)return;
+    let s=0;b.spark=[0].concat(v.map(x=>s=+(s+x).toFixed(2)));b.cerrado=s});
   return d;
 }
 async function cargar(){
