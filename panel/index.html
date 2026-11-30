@@ -415,7 +415,8 @@ body{font-feature-settings:"cv11" 1,"ss01" 1,"tnum" 1;letter-spacing:-.005em}
 .sub{font-size:11px;letter-spacing:.09em}
 .kpi b{font-weight:650}.mini b{font-weight:650}
 .sal{padding:10px 0}.sal-h{display:flex;align-items:center;gap:8px;margin-bottom:3px}.sal-h b{font-size:13.5px;font-weight:600}
-.grp[hidden]{display:none}.bot>svg:empty{display:none}.sal .mut{font-size:12px}
+.grp[hidden]{display:none}
+.fab-i{width:13px;height:13px;stroke:var(--pri);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:4px}.av-b .fab-i{width:18px;height:18px;margin:0;vertical-align:0}.bot>svg:empty{display:none}.sal .mut{font-size:12px}
 .side>button{font-size:10.5px;letter-spacing:.01em}
 @media(min-width:900px){.side>button{font-size:14px}.marca{letter-spacing:.14em;font-size:14px}}
 </style>
@@ -503,7 +504,7 @@ body{font-feature-settings:"cv11" 1,"ss01" 1,"tnum" 1;letter-spacing:-.005em}
 <section class="vista" id="v_historial">
   <div class="hbar">
     <div class="seg" id="f_res"><button class="on" data-r="todas">All</button><button data-r="g">Winners</button><button data-r="p">Losers</button></div>
-    <select class="sel" id="f_bot" aria-label="Bot"><option value="todos">All bots</option><option value="Tendencia 4H">Trend 4H</option><option value="Williams Ruptura">Williams Breakout</option><option value="Rango Asiatico">Asian Range</option></select>
+    <select class="sel" id="f_bot" aria-label="Bot"><option value="todos">All bots</option><option value="Tendencia 4H">Trend Follower</option><option value="Williams Ruptura">Index Breakout</option><option value="Rango Asiatico">Asian Range</option></select>
     <input class="buscar" id="f_q" type="search" placeholder="Search symbol" aria-label="Search symbol">
   </div>
   <div class="stats" id="h_res"></div>
@@ -662,20 +663,20 @@ body{font-feature-settings:"cv11" 1,"ss01" 1,"tnum" 1;letter-spacing:-.005em}
     <div class="regla"><b>Inactivity</b><dl><dt>Firm</dt><dd>30 days without a closed trade = account lost</dd><dt>Bots</dt><dd>warning from day 20</dd></dl></div>
     <div class="regla"><b>Overnight / weekend</b><dl><dt>Firm</dt><dd>no Swing: the firm closes everything every day at 18:45-19:00 Argentina</dd><dt>Bots</dt><dd>close earlier (Williams 17:55, Asian Range 13:00)</dd></dl></div>
     <div class="regla"><b>Restricted news</b><dl><dt>Firm</dt><dd>red events with a padlock in the FP calendar: profit from trades opened or closed 5 min before to 5 min after doesn't count (speeches: until 5 min after they end); trades opened 5 h or more before do count</dd><dt>Bots</dt><dd>Williams and Asian Range pause 6 min before and after (USD and JPY)</dd></dl></div>
-    <div class="regla"><b>Leverage</b><dl><dt>Firm</dt><dd>crypto 1:1 · gold, indices, oil: 1:50 up to 0.05 lots, less with bigger lots (1:5 above 0.5)</dd><dt>Bots</dt><dd>only Nasdaq, S&P 500 and USD/JPY</dd></dl></div>
+    <div class="regla"><b>Leverage</b><dl><dt>Firm</dt><dd>Crypto 1:1 · Metals, Indices, Energies: 1:50 up to 0.05 lots, less with bigger lots (1:5 above 0.5)</dd><dt>Bots</dt><dd>only NDX100, SPX500 and USDJPY</dd></dl></div>
     <div class="regla"><b>Strikes</b><dl><dt>Firm</dt><dd>only accounts above $25k or with Monthly payout</dd><dt>Bots</dt><dd>don't apply to this account</dd></dl></div>
     <div class="regla"><b>Forbidden</b><dl><dt>Firm</dt><dd>other people's bots or signals, hedging, copying other people, VPN/VPS, high frequency, news trading on purpose</dd><dt>Bots</dt><dd>own bots only, home internet</dd></dl></div>
     <p class="nota">Source: Funding Pips help center and dashboard, checked Nov 22, 2026. Rules may change.</p>
   </div>
   <div class="card solo-ch"><div class="sec"><h2>Firm rules vs. bot limits</h2></div>
     <div class="regla"><b>Max daily loss</b><dl><dt>Firm</dt><dd>5% of the higher of balance and equity at 00:00 server time (19:00 Argentina)</dd><dt>Bots</dt><dd>stop at 4%</dd></dl></div>
-    <div class="regla"><b>Max total loss</b><dl><dt>Firm</dt><dd>10%</dd><dt>Bots</dt><dd>8% (Williams, Asian Range) · 9% (Trend 4H)</dd></dl></div>
+    <div class="regla"><b>Max total loss</b><dl><dt>Firm</dt><dd>10%</dd><dt>Bots</dt><dd>8% (Index Breakout, Asian Range) · 9% (Trend Follower)</dd></dl></div>
     <div class="regla"><b>Target phase 1 / 2</b><dl><dt>Firm</dt><dd>8% / 5%</dd><dt>Bots</dt><dd>at 8.3% / 5.3% close everything and stop</dd></dl></div>
     <div class="regla"><b>Minimum trading days</b><dl><dt>Firm</dt><dd>3</dd><dt>Bots</dt><dd>a manual 0.01 lot if needed</dd></dl></div>
     <div class="regla"><b>Inactivity</b><dl><dt>Firm</dt><dd>30 days without a closed trade = account lost</dd><dt>Bots</dt><dd>warning from day 20</dd></dl></div>
-    <div class="regla"><b>Leverage</b><dl><dt>Firm</dt><dd>crypto 1:2 · indices 1:20 · gold 1:30 · FX 1:100</dd><dt>Bots</dt><dd>max 40% of margin per trade (Trend 4H)</dd></dl></div>
+    <div class="regla"><b>Leverage</b><dl><dt>Firm</dt><dd>Crypto 1:2 · Indices 1:20 · Metals 1:30 · Forex 1:100</dd><dt>Bots</dt><dd>max 40% of margin per trade (Trend Follower)</dd></dl></div>
     <div class="regla"><b>Other people's bots</b><dl><dt>Firm</dt><dd>forbidden</dd><dt>Bots</dt><dd>own bots only</dd></dl></div>
-    <div class="regla"><b>Overnight / weekend / news</b><dl><dt>Firm</dt><dd>allowed in the evaluation (no news trading on purpose)</dd><dt>Bots</dt><dd>Trend 4H can hold overnight</dd></dl></div>
+    <div class="regla"><b>Overnight / weekend / news</b><dl><dt>Firm</dt><dd>allowed in the evaluation (no news trading on purpose)</dd><dt>Bots</dt><dd>Trend Follower can hold overnight</dd></dl></div>
     <p class="nota">Source: Funding Pips help center. Rules may change.</p>
   </div>
 </section>
@@ -767,10 +768,12 @@ const hhmm=t=>new Date(AR(t)*1000).toLocaleTimeString("en-GB",{hour:"2-digit",mi
 const fdm=t=>new Date(AR(t)*1000).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
 const fdl=t=>new Date(AR(t)*1000).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
 const precio=(v,d)=>Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
-const NOM={"Tendencia 4H":"Trend Follower","Williams Ruptura":"Index Breakout","Rango Asiatico":"Asian Range","Fabrica EURUSD":"Lab · EUR/USD","Fabrica Dow":"Lab · Dow","Fabrica Oro":"Lab · Gold","Manual / otro":"Manual"};   // 29/11: nombres más profesionales (pedido del usuario)
-const nb=n=>NOM[n]||n;   // nombre del bot en inglés (los datos siguen usando el nombre original)
+const NOM={"Tendencia 4H":"Trend Follower","Williams Ruptura":"Index Breakout","Rango Asiatico":"Asian Range","Fabrica EURUSD":"Pullback","Fabrica Dow":"Momentum","Fabrica Oro":"Trend Breakout","Manual / otro":"Manual"};   // 29/11: nombres más profesionales (pedido del usuario)
+const nb=n=>NOM[n]||n;
+const FLASK='<svg class="fab-i" viewBox="0 0 24 24" aria-label="Factory"><path d="M9 3h6M10 3v6l-5.6 9.4A1.7 1.7 0 0 0 5.9 21h12.2a1.7 1.7 0 0 0 1.5-2.6L14 9V3"/><path d="M7.5 15h9"/></svg>';
+const nbh=n=>(/^Fabrica /.test(n)?FLASK:"")+nb(n);   // en HTML: los bots de la Fábrica llevan el matraz   // nombre del bot en inglés (los datos siguen usando el nombre original)
 const INI={"Tendencia 4H":["TF","a1"],"Williams Ruptura":["IB","a2"],"Rango Asiatico":["AR","a3"],"Fabrica EURUSD":["EU","a1"],"Fabrica Dow":["DJ","a2"],"Fabrica Oro":["AU","a3"]};
-const avatar=n=>{const a=INI[n]||["B","a1"];return `<span class="av-b ${a[1]}">${a[0]}</span>`};
+const avatar=n=>{const a=INI[n]||["B","a1"];return `<span class="av-b ${a[1]}">${/^Fabrica /.test(n)?FLASK:a[0]}</span>`};
 const TITULOS={fabrica:"Factory",pc:"System",resumen:"Dashboard",bots:"Strategies",graficos:"Markets",historial:"Journal",resultados:"Performance",reglas:"Risk",alertas:"Alerts"};
 const ICONO={verde:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-7"/></svg>',
   amb:'<svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18.2v.1"/></svg>',
@@ -878,7 +881,7 @@ function juicio(e,r){
 function comparar(bots){   // una tarjeta por bot (sin tabla ancha: en el celular no hace falta deslizar)
   $("cmp").innerHTML=bots.map(b=>{const e=ESPERADO[b.nombre]||{},r=realBot(b),j=juicio(e,r);
     const f=(t,a,x)=>`<div class="cmpr"><span>${t}</span><span>${a}</span><span><b>${x}</b></span></div>`;
-    return `<div class="cmpb"><div class="cmpb-h"><b>${nb(b.nombre)}</b><span class="chip ${j[0]}">${j[1]}</span></div>
+    return `<div class="cmpb"><div class="cmpb-h"><b>${nbh(b.nombre)}</b><span class="chip ${j[0]}">${j[1]}</span></div>
       <div class="cmpr hd"><span></span><span>Backtest</span><span>Live</span></div>
       ${f("Trades",`~${e.mes}/month`,r.n)}${f("Win rate",e.gan+"%",Math.round(r.gan)+"%")}${f("Average win",usd0(e.pg),usd0(r.pg))}
       ${f("Average loss",usd0(e.pp),usd0(r.pp))}${f("Profit factor",String(e.x1),r.x1.toFixed(2))}${f("Losing streak",e.racha,r.racha)}</div>`}).join("");
@@ -898,25 +901,25 @@ function calendario(cal,actualizado){
   c.innerHTML=h;
   $("t_cal").innerHTML=`5 weeks · <span class="${cl(tot)}">${usdS(tot)}</span> · ${verdes}W / ${rojos}L`;
 }
-const DESC={"Fabrica EURUSD":["EUR/USD · buys and sells · 4-hour candles · from the Factory",["Idea","buys after a dip when the bigger trend is strong, sells after a spike (stochastic + ADX)."],["Risk","0.5% per trade (about $50 on $10,000)."],["Stops","shares the account stops: 4% in the day, 8% in total, closes everything at the target."]],
- "Fabrica Dow":["Dow Jones · buys and sells · 1-hour candles · from the Factory",["Idea","enters on an indecision candle in the direction of momentum (stochastic + MACD), 10:00-17:00 server time, at most 1 trade a day."],["Risk","0.5% per trade (about $30-45 on $10,000 because of the minimum lot)."],["Stops","shares the account stops: 4% in the day, 8% in total, closes everything at the target."]],
- "Fabrica Oro":["Gold · buys only · 4-hour candles · from the Factory",["Idea","buys the breakout of the candle high when the 10-candle average is above the 200 (uptrend); closes at 16:00 New York."],["Risk","0.75% per trade (about $75 on $10,000; up to 1.5x if the minimum lot needs it)."],["Stops","shares the account stops: 4% in the day, 8% in total, closes everything at the target."]],
- "Tendencia 4H":["ETH · BTC · gold · oil · long only · 4-hour candles",
+const DESC={"Fabrica EURUSD":["EURUSD · long & short · H4 · Strategy Factory",["Idea","buys after a dip when the bigger trend is strong, sells after a spike (stochastic + ADX)."],["Risk","0.5% per trade (about $50 on $10,000)."],["Stops","shares the account stops: 4% in the day, 8% in total, closes everything at the target."]],
+ "Fabrica Dow":["DJI30 · long & short · H1 · Strategy Factory",["Idea","enters on an indecision candle in the direction of momentum (stochastic + MACD), 10:00-17:00 server time, at most 1 trade a day."],["Risk","0.5% per trade (about $30-45 on $10,000 because of the minimum lot)."],["Stops","shares the account stops: 4% in the day, 8% in total, closes everything at the target."]],
+ "Fabrica Oro":["XAUUSD · long only · H4 · Strategy Factory",["Idea","buys the breakout of the candle high when the 10-candle average is above the 200 (uptrend); closes at 16:00 New York."],["Risk","0.75% per trade (about $75 on $10,000; up to 1.5x if the minimum lot needs it)."],["Stops","shares the account stops: 4% in the day, 8% in total, closes everything at the target."]],
+ "Tendencia 4H":["ETHUSD · BTCUSD · XAUUSD · USOIL · long only · H4",
   ["Idea","buys when the price rises strongly and keeps the trade open for several days."],
   ["Risk","1% per trade (about $50 on $5,000), with a Stop Loss from the moment it opens."],
   ["Stops","closes everything if it loses 4% in the day or 9% in total."]],
- "Williams Ruptura":["Nasdaq · S&P 500 · one trade per day on each",
+ "Williams Ruptura":["NDX100 · SPX500 · one trade per day on each",
   ["Idea","trades the day's breakout at the New York open (10:30 Argentina time) and closes everything at 15:55 New York time."],
-  ["Risk","0.56% on the Nasdaq (about $28) and 0.42% on the S&P 500 (about $21)."],["Stops","closes everything if it loses 4% in the day or 8% in total."]],
- "Rango Asiatico":["USD/JPY · one trade per day",
-  ["Idea","measures the yen's range from 00:00 to 07:00 London time and trades its breakout until 11:00; closes everything at 16:00 London time."],
+  ["Risk","0.56% on NDX100 (about $28) and 0.42% on SPX500 (about $21)."],["Stops","closes everything if it loses 4% in the day or 8% in total."]],
+ "Rango Asiatico":["USDJPY · one trade per day",
+  ["Idea","measures the USDJPY range from 00:00 to 07:00 London time and trades its breakout until 11:00; closes everything at 16:00 London time."],
   ["Risk","0.4% per trade (about $20 on $5,000), Stop Loss at the other side of the range."],["Stops","closes everything if it loses 4% in the day or 8% in total."]]};
 const fh=t=>fdm(t)+" "+hhmm(t);
 const dur=s=>s<3600?Math.max(1,Math.floor(s/60))+" min":s<86400?Math.floor(s/3600)+" h "+Math.floor(s%3600/60)+" min":Math.floor(s/86400)+" d "+Math.floor(s%86400/3600)+" h";
 const lote=v=>Number(v).toLocaleString("en-US",{maximumFractionDigits:2});
 const estadoBot=(d,n)=>((d.control||{})[n]||"activo");
 const filaOp=(x,attr)=>`<div class="tr" ${attr||""}><div class="tr-a"><b>${x.sim}</b>${ladoChip(x.lado)}</div><b class="tr-g num ${cl(x.neto)}">${usdS(x.neto)}</b>
-  <div class="tr-b">${nb(x.bot)} · ${hhmm(x.ci)} · ${dur(x.ci-x.ab)}</div><div class="tr-c">${riesgoCerrada(x)!=null?"risk ≈$"+nf(riesgoCerrada(x),0):lote(x.lote)+" lots"}</div></div>`;
+  <div class="tr-b">${nbh(x.bot)} · ${hhmm(x.ci)} · ${dur(x.ci-x.ab)}</div><div class="tr-c">${riesgoCerrada(x)!=null?"risk ≈$"+nf(riesgoCerrada(x),0):lote(x.lote)+" lots"}</div></div>`;
 function botsDetalle(d){
   const ok=d.conectado&&d.algo_terminal&&d.algo_cuenta;
   const abiertos=new Set([...document.querySelectorAll("#bots_det details[open]")].map(x=>x.dataset.bot)),BI=[];
@@ -1219,7 +1222,7 @@ function detalleTrade(h,cerrable){
   const movido=h.sli>0&&h.sl>0&&Math.abs(h.sli-h.sl)>Math.abs(h.pa)*0.00002;
   const fil=(t,x)=>`<div class="fil"><span>${t}</span><span>${x}</span></div>`;
   return `<div class="ficha"><h3>${ladoChip(h.lado)} ${h.sim} <span class="num ${cl(h.neto)}">${usdS(h.neto)}</span>${cerrable?'<button class="x" data-cerrar aria-label="Close">×</button>':""}</h3>
-    <div class="sub2">${nb(h.bot)} · ${lote(h.lote)} lots · ${dur(h.ci-h.ab)}</div>
+    <div class="sub2">${nbh(h.bot)} · ${lote(h.lote)} lots · ${dur(h.ci-h.ab)}</div>
     ${riesgoCerrada(h)!=null?fil("Risked",`<b>≈${riesgoTxt(riesgoCerrada(h))}</b> if it hit the SL`):""}
     ${fil("Entry",`${fhl(h.ab)} at <b>${h.pa||"–"}</b>`)}${fil("Exit",`${fhl(h.ci)} at <b>${h.pc||"–"}</b> · ${MOTIVO[h.motivo]||"–"}`)}
     ${(h.sli>0||h.sl>0)?fil(movido?"Initial SL":"SL",`<b>${h.sli>0?h.sli:h.sl}</b>${a&&a.pctSL!=null?` · ${pc(a.pctSL)}%${a.vecesATR!=null?" · "+pc(a.vecesATR)+"× ATR":""}`:""}`):""}${movido?fil("SL at exit",`<b>${h.sl}</b> · trailed`):""}
@@ -1228,8 +1231,8 @@ function detalleTrade(h,cerrable){
     </div>`;
 }
 // riesgo de los presets cargados: fondeada (fondeada_5k_*) y challenge con riesgo x2 (challenge_10k_*_etapa1)
-const INFO_CH={"Tendencia 4H":["ETH · BTC · gold · oil","2%"],"Williams Ruptura":["Nasdaq · S&P 500","1.12% and 0.84%"],"Rango Asiatico":["USD/JPY","0.8%"],"Fabrica EURUSD":["EUR/USD · Factory","0.5%"],"Fabrica Dow":["Dow Jones · Factory","0.5%"],"Fabrica Oro":["Gold · Factory","0.75%"]};
-const INFO_FD={"Williams Ruptura":["Nasdaq · S&P 500","0.28% and 0.21%"],"Rango Asiatico":["USD/JPY","0.2%"]};
+const INFO_CH={"Tendencia 4H":["ETHUSD · BTCUSD · XAUUSD · USOIL","2%"],"Williams Ruptura":["NDX100 · SPX500","1.12% and 0.84%"],"Rango Asiatico":["USDJPY","0.8%"],"Fabrica EURUSD":["EURUSD","0.5%"],"Fabrica Dow":["DJI30","0.5%"],"Fabrica Oro":["XAUUSD","0.75%"]};
+const INFO_FD={"Williams Ruptura":["NDX100 · SPX500","0.28% and 0.21%"],"Rango Asiatico":["USDJPY","0.2%"]};
 // cobro quincenal: cada 14 días desde la primera operación de la fondeada
 function proxCobro(d){const ts=(d.historial||[]).map(h=>h.ab).concat(d.posiciones.map(p=>p.desde)).filter(Boolean);
   if(!ts.length)return 0;let t=Math.min(...ts)+14*86400;while(t<d.actualizado)t+=14*86400;return t}
@@ -1295,12 +1298,12 @@ function pintar(d){
     return `<div class="pos live" data-sim="${p.sim}" data-bot="${p.bot}" role="button" tabindex="0">
       <div class="pos-a"><span class="sym">${p.sim}</span>${ladoChip(p.lado)}</div>
       <b class="pos-g num ${cl(p.gan)}">${usdS(p.gan)}</b>
-      <div class="pos-b">${nb(p.bot)} · ${p.riesgo_ini>0?"risk "+riesgoTxt(p.riesgo_ini):lote(p.lote)+" lots"} · since ${dia(p.desde||0)}</div>${lock>=0?`<span class="chip">${lock>0?"Profit locked":"No risk"}</span>`:`<span class="pos-v">Chart ›</span>`}
+      <div class="pos-b">${nbh(p.bot)} · ${p.riesgo_ini>0?"risk "+riesgoTxt(p.riesgo_ini):lote(p.lote)+" lots"} · since ${dia(p.desde||0)}</div>${lock>=0?`<span class="chip">${lock>0?"Profit locked":"No risk"}</span>`:`<span class="pos-v">Chart ›</span>`}
       ${(()=>{const V=velasDe(p.sim,p.bot),n=p.actual||(V&&ultimo(V)),dec=Math.max(...[p.precio,p.sl].map(x=>(String(x).split(".")[1]||"").length)),fx=x=>(+x).toFixed(dec);   // mismos decimales en los tres (antes 159.38 / 159.4 / 159.146)
         return `<div class="pos-c"><div>Entry<b>${fx(p.precio)}</b></div><div class="ahora">Now<b>${n?fx(n):"–"}</b></div><div>Stop Loss<b>${p.sl>0?fx(p.sl):"none"}</b></div></div></div>`})()}`}).join("");
   $("cerradas").innerHTML=d.cerradas_hoy.map(p=>`<div class="pos done" data-sim="${p.sim}" data-bot="${p.bot}" role="button" tabindex="0">
       <div class="pos-a"><span class="sym">${p.sim}</span><span class="tag">Closed ${hhmm(p.t)}</span></div><b class="pos-g num ${cl(p.neto)}">${usdS(p.neto)}</b>
-      <div class="pos-b">${nb(p.bot)}</div><span class="pos-v">Chart ›</span></div>`).join("")||(nAb?"":'<div class="vacio">No open trades right now.</div>');
+      <div class="pos-b">${nbh(p.bot)}</div><span class="pos-v">Chart ›</span></div>`).join("")||(nAb?"":'<div class="vacio">No open trades right now.</div>');
   $("t_toque").style.display=nAb+nCe?"":"none";$("g_ab").hidden=!nAb;$("g_ce").hidden=!nCe;
   const av=avisos(d).filter(x=>x[0]&&x[1]!=="MIN. DAYS");
   $("c_avisos").style.display=av.length?"":"none";
@@ -1462,7 +1465,7 @@ async function cargarSalud(){
   try{const r=await api("salud.json");if(!r.ok||g!==GEN)return;const F=await r.json();
     const col={normal:"verde",atencion:"amb",revisar:"rojo"},txt={normal:"Normal",atencion:"Attention",revisar:"Review"};
     $("salud_res").innerHTML=F.length?`<div class="fbl" style="margin-top:12px">Health check vs. backtest · last 90 days · R = multiples of risk</div>`+F.map(f=>
-      `<div class="sal"><div class="sal-h"><b>${f.bot.replace(/^Williams/,"Index Breakout ·")}</b><span class="est ${{verde:"",amb:"amb",rojo:"mal"}[col[f.nivel]]}"><i></i>${txt[f.nivel]}</span></div><span class="mut">${f.n} trades · ${f.suma>=0?"+":""}${f.suma}R${f.pctl!=null?" · beats "+f.pctl+"% of backtest":""}`
+      `<div class="sal"><div class="sal-h"><b>${f.bot.replace(/^Williams Nasdaq/,"Index Breakout · NDX100").replace(/^Williams S&P/,"Index Breakout · SPX500").replace(/^Asian Range/,"Asian Range · USDJPY")}</b><span class="est ${{verde:"",amb:"amb",rojo:"mal"}[col[f.nivel]]}"><i></i>${txt[f.nivel]}</span></div><span class="mut">${f.n} trades · ${f.suma>=0?"+":""}${f.suma}R${f.pctl!=null?" · beats "+f.pctl+"% of backtest":""}`
       +` · streak ${f.racha}/${f.racha_max} · drawdown ${f.dd_ahora}/${f.dd_max}R · idle ${f.quieto}/${f.hueco_max}d</span>`
       +(f.motivos.length?`<div class="${col[f.nivel]}" style="font-size:12px">${f.motivos.join(" · ")}</div>`:"")+`</div>`).join(""):""}
   catch(e){}
