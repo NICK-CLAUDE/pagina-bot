@@ -755,6 +755,10 @@ let CUENTA=LS.get("panel_cuenta")==="10k"?"10k":"fp";const CNOM={fp:"Funded · $
 let GEN=0;   // sube en cada cambio de cuenta: una respuesta pedida antes del cambio se descarta (si no, se vería la otra cuenta bajo el botón nuevo)
 const conCuenta=r=>CUENTA==="10k"&&/^(estado\.json|velas|control|salud)/.test(r)?r+(r.includes("?")?"&":"?")+"cuenta=10k":r;
 {const m=location.hash.match(/k=([\w-]+)/);if(m){CLAVE=m[1];LS.set("panel_clave",CLAVE);history.replaceState(null,"",location.pathname+location.hash.replace(/k=[\w-]+&?/,""))}}
+// 30/11: link de un solo uso (#t=...) que manda tools/link_panel.py: la PC entrega la clave una vez y queda guardada
+{const m=location.hash.match(/t=([\w-]+)/);if(m){history.replaceState(null,"",location.pathname);(async()=>{
+  const pedir=async()=>{const r=await fetch(BASE+"canje?t="+m[1],{cache:"no-store"});if(!r.ok)throw 0;CLAVE=(await r.json()).clave;LS.set("panel_clave",CLAVE);location.reload()};
+  if(FIJA&&!BASE)await buscarTunel();try{await pedir()}catch(e){BUSCADO=0;if(await buscarTunel())try{await pedir()}catch(e2){}}})()}}
 async function buscarTunel(){   // como mucho una vez cada 90 s (GitHub deja 60 consultas por hora)
   if(!FIJA||Date.now()-BUSCADO<90000)return false;BUSCADO=Date.now();
   const leer=[async()=>atob((await (await fetch(TUNEL_API,{cache:"no-store"})).json()).content),   // al día, pero GitHub corta si se agotó el límite de la red
