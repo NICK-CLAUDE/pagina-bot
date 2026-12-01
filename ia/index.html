@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08090d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="IA Trader">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icono-192.png">
+<title>IA Trader</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{--bg:#08090d;--card:#12141b;--card2:#181b24;--line:#232734;--tx:#eef0f6;--mu:#8a90a2;--ok:#2fd39a;--bad:#ff5d6c;--ia1:#8b7bff;--ia2:#3fd6ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;overflow-x:hidden;overflow-wrap:anywhere;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",Roboto,sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 28px);max-width:560px;margin:auto}
+header{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.orb{width:30px;height:30px;border-radius:50%;background:conic-gradient(from 200deg,var(--ia1),var(--ia2),var(--ia1));box-shadow:0 0 18px #6f7bff55}
+.pensando .orb{animation:gira 1.6s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+h1{font-size:19px;margin:0;font-weight:700;letter-spacing:-.2px}
+.pill{font-size:11px;font-weight:700;letter-spacing:.6px;padding:3px 8px;border-radius:99px;background:#2a2450;color:#c9c1ff}
+.punto{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--mu)}
+.punto.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.hero{padding:4px 2px 16px}
+.lbl{color:var(--mu);font-size:12.5px}
+.grande{font-size:38px;font-weight:700;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.stats{display:flex;gap:8px;margin-top:10px}
+.stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:4px -16px 12px;padding:0 16px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--tx);padding:8px 14px;border-radius:99px;font-size:14px;font-weight:600}
+.chip.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.fila{display:flex;align-items:center;gap:8px}
+.tfs{margin-left:auto;display:flex;background:var(--card2);border-radius:10px;padding:3px}
+.tfs button{border:0;background:none;color:var(--mu);font-weight:600;padding:5px 10px;border-radius:8px;font-size:13px}
+.tfs button.on{background:var(--line);color:var(--tx)}
+#graf{height:250px;margin:10px -6px 0}
+.precio{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.btn{width:100%;border:0;border-radius:16px;padding:16px;font-size:16.5px;font-weight:700;color:#fff;background:linear-gradient(100deg,var(--ia1),var(--ia2));box-shadow:0 8px 28px #5b6cff40;margin-bottom:10px;position:relative;overflow:hidden}
+.btn:disabled{opacity:.85}
+.pensando .btn::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff40 50%,transparent 70%);animation:brillo 1.4s infinite}
+@keyframes brillo{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.auto{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 14px;color:var(--mu);font-size:14px}
+.sw{width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;border:0;transition:.2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--ok)}.sw.on::after{left:21px}
+.dec{font-size:12px;font-weight:800;letter-spacing:.5px;padding:4px 9px;border-radius:8px;text-transform:uppercase}
+.compra{background:#123a2d;color:var(--ok)}.venta{background:#43161d;color:var(--bad)}.nada,.error{background:var(--card2);color:var(--mu)}
+.tit{font-weight:700;font-size:16.5px;margin:10px 0 4px}
+.txt{color:#c7cbd8;margin:0}
+.niveles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.niveles div{background:var(--card2);border-radius:12px;padding:8px 10px}
+.niveles b{display:block;font-variant-numeric:tabular-nums}
+.sub{font-size:13px;color:var(--mu)}
+h2{font-size:13px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.7px;margin:20px 4px 8px}
+.item{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}
+.item .der{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.x{border:1px solid var(--line);background:none;color:var(--tx);border-radius:10px;padding:6px 10px;font-size:13px}
+.vacio{color:var(--mu);text-align:center;padding:14px 0;font-size:14px}
+.aviso{background:linear-gradient(160deg,#1c1840,#12141b);border-color:#3a3270}
+.aviso ol{margin:8px 0 0;padding-left:20px;color:#c7cbd8}
+</style>
+</head>
+<body>
+<header><div class="orb"></div><h1>IA Trader</h1><span class="pill">DEMO</span><div class="punto" id="punto"></div></header>
+
+<div id="aviso" class="card aviso" hidden>
+  <b>Falta conectar la cuenta demo</b>
+  <ol><li>En la PC, en la MT5 de <i>C:\MT5-IA</i>: Archivo → Abrir una cuenta.</li><li>Elegí <i>MetaQuotes</i> o <i>IC Markets</i> → cuenta demo → 10.000 dólares.</li><li>Avisale a Claude el número de cuenta.</li></ol>
+</div>
+
+<section class="hero">
+  <div class="lbl">Capital de prueba</div>
+  <div class="grande" id="equity">—</div>
+  <div class="stats">
+    <div class="stat"><span class="lbl">Operaciones</span><b id="sOps">0</b></div>
+    <div class="stat"><span class="lbl">Aciertos</span><b id="sAc">—</b></div>
+    <div class="stat"><span class="lbl">Resultado</span><b id="sRes">—</b></div>
+  </div>
+</section>
+
+<div class="chips" id="chips"></div>
+
+<div class="card">
+  <div class="fila"><div><div class="sub" id="nombreSim">Oro</div><div class="precio" id="precio">—</div></div>
+    <div class="tfs"><button data-tf="M15" class="on">15m</button><button data-tf="H1">1h</button><button data-tf="H4">4h</button></div></div>
+  <div id="graf"></div>
+</div>
+
+<button class="btn" id="analizar">Analizar con IA</button>
+<div class="auto"><span>Automático cada 30 min <span class="sub">(lun-vie 4 a 18 h)</span></span><button class="sw" id="auto" aria-label="Automático"></button></div>
+
+<div id="ultimo"></div>
+
+<h2>Operaciones abiertas</h2>
+<div class="card" id="abiertas"><div class="vacio">Ninguna</div></div>
+
+<h2>Historial de la IA</h2>
+<div class="card" id="historial"><div class="vacio">Todavía no analizó nada</div></div>
+
+<script>
+const MERC=[["XAUUSD","Oro"],["USTEC","Nasdaq"],["US500","S&P 500"],["EURUSD","EUR/USD"],["GBPUSD","GBP/USD"],["USDJPY","Dólar/Yen"],["BTCUSD","Bitcoin"]];
+const $=id=>document.getElementById(id), LS=localStorage;
+let SIM=LS.ia_sim||"XAUUSD", TF="M15", BASE="", E=null, chart, serie, lineas=[];
+const fmt=(n,d=2)=>n==null||n===""||isNaN(n)?"—":Number(n).toLocaleString("es-AR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const nom=s=>(MERC.find(m=>m[0]===s)||[s,s])[1];
+
+async function base(){
+  if(!location.hostname.endsWith("github.io")) return "";
+  try{return (await (await fetch("../panel/tunel.txt?x="+Date.now(),{cache:"no-store"})).text()).trim()}catch{return ""}
+}
+async function api(r,post){
+  const res=await fetch(BASE+"/ia/api/"+r,post?{method:"POST"}:{cache:"no-store"});
+  if(res.status===503){await new Promise(z=>setTimeout(z,2500));return api(r,post)}
+  return res.json();
+}
+
+function chips(){
+  $("chips").innerHTML=MERC.map(([s,n])=>`<button class="chip ${s===SIM?"on":""}" data-s="${s}">${n}</button>`).join("");
+  $("nombreSim").textContent=nom(SIM);
+}
+$("chips").onclick=e=>{const s=e.target.dataset.s;if(!s)return;SIM=LS.ia_sim=s;chips();velas()};
+document.querySelector(".tfs").onclick=e=>{const t=e.target.dataset.tf;if(!t)return;TF=t;document.querySelectorAll(".tfs button").forEach(b=>b.classList.toggle("on",b.dataset.tf===t));velas()};
+
+function armarGrafico(){
+  chart=LightweightCharts.createChart($("graf"),{layout:{background:{color:"transparent"},textColor:"#8a90a2",fontSize:11,attributionLogo:false},
+    grid:{vertLines:{visible:false},horzLines:{color:"#1b1e28"}},rightPriceScale:{borderVisible:false},timeScale:{borderVisible:false,timeVisible:true},
+    crosshair:{mode:0},handleScroll:false,handleScale:false});
+  serie=chart.addCandlestickSeries({upColor:"#2fd39a",downColor:"#ff5d6c",wickUpColor:"#2fd39a",wickDownColor:"#ff5d6c",borderVisible:false});
+  new ResizeObserver(()=>chart.applyOptions({width:$("graf").clientWidth})).observe($("graf"));
+}
+async function velas(){
+  const d=await api(`velas?sim=${SIM}&tf=${TF}`).catch(()=>null);
+  if(!d||!d.v){return}
+  serie.applyOptions({priceFormat:{type:"price",precision:d.dig,minMove:1/10**d.dig}});
+  serie.setData(d.v.map(([t,o,h,l,c])=>({time:t,open:o,high:h,low:l,close:c})));
+  chart.timeScale().fitContent();
+  $("precio").textContent=fmt(d.v.at(-1)[4],d.dig);
+  dibujar();
+}
+function dibujar(){
+  lineas.forEach(l=>serie.removePriceLine(l));lineas=[];
+  if(!E)return;
+  const L=(p,c,t,s=2)=>p&&lineas.push(serie.createPriceLine({price:+p,color:c,lineWidth:1,lineStyle:s,axisLabelVisible:true,title:t}));
+  const p=(E.pos||[]).find(x=>x.sim===SIM);
+  if(p){L(p.entrada,"#c9c1ff","Entrada",0);L(p.sl,"#ff5d6c","Stop");L(p.tp,"#2fd39a","Objetivo");return}
+  const a=(E.analisis||[]).find(x=>x.sim===SIM);
+  if(a)(a.niveles||[]).forEach(n=>L(n.precio,"#5a6178",n.nombre,1));
+}
+
+function render(){
+  const c=E.cuenta;
+  $("punto").classList.toggle("ok",!!c);
+  $("aviso").hidden=!!c;
+  $("equity").textContent=c?fmt(c.equity)+" "+(c.moneda==="USD"?"dólares":c.moneda):"—";
+  const cer=(E.diario||[]).filter(f=>f.cierre), rs=cer.map(f=>+f.r);
+  $("sOps").textContent=(E.diario||[]).length;
+  $("sAc").textContent=cer.length?Math.round(rs.filter(r=>r>0).length/cer.length*100)+" %":"—";
+  const usd=cer.reduce((s,f)=>s+ +f.resultado_usd,0);
+  $("sRes").innerHTML=cer.length?`<span class="${usd>=0?"pos":"neg"}">${usd>=0?"+":""}${fmt(usd,0)}</span>`:"—";
+  document.body.classList.toggle("pensando",!!E.pensando);
+  $("analizar").disabled=!!E.pensando||!c;
+  $("analizar").textContent=E.pensando?`Analizando ${nom(E.pensando)}…`:`Analizar ${nom(SIM)} con IA`;
+  $("auto").classList.toggle("on",!!(E.auto&&E.auto.auto));
+  const a=(E.analisis||[])[0];
+  $("ultimo").innerHTML=a?tarjeta(a,true):"";
+  $("abiertas").innerHTML=(E.pos||[]).length?E.pos.map(p=>`<div class="item"><span class="dec ${p.lado}">${p.lado}</span><div><b>${nom(p.sim)}</b><div class="sub">${p.lote} lotes · entrada ${p.entrada}</div></div>
+    <div class="der"><b class="${p.gan>=0?"pos":"neg"}">${p.gan>=0?"+":""}${fmt(p.gan)}</b><div><button class="x" data-t="${p.t}">Cerrar</button></div></div></div>`).join(""):`<div class="vacio">Ninguna</div>`;
+  const h=(E.analisis||[]).slice(1);
+  $("historial").innerHTML=h.length?h.map(x=>`<div class="item"><span class="dec ${x.decision}">${x.decision==="nada"?"espera":x.decision}</span><div><b>${nom(x.sim)}</b><div class="sub">${x.titulo||""}</div></div><div class="der sub">${(x.fecha||"").slice(5).replace("-","/")}</div></div>`).join(""):`<div class="vacio">Todavía no hay más análisis</div>`;
+  dibujar();
+}
+function tarjeta(a){
+  const d=a.decision==="nada"?"Sin operar":a.decision==="error"?"Error":a.decision;
+  const n=a.entrada?`<div class="niveles"><div><span class="sub">Entrada</span><b>${a.entrada}</b></div><div><span class="sub">Stop</span><b class="neg">${a.sl}</b></div><div><span class="sub">Objetivo</span><b class="pos">${a.tp}</b></div></div>`:"";
+  return `<div class="card"><div class="fila"><span class="dec ${a.decision}">${d}</span><span class="sub">${nom(a.sim)} · ${(a.fecha||"").slice(11)}</span>${a.operado?'<span class="sub" style="margin-left:auto">✓ Operado</span>':""}</div>
+    <div class="tit">${a.titulo||""}</div><p class="txt">${a.texto||""}</p>${n}</div>`;
+}
+
+$("analizar").onclick=async()=>{await api("analizar?sim="+SIM,1);ciclo()};
+$("auto").onclick=async()=>{const on=!(E.auto&&E.auto.auto);await api(`auto?on=${on?1:0}&sim=${SIM}`,1);ciclo()};
+$("abiertas").onclick=async e=>{const t=e.target.dataset.t;if(t&&confirm("¿Cerrar esta operación de la demo?")){await api("cerrar?t="+t,1);ciclo()}};
+
+let ult=0;
+async function ciclo(){
+  try{E=await api("estado");render();if(Date.now()-ult>30000){ult=Date.now();velas()}}catch{$("punto").classList.remove("ok")}
+}
+(async()=>{chips();armarGrafico();BASE=await base();await ciclo();velas();setInterval(ciclo,4000)})();
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
