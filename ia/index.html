@@ -105,7 +105,7 @@ h2{font-size:13px;color:var(--mu);font-weight:600;text-transform:uppercase;lette
 <div class="card" id="historial"><div class="vacio">Todavía no analizó nada</div></div>
 
 <script>
-const MERC=[["XAUUSD","Oro"],["USTEC","Nasdaq"],["US500","S&P 500"],["EURUSD","EUR/USD"],["GBPUSD","GBP/USD"],["USDJPY","Dólar/Yen"],["BTCUSD","Bitcoin"]];
+const MERC=[["XAUUSD","Oro"],["USTEC","Nasdaq"],["US500","S&P 500"],["EURUSD","EUR/USD"],["GBPUSD","GBP/USD"],["USDJPY","Dólar/Yen"]];
 const $=id=>document.getElementById(id), LS=localStorage;
 let SIM=LS.ia_sim||"XAUUSD", TF="M15", BASE="", E=null, chart, serie, lineas=[];
 const fmt=(n,d=2)=>n==null||n===""||isNaN(n)?"—":Number(n).toLocaleString("es-AR",{minimumFractionDigits:d,maximumFractionDigits:d});
