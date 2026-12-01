@@ -502,6 +502,7 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
     </div>
     <div class="card" id="c_ops"><div class="sec"><h2>Positions</h2><span id="t_ops" class="mut"></span></div><div class="grp" id="g_ab" hidden><i></i>OPEN</div><div id="abiertas"></div><div class="grp" id="g_ce" hidden>CLOSED TODAY</div><div id="cerradas"></div><p class="toque" id="t_toque">Tap a trade to see it on its chart.</p></div>
     <div class="card c-bots"><div class="sec"><h2>Strategies</h2><span class="mut">net P&amp;L since inception</span></div><div id="bots_res"></div></div>
+    <div class="card solo-ch" id="c_chances" hidden><div class="sec"><h2>Chances of passing</h2><span class="mut" id="ch_f"></span></div><div id="ch_l"></div></div>
   </div>
   <p class="nota" id="pie">Limits counted like Funding Pips; their day starts at 19:00 Argentina time. Official numbers: Funding Pips dashboard.</p>
 </section>
@@ -733,9 +734,11 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
   <div class="acc"><button class="btn" id="dlg_no">Cancel</button><button class="btn" id="dlg_si"></button></div>
 </dialog>
 <dialog id="login">
-  <h2>Can't reach the PC</h2>
-  <p>Open the Tailscale app on this phone and make sure it's connected, then tap Retry.</p>
-  <button class="btn azul" id="login_ok">Retry</button>
+  <h2>Panel key</h2>
+  <p>Paste the key once. It stays saved on this phone.</p>
+  <input class="buscar" id="login_k" type="password" autocomplete="current-password" placeholder="Key" style="margin-bottom:10px">
+  <p class="err" id="login_e"></p>
+  <button class="btn azul" id="login_ok">Open panel</button>
 </dialog>
 </div>
 <script>
@@ -761,25 +764,19 @@ async function buscarTunel(){   // como mucho una vez cada 90 s (GitHub deja 60 
   return false;
 }
 class SinClave extends Error{}
-const TS="https://pc-trading.tail44059b.ts.net/";let TSOK=false;   // dirección fija por Tailscale (directa a la PC, ~0,1 s); se usa solo si la prueba de fondo anduvo, así un Tailscale caído nunca demora la página (va el túnel)
-let PTS=Promise.resolve();function probarTS(){if(FIJA)PTS=conTope(TS,"manifest.json",{cache:"no-store"},3000).then(r=>{TSOK=r.ok}).catch(()=>{TSOK=false});return PTS}
-probarTS();setInterval(probarTS,60000);
+// 30/11: Tailscale desinstalado (pedido del usuario): el celu entra solo por el túnel, con la clave guardada
 function conTope(base,ruta,op,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(base+ruta,Object.assign({},op,{signal:c.signal})).finally(()=>clearTimeout(t))}
 async function api(ruta,op){
   ruta=conCuenta(ruta);op=Object.assign({cache:"no-store"},op);op.headers=Object.assign({"X-Clave":CLAVE},op.headers||{});
-  let r=null;
-  if(FIJA&&!TSOK)await PTS;   // 29/11: sin claves: primero Tailscale (pasa sin clave); el túnel público solo si Tailscale no anda
-  if(FIJA&&TSOK){try{r=await conTope(TS,ruta,op,2500);if(r.status>=500||r.status===404)throw 0}catch(e){r=null;TSOK=false}}
-  if(!r){
-    if(FIJA&&!BASE)await buscarTunel();
-    try{r=await conTope(BASE,ruta,op,9000)}catch(e){if(await buscarTunel())r=await conTope(BASE,ruta,op,9000);else throw e}
-  }
-  if(r.status===401&&FIJA&&!TSOK&&(await probarTS(),TSOK))r=await conTope(TS,ruta,op,2500);
+  let r;
+  if(FIJA&&!BASE)await buscarTunel();
+  try{r=await conTope(BASE,ruta,op,9000)}catch(e){if(await buscarTunel())r=await conTope(BASE,ruta,op,9000);else throw e}
   if(r.status===401){pedirClave();throw new SinClave()}
   return r;
 }
-function pedirClave(){if(!$("login").open)$("login").showModal()}   // 29/11: ya no pide clave: solo avisa que falta Tailscale
-$("login_ok").onclick=async()=>{$("login").close();await probarTS();cargar()};
+function pedirClave(msg){if(!$("login").open){$("login_e").textContent=msg||(CLAVE?"That key didn't work.":"");$("login_k").value="";$("login").showModal()}}
+$("login_ok").onclick=()=>{const k=$("login_k").value.trim();if(!k)return;CLAVE=k;LS.set("panel_clave",k);$("login").close();cargar()};
+$("login_k").onkeydown=e=>{if(e.key==="Enter")$("login_ok").click()};
 const nf=(v,d)=>Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 const usd=v=>(v<0?"-":"")+"$"+nf(v,2);
 const usd0=v=>"$"+nf(Math.round(v),0);
@@ -1910,9 +1907,19 @@ function relojVela(){const V=VELAS&&VELAS[MERC]?getV():null,el=$("g_cd");if(!V||
   const tf=TF_SEG[V.tf]||14400,ahora=Math.floor(Date.now()/1000)+offSrv(),r=tf-ahora%tf,h=Math.floor(r/3600),m=Math.floor(r%3600/60),s=r%60,z=x=>String(x).padStart(2,"0");
   el.textContent=(h?h+":"+z(m):z(m))+":"+z(s)}
 setInterval(relojVela,1000);
-let OCUP=false;async function ciclo(){if(OCUP)return;OCUP=true;try{await cargar();await refrescarGraficos();await cargarPC()}catch(e){}OCUP=false}   // sin pedidos apilados si la conexión se atasca
+// 30/11 tarjeta "Chances of passing" (challenge de 10k): probabilidades.json de la Fábrica, se pide cada 10 min
+let CHT=0;async function cargarChances(){
+  if(Date.now()-CHT<600000)return;CHT=Date.now();
+  try{const d=await (await api("/chances")).json();if(!d.escaleras)return;
+    const fila=(a,b,c)=>`<div class="obj"><span class="on-t">${a}</span><span class="ov num">${b}</span>${c?`<div class="mut" style="grid-column:1/-1;font-size:12px">${c}</div>`:""}</div>`;
+    $("ch_l").innerHTML='<div class="fbl">Risk ladder (whole portfolio)</div>'+d.escaleras.map(x=>fila(x.nombre,`<b>${x.pasa}%</b> pass · ${x.dias} d`,`fails ${x.falla}%${x.nota?" · "+x.nota:""}`)).join("")
+      +'<div class="fbl" style="margin-top:10px">Without each bot (today&#39;s ladder)</div>'+d.bots.map(x=>fila(x.nombre,`${x.sin}% · ${x.sin_dias} d`,x.aporta>0?`adds ${x.aporta} pts`:x.aporta<0?`removing it: ${-x.aporta} pts more passes but ${x.sin_dias-x.dias_hoy} days slower`:"no change")).join("")
+      +`<p class="nota">${d.nota}</p>`;
+    $("ch_f").textContent=d.fecha;$("c_chances").hidden=false}catch(e){}
+}
+let OCUP=false;async function ciclo(){if(OCUP)return;OCUP=true;try{await cargar();await refrescarGraficos();await cargarPC();cargarChances()}catch(e){}OCUP=false}   // sin pedidos apilados si la conexión se atasca
 if(!SOLO){ciclo();setInterval(ciclo,3000)}   // la app Factory no pide los datos de los bots
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){probarTS();BUSCADO=0;(SOLO?cargarFab:ciclo)()}});addEventListener("online",()=>{probarTS();BUSCADO=0;(SOLO?cargarFab:ciclo)()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){BUSCADO=0;(SOLO?cargarFab:ciclo)()}});addEventListener("online",()=>{BUSCADO=0;(SOLO?cargarFab:ciclo)()});
 </script>
 </body>
 </html>
