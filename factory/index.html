@@ -628,6 +628,9 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
   </div>
   <div id="sq_portfolio" hidden>
     <div class="card"><div class="sec"><h2>Portfolio</h2><span class="mut" id="sq_pfn"></span></div><div class="fbl">Add my live bots (backtest until the vault, to compare)</div><div class="fsel" id="sq_pfb"></div><div id="sq_pfl"></div><div id="sq_pfr"></div>
+    <details class="card" id="sq_cmp"><summary>Challenge comparison</summary>
+      <div id="sq_cmp_body" aria-live="polite"></div>
+    </details>
       <div id="sq_prop"></div>
       <p class="nota">Add strategies from the Databank (open one → "Add to portfolio"), from any project. Same risk per trade for all (Databank settings). Profit in % of the account, without the vault year. Correlation of monthly results: close to 1 = they win and lose in the same months (no diversification).</p></div>
   </div>
@@ -1749,6 +1752,36 @@ async function fbCurva(k){
   for(let t=0;;t++){try{const r=await api(`fabrica/api/fab/curva?s=${s}&i=${i}`);if(r.ok)return FB.cv[k]=await r.json();if(r.status!==503||t>2)throw new Error("error "+r.status)}
     catch(e){if(e instanceof SinClave||t>2)throw e}await new Promise(z=>setTimeout(z,3000))}
 }
+async function fbComparacion(){
+  const box=$("sq_cmp_body");
+  if(box.dataset.loading==="1")return;
+  box.dataset.loading="1";
+  box.textContent="Loading comparison…";
+  try{
+    const r=await api("fabrica/api/estado");
+    if(!r.ok)throw new Error("Could not load comparison");
+    const s=await r.json();
+    const c=s.comparacion?.fp ? s.comparacion : s.portafolio?.challenge?.comparacion_carteras;
+    if(!c){box.textContent="No comparison recorded yet.";return}
+    const periodos=[];
+    for(const [id,label] of [["ic","Historical review"],["fp","FundingPips prices"]]){
+      const f=c[id];
+      if(!f||f.estado!=="ok"){periodos.push(`<p>${label} · Not enough common data.</p>`);continue}
+      const rows=Object.entries(f.carteras).flatMap(([n,casos])=>Object.entries(casos).map(([k,x])=>{
+        const pass=x.n ? `${x.aprobados}/${x.n}` : "—";
+        const days=x.aprobados ? `${x.dias} d` : "—";
+        const net=x.cuenta?.neto, drop=x.cuenta?.bajada;
+        return `<tr><td>${fbEsc(n)}</td><td>${k==="base"?"Base":"+50%"}</td><td>${pass}</td><td>${days}</td><td>${Number.isFinite(net)?pct(net):"—"}</td><td>${Number.isFinite(drop)?drop+"%":"—"}</td></tr>`;
+      }));
+      periodos.push(`<h3>${label}</h3><p class="nota">${fbEsc(f.desde)} through the day before ${fbEsc(f.hasta_exclusivo)}</p><div style="overflow-x:auto"><table><thead><tr><th>Portfolio</th><th>Costs</th><th>Passed</th><th>Median time</th><th>Net</th><th>Drawdown</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`);
+    }
+    const actual=c.riesgo_actuales?.revision?.Actual?.base;
+    const base=actual?`<p>Current account · ${actual.aprobados}/${actual.arranques} passed · ${actual.dias} days median in the separate daily-close review.</p>`:"";
+    box.innerHTML=`<p class="nota">Goal: pass faster without losing approvals or changing current bot risk. Portfolio tests use up to ${c.dias_por_fase} days per phase. Median time is for completed challenges.</p>${base}${periodos.join("")}`;
+  }catch(e){box.textContent="Couldn't load the comparison. Close and reopen this section to retry."}
+  finally{delete box.dataset.loading}
+}
+$("sq_cmp").addEventListener("toggle",()=>{if($("sq_cmp").open)fbComparacion()});
 async function fbPortafolio(){
   const P=FB.port,k=fbPct(),R1=fbR1(),BOTS=["Bot 1 (trend 4H)","Bot 2 (Nasdaq + S&P)","Bot 3 (yen)"];
   fbChips($("sq_pfb"),BOTS.map((n,i)=>[i,n]),v=>P.some(p=>p.k==="bot:"+v),v=>{const kk="bot:"+v;FB.port=P.some(p=>p.k===kk)?P.filter(p=>p.k!==kk):P.concat({k:kk,n:BOTS[v]});fbGuardarPort()},fbPortafolio);
