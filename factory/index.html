@@ -627,7 +627,7 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
       <p class="nota">13 robustness tests per strategy, plus "higher precision" (the same strategy on 5-min candles from another data source) when it was built on 30-min candles and the market has 5-min data: Monte Carlo of settings, spread &amp; slippage, price data and trade order; costs x2; nearby settings; walk-forward matrix; without its best day and month; different candle start; monkey tests (beats random entries and random exits); other markets and timeframes. Tap a row to open it.</p></div>
   </div>
   <div id="sq_portfolio" hidden>
-    <div class="card"><div class="sec"><h2>Portfolio</h2><span class="mut" id="sq_pfn"></span></div><div class="fbl">Add my live bots (backtest until the vault, to compare)</div><div class="fsel" id="sq_pfb"></div><div id="sq_pfl"></div><div id="sq_pfr"></div>
+    <div class="card"><div class="sec"><h2>Portfolio</h2><span class="mut" id="sq_pfn"></span></div><div class="fbl">Add bots from my 10k Challenge (Nasdaq and S&amp;P grouped)</div><div class="fsel" id="sq_pfb"></div><div id="sq_pfl"></div><div id="sq_pfr"></div>
     <details class="card" id="sq_cmp"><summary>Challenge comparison</summary>
       <div id="sq_cmp_body" aria-live="polite"></div>
     </details>
@@ -1784,7 +1784,14 @@ async function fbComparacion(){
 $("sq_cmp").addEventListener("toggle",()=>{if($("sq_cmp").open)fbComparacion()});
 async function fbPortafolio(){
   const P=FB.port,k=fbPct(),R1=fbR1(),BOTS=["Bot 1 (trend 4H)","Bot 2 (Nasdaq + S&P)","Bot 3 (yen)"];
-  fbChips($("sq_pfb"),BOTS.map((n,i)=>[i,n]),v=>P.some(p=>p.k==="bot:"+v),v=>{const kk="bot:"+v;FB.port=P.some(p=>p.k===kk)?P.filter(p=>p.k!==kk):P.concat({k:kk,n:BOTS[v]});fbGuardarPort()},fbPortafolio);
+  const cargados = [...BOTS.map((n,i)=>["bot:"+i,n]),
+    ["705:4660","Factory EURUSD"],["716:183","Factory Dow"],
+    ["728:2","Factory Gold"],["732:54","Factory Gold 2"]];
+  const nombres = new Map(cargados);
+  fbChips($("sq_pfb"),cargados,v=>P.some(p=>p.k===v),v=>{
+    FB.port=P.some(p=>p.k===v)?P.filter(p=>p.k!==v):P.concat({k:v,n:nombres.get(v)});
+    fbGuardarPort();
+  },fbPortafolio);
   $("sq_pfn").textContent=P.length?P.length+" strategies":"";
   $("sq_pfl").innerHTML=P.length?P.map((p,j)=>fbF(`${j+1} · ${p.k.startsWith("bot:")?"":"#"+p.k.replace(":"," · #")+" · "}${fbEsc(p.n)}`,`<button class="btn" data-q="${j}" style="padding:4px 10px;font-size:12px">Remove</button>`)).join(""):`<p class="nota">Empty: open a strategy in the Databank and press "Add to portfolio".</p>`;
   $("sq_pfl").querySelectorAll("button[data-q]").forEach(a=>a.onclick=e=>{FB.port.splice(+a.dataset.q,1);fbGuardarPort();fbPortafolio()});
