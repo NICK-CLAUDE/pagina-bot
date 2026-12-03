@@ -1701,9 +1701,9 @@ function fbGuardarPort(){LS.set("fab_port",JSON.stringify(FB.port))}
 async function fbIncu(){
   let d;try{const r=await api("fabrica/api/fab/incubadora");if(!r.ok)throw new Error("error "+r.status);d=await r.json()}
   catch(e){if(!(e instanceof SinClave))$("sq_inl").innerHTML=`<tr><td colspan="9">Couldn't load (${fbEsc(e.message||e)})</td></tr>`;return}
-  const E=d.estrategias||[],col={graduada:"verde",incubando:"amb",mal:"rojo"},txt={graduada:"Graduated",incubando:"Incubating",mal:"Bad"};
+  const E=d.estrategias||[],col={graduada:"verde",provisional:"amb",incubando:"amb",mal:"rojo"},txt={graduada:"Graduated",provisional:"Provisional",incubando:"Incubating",mal:"Bad"};
   $("sq_inn").textContent=E.length?`${E.length} strategies · updated ${d.revisado||"never"}`:"";
-  $("sq_inl").innerHTML=E.length?E.map(e=>{const r=e.res||{};return `<tr><td>#${fbEsc(e.id.replace(":"," · #"))} ${fbEsc(e.sim)} ${fbEsc(e.tf)}</td><td>${fbEsc(e.desde)}</td><td>${r.n??"–"}/${d.n_min}</td>`
+  $("sq_inl").innerHTML=E.length?E.map(e=>{const r=e.res||{};return `<tr><td>#${fbEsc(e.id.replace(":"," · #"))} ${fbEsc(e.sim)} ${fbEsc(e.tf)}${e.rep===false?` <span class="mut">(variant of #${fbEsc(String(e.variante_de||"").replace(":"," · #"))})</span>`:""}</td><td>${fbEsc(e.desde)}</td><td>${r.n??"–"}/${d.n_min}</td>`
     +`<td class="${(r.suma||0)>=0?"verde":"rojo"}">${r.suma!=null?fbSg(r.suma):"–"}</td><td>${r.esperado!=null?fbSg(r.esperado):"–"}</td><td>${r.pf??"–"}</td><td>${r.pctl??"–"}</td>`
     +`<td class="${col[r.estado]||"mut"}">● ${txt[r.estado]||"Not run yet"}</td><td><button class="btn" data-q="${fbEsc(e.id)}" style="padding:3px 8px;font-size:11px">Remove</button></td></tr>`}).join(""):`<tr><td colspan="9">Nothing in incubation yet.</td></tr>`;
   $("sq_inl").querySelectorAll("button[data-q]").forEach(b=>b.onclick=async()=>{const [s,i]=b.dataset.q.split(":");if(!confirm("Remove #"+b.dataset.q+" from incubation?"))return;
