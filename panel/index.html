@@ -557,7 +557,7 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
 <!-- FACTORY: la Fábrica de estrategias (proyectos/fabrica) -->
 <section class="vista" id="v_fabrica">
   <div class="estado" id="fb_estado"><i></i><div><b>Loading…</b></div></div>
-  <div class="fsel" id="sq_tabs" style="margin:4px 0 12px"><button data-x="resumen">Summary</button><button data-x="builder">1 · Builder</button><button data-x="databank">2 · Databank</button><button data-x="retester">3 · Retester</button><button data-x="portfolio">4 · Portfolio</button><button data-x="tips">5 · Tips</button><button data-x="incubation">6 · Incubation</button><button data-x="wizard">7 · AlgoWizard</button></div>
+  <div class="fsel" id="sq_tabs" style="margin:4px 0 12px"><button data-x="resumen">Resumen</button><button data-x="builder">1 · Builder</button><button data-x="databank">2 · Databank</button><button data-x="retester">3 · Retester</button><button data-x="portfolio">4 · Portfolio</button><button data-x="tips">5 · Tips</button><button data-x="incubation">6 · Incubation</button><button data-x="wizard">7 · AlgoWizard</button></div>
   <div id="sq_resumen" hidden></div>
   <div id="sq_wizard" hidden><div class="card"><div class="sec"><h2>AlgoWizard · build a strategy by hand</h2></div>
     <p class="mut" style="font-size:12px;margin:0 0 8px">Pick the rules yourself (an idea from a video, Franco, Gino…). It is tested like any other and goes to the Databank, where you can retest it, optimize it or send it to incubation.</p>
@@ -1596,25 +1596,25 @@ async function fbResumen(){
   let c,I;
   try{const[a,b]=await Promise.all([api("fabrica/api/fab/continuo"),api("fabrica/api/fab/incubadora")]);
     if(!a.ok||!b.ok)throw new Error("x");c=await a.json();I=await b.json()}
-  catch(e){if(e instanceof SinClave)return;D.innerHTML='<div class="card"><p class="mut">Summary not available right now. Trying again soon.</p></div>';return}
+  catch(e){if(e instanceof SinClave)return;D.innerHTML='<div class="card"><p class="mut">El resumen no está disponible ahora. Reintento en un rato.</p></div>';return}
   const u=c.ultimo||{},E=I.estrategias||[],nm=I.n_min||60,dm=I.dias_min||91,st=x=>(x.res||{}).estado||"pendiente";
   const act=c.activo,hora=(u.fin||"").slice(11,16);
-  const est=act?["verde","Searching all the time"]:c.espacio===false?["amb","Waiting for disk space"]:["amb","Paused"];
+  const est=act?["verde","Buscando todo el tiempo"]:c.espacio===false?["amb","Esperando espacio en el disco"]:["amb","En pausa"];
   const ord={graduada:0,provisional:1,incubando:2,pendiente:3,mal:4};
   const L=[...E].sort((a,b)=>(ord[st(a)]??9)-(ord[st(b)]??9)||((b.res||{}).n||0)-((a.res||{}).n||0));
-  const chip={graduada:["","Graduated"],provisional:["","Almost (30+ trades)"],incubando:["amb","Testing"],pendiente:["gris","Waiting data"],mal:["rojo","Doing badly"]};
+  const chip={graduada:["","Graduada"],provisional:["","Casi (30+ operaciones)"],incubando:["amb","Probándose"],pendiente:["gris","Esperando datos"],mal:["rojo","Va mal"]};
   const k=(n,t)=>`<div class="kpi"><b>${fbEsc(n??0)}</b><small>${t}</small></div>`;
   const fila=e=>{const r=e.res||{},n=r.n||0,ch=chip[st(e)]||chip.pendiente;
-    return `<div class="rs_f"><div style="min-width:0;flex:1"><b>${fbEsc(e.sim)} · ${fbEsc(e.tf)}</b> <span class="mut">#${fbEsc(e.id)}</span><div class="rs_b"><i style="width:${Math.min(100,n/nm*100)}%"></i></div><small class="mut">${n}/${nm} trades · ${r.dias||0}/${dm} days${n>0&&r.pf!=null?" · PF "+fbEsc(r.pf):""}</small></div><span class="chip ${ch[0]}">${ch[1]}</span></div>`};
+    return `<div class="rs_f"><div style="min-width:0;flex:1"><b>${fbEsc(e.sim)} · ${fbEsc(e.tf)}</b> <span class="mut">#${fbEsc(e.id)}</span><div class="rs_b"><i style="width:${Math.min(100,n/nm*100)}%"></i></div><small class="mut">${n}/${nm} operaciones · ${r.dias||0}/${dm} días${n>0&&r.pf!=null?" · PF "+fbEsc(r.pf):""}</small></div><span class="chip ${ch[0]}">${ch[1]}</span></div>`};
   const C=c.ultimas_carteras||[];
   const cart=C.length?C.map(p=>{const s=p.estres,cu=s&&s.cuenta;
-    const t=s&&s.n?`Passed the challenge in ${fbEsc(s.aprobados)} of ${fbEsc(s.n)} historical starts (costs +50 %)`:"Not enough Funding Pips history yet";
-    return `<div class="rs_f"><div><b>${fbEsc((p.bots||[]).join(" + "))}</b><br><small class="mut">${t}${cu?` · net ${cu.neto>=0?"+":""}${fbEsc(cu.neto)} % · worst drop ${fbEsc(cu.bajada)} %`:""}</small></div></div>`}).join(""):'<p class="mut">No portfolios yet: they appear when there are enough strategies</p>';
-  D.innerHTML=`<div class="card"><div class="sec"><h2>Status</h2></div><span class="chip ${est[0]}">${est[1]}</span><p class="mut" style="margin:8px 0 0">Round #${fbEsc(c.turno??"-")}${hora?" · last one finished "+fbEsc(hora):""}</p></div>
-  <div class="card"><div class="sec"><h2>Last round</h2></div><div class="rs_g">${k(u.probadas,"Strategies tested")}${k(u.diseno_total,"Passed the first filter")}${k(u.val_total,"Also passed on unseen data")}${k((u.reserva||[]).length,"Approved (all checks)")}</div></div>
-  <div class="card"><div class="sec"><h2>So far</h2></div><div class="rs_g">${k(c.bots,"Approved strategies")}${k(E.length,"In incubation")}${k(E.filter(x=>st(x)==="provisional").length,"Almost (30+ trades)")}${k(E.filter(x=>st(x)==="graduada").length,"Graduated")}</div><p class="mut" style="font-size:12px;margin:8px 0 0">Incubation = tested on new Funding Pips prices. To graduate: ${nm}+ trades and ${dm}+ days.</p></div>
-  <div class="card"><div class="sec"><h2>Candidates</h2></div>${L.slice(0,8).map(fila).join("")||'<p class="mut">None yet</p>'}<button class="btn" id="rs_inc" style="margin-top:10px">See all in Incubation</button></div>
-  <div class="card"><div class="sec"><h2>Portfolios</h2></div><p style="margin:0 0 4px"><b>${fbEsc(c.carteras??0)}</b> portfolios simulated so far</p>${cart}</div>`;
+    const t=s&&s.n?`Pasó el challenge en ${fbEsc(s.aprobados)} de ${fbEsc(s.n)} arranques históricos (con costos +50 %)`:"Todavía no hay suficiente historia de precios de Funding Pips";
+    return `<div class="rs_f"><div><b>${fbEsc((p.bots||[]).join(" + "))}</b><br><small class="mut">${t}${cu?` · ganancia ${cu.neto>=0?"+":""}${fbEsc(cu.neto)} % · peor caída ${fbEsc(cu.bajada)} %`:""}</small></div></div>`}).join(""):'<p class="mut">Todavía no hay portfolios: aparecen cuando hay suficientes estrategias</p>';
+  D.innerHTML=`<div class="card"><div class="sec"><h2>Estado</h2></div><span class="chip ${est[0]}">${est[1]}</span><p class="mut" style="margin:8px 0 0">Vuelta #${fbEsc(c.turno??"-")}${hora?" · la última terminó a las "+fbEsc(hora):""}</p></div>
+  <div class="card"><div class="sec"><h2>Última vuelta</h2></div><div class="rs_g">${k(u.probadas,"Estrategias probadas")}${k(u.diseno_total,"Pasaron el primer filtro")}${k(u.val_total,"Pasaron también con datos nuevos")}${k((u.reserva||[]).length,"Aprobadas (todas las pruebas)")}</div></div>
+  <div class="card"><div class="sec"><h2>Hasta ahora</h2></div><div class="rs_g">${k(c.bots,"Estrategias aprobadas")}${k(E.length,"En la incubadora")}${k(E.filter(x=>st(x)==="provisional").length,"Casi graduadas (30+ operaciones)")}${k(E.filter(x=>st(x)==="graduada").length,"Graduadas")}</div><p class="mut" style="font-size:12px;margin:8px 0 0">Incubadora = se prueban con precios nuevos de Funding Pips. Para graduarse: ${nm}+ operaciones y ${dm}+ días.</p></div>
+  <div class="card"><div class="sec"><h2>Candidatos</h2></div>${L.slice(0,8).map(fila).join("")||'<p class="mut">Ninguno todavía</p>'}<button class="btn" id="rs_inc" style="margin-top:10px">Ver todos en la incubadora</button></div>
+  <div class="card"><div class="sec"><h2>Portfolios</h2></div><p style="margin:0 0 4px"><b>${fbEsc(c.carteras??0)}</b> portfolios simulados hasta ahora</p>${cart}</div>`;
   $("rs_inc").onclick=()=>{FB.tab="incubation";LS.set("fab_tab",FB.tab);fbTabs()};
 }
 async function cargarFab(){
