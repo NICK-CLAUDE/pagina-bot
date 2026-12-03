@@ -589,12 +589,14 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
       <div class="fbl">Max trades per day</div><div class="fsel" id="sq_md"></div></div>
     <div class="card"><div class="sec"><h2>Genetic options &amp; ranking</h2></div>
       <div class="fbl">Rank by (what the genetic search maximizes, in-sample)</div><div class="fsel" id="sq_rk"></div>
+      <label><input type="checkbox" id="sq_cuatro"> Exigir ganancia en cuatro períodos del diseño</label>
+      <p class="nota">Exige operaciones suficientes en cada período y da más peso a las ideas que distribuyen mejor la ganancia. Congela la lista del Retester antes de consultar la validación.</p>
       <div class="sqg"><label>Population<input type="number" id="sq_pob" min="20" max="300"></label><label>Generations<input type="number" id="sq_gens" min="2" max="20"></label>
       <label>Min. trades (in-sample)<input type="number" id="sq_min_n" min="30" max="1000"></label><label>Min. Profit Factor<input type="number" step="0.05" id="sq_min_pf" min="1" max="3"></label>
       <label>Min. Ret/DD<input type="number" step="0.5" id="sq_min_rdd" min="0" max="20"></label>
       <label>Then retest the best<input type="number" id="sq_auto_rt" min="0" max="30"></label>
       <label>Mutation %<input type="number" id="sq_mut" min="0" max="100"></label><label>Fresh blood %<input type="number" id="sq_nuevo" min="0" max="100"></label></div>
-      <p class="nota">Only strategies that pass these filters in-sample go to the Databank. The out-of-sample years are measured but never used to choose. "Then retest the best": when building ends, the Retester runs on the best ones by in-sample score (0 = don't).</p>
+      <p class="nota">Only strategies that pass these filters in-sample go to the Databank. Genetic ranking uses the design period. With the four-period filter off, automatic retesting ranks the ideas that passed validation. Set retest to 0 to skip it.</p>
       <button class="btn azul" id="sq_ir" style="margin-top:12px">Start building</button> <button class="btn" id="sq_acola" style="margin-top:12px" title="Leave several searches queued (e.g. for the night): they run by themselves, one after another">Add to queue</button><p class="nota" id="sq_txt"></p></div>
     <div class="card"><div class="sec"><h2>Queue</h2><span class="mut" id="sq_coln"></span></div>
       <p class="nota" style="margin-top:0">Set up a search, press "Add to queue", change the settings, add another… and go to sleep: they run one after another on the PC (each one with its automatic retest). Better 3–8 searches with a clear idea than 20 at random: every search adds to how many strategies were tried, and the "Not luck" test gets stricter.</p>
@@ -618,7 +620,7 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
       <div style="display:flex;gap:10px;align-items:center;margin:0 0 10px;flex-wrap:wrap"><label class="mut" style="font-size:13px">Account $ <input type="number" step="1000" id="sq_cta" class="sqin" style="width:80px"></label>
         <label class="mut" style="font-size:13px">Risk per trade % <input type="number" step="0.1" id="sq_rie" class="sqin"></label></div>
       <div class="sqw"><table class="sqt" id="sq_tab"></table></div>
-      <p class="nota">IS = in-sample (used to build) · OOS = out-of-sample (never used to choose). Profit in R = times the risk per trade. Equity: blue = in-sample, green/red = out-of-sample. Tap a column to sort, a row to open it.</p></div>
+      <p class="nota">IS = in-sample (used to build) · OOS = historical validation after design. Profit in R = times the risk per trade. Equity: blue = in-sample, green/red = out-of-sample. Tap a column to sort, a row to open it.</p></div>
     <div class="card" id="sq_det" hidden></div>
   </div>
   <div id="sq_retester" hidden>
@@ -628,6 +630,9 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
   </div>
   <div id="sq_portfolio" hidden>
     <div class="card"><div class="sec"><h2>Portfolio</h2><span class="mut" id="sq_pfn"></span></div><div class="fbl">Add bots from my 10k Challenge (Nasdaq and S&amp;P grouped)</div><div class="fsel" id="sq_pfb"></div><div id="sq_pfl"></div><div id="sq_pfr"></div>
+    <details class="card" id="sq_pares"><summary>Armar una cartera de dos estrategias</summary>
+      <button class="btn" id="sq_pares_actuales" type="button">Comparar mis cuatro bots Factory</button>
+      <div id="sq_pares_body" aria-live="polite"></div></details>
     <details class="card" id="sq_cmp"><summary>Challenge comparison</summary>
       <div id="sq_cmp_body" aria-live="polite"></div>
     </details>
@@ -1515,7 +1520,7 @@ const FBN={sma:"SMA",cruce:"MA cross",rompe:"Channel breakout",rsi_rev:"RSI over
 const fbLbl=k=>k.startsWith("sup_")?"HTF "+(FBN[k.slice(4)]||k.slice(4)):(FBN[k]||k.replace(/_/g," "));
 function fbDefecto(){const o=FB.op;return {datos:"ic",mercados:["XAUUSD"],tfs:["H1","H4"],bloques:o.bloques.filter(b=>b.grupo!=="Time filters").map(b=>b.k),
   ordenes:["mercado","stop","limite"],lado:"ambos",cierre:"a veces",sl:[1,1.5,2,3,4],tp:[0,1,1.5,2,3],trail:[0,2,3,4,6],barras:[0,8,16,32,64],be:[0,1,1.5,2],parcial:[0,1,2],
-  contra:true,conds_min:1,conds_max:3,pob:80,gens:6,min_n:120,min_pf:1.25,min_rdd:4,auto_rt:10,rank:"rdd",mut:60,nuevo:15,reglas_sal:true,maxdia:[0],viernes:"a veces"}}
+  contra:true,conds_min:1,conds_max:3,pob:80,gens:6,min_n:120,min_pf:1.25,min_rdd:4,auto_rt:10,cuatro_tramos:true,rank:"rdd",mut:60,nuevo:15,reglas_sal:true,maxdia:[0],viernes:"a veces"}}
 const FBPLANT={"Blank":c=>c,
   "Gino · forex & indices":c=>Object.assign(c,{datos:"ic",mercados:["EURUSD","GBPUSD","US30","DE40","UK100","XAUUSD"],tfs:["M30","H1","H4"],perfil:"gino",lado:"ambos",conds_min:2,conds_max:5,maxdia:[0,1,2],viernes:"a veces"}),
   "Gino · gold breakout":c=>Object.assign(c,{datos:"m5",mercados:["XAUUSD"],tfs:["M5","M15","H1"],ordenes:["stop"],conds_min:2,conds_max:5,perfil:"ruptura",lado:"ambos"}),
@@ -1555,6 +1560,8 @@ function fbBuilder(){
   fbChips(q("sq_vi"),[["a veces","Sometimes"],["siempre","Always"],["nunca","Never"]],v=>v===(c.viernes||"nunca"),v=>{c.viernes=v});
   fbChips(q("sq_rx"),[["1","Yes"],["0","No"]],v=>(v==="1")===!!c.reglas_sal,v=>{c.reglas_sal=v==="1"});
   fbChips(q("sq_md"),[[0,"No limit"],[1,"1"],[2,"2"],[3,"3"]],v=>(c.maxdia||[0]).includes(+v),v=>{c.maxdia=fbTog(c.maxdia||[0],+v)});
+  q("sq_cuatro").checked=!!c.cuatro_tramos;
+  q("sq_cuatro").onchange=e=>{c.cuatro_tramos=e.target.checked};
   fbChips(q("sq_rk"),[["rdd","Return / drawdown"],["pf","Profit Factor"],["suma","Net profit"],["estab","Stability (straight curve)"]],v=>v===(c.rank||"rdd"),v=>{c.rank=v});
   ["pob","gens","min_n","min_pf","min_rdd","auto_rt","mut","nuevo"].forEach(k=>{const i=q("sq_"+k);i.value=c[k];i.onchange=()=>{c[k]=+i.value;fbBuilder()}});
   const min=Math.ceil(c.mercados.length/4)*(c.datos==="m5"?4:1.2)*(c.pob*c.gens/480)*Math.max(1,c.tfs.length/3);
@@ -1609,6 +1616,10 @@ function fbTabla(){
   const F=db.filas.filter(x=>x.oos.pf>=FB.filtro&&x.is_.n+x.oos.n>=(FB.fn||0)&&x.oos.rdd>=(FB.frd||0)&&(!FB.frt||(FB.rt[x.i]&&(FB.frt<2||FB.rt[x.i].pasa)))).sort((a,b)=>{const x=col[2](a),y=col[2](b);return (x>y?1:x<y?-1:0)*s});
   const dir=l=>l===1?"Long":l===-1?"Short":"Both",rt=x=>{const r=FB.rt[x.i];return r?`<b class="${r.pasa?"verde":"amb"}">${fbK(r)}/${fbN(r)}</b>`:"–"};
   $("sq_dbn").textContent=`${F.length} of ${db.filas.length} strategies`;
+  if(Array.isArray(db.meta.seleccion_diseno)){
+    const elegidas=db.meta.seleccion_diseno;
+    $("sq_dbn").textContent+=` · Lista de diseño ${elegidas.map(i=>"#"+i).join(", ")||"vacía"} · Pasaron validación ${db.meta.seleccion_validada?.length||0}/${elegidas.length}`;
+  }
   $("sq_tab").innerHTML=`<thead><tr><th></th>${FBCOL.map(c=>`<th data-k="${c[0]}" class="${c[0]===k?"on":""}">${c[1]}${c[0]===k?(s<0?" ▾":" ▴"):""}</th>`).join("")}</tr></thead><tbody>`
     +F.map(x=>`<tr data-i="${x.i}" class="${FB.ver===x.i?"on":""}"><td><input type="checkbox" data-c="${x.i}" ${FB.sel.has(x.i)?"checked":""}></td><td>${x.i}</td><td>${x.mercado}</td><td>${x.tf}</td><td>${fbSpark(x)}</td><td>${dir(x.lado)}</td><td>${x.is_.n+x.oos.n}</td>`
     +`<td>${x.is_.pf}</td><td class="${x.oos.pf>=1.2?"verde":x.oos.pf<1?"rojo":""}">${x.oos.pf}</td><td>${x.is_.suma}</td><td class="${x.oos.suma>0?"verde":"rojo"}">${x.oos.suma}</td>`
@@ -1727,25 +1738,50 @@ $("sq_tpok").onclick=async()=>{
 // ---------- simulación de la firma (Funding Pips 2-Step Standard y fondeada) con el resultado por día del portafolio
 // solo operaciones cerradas (no ve lo flotante) y sin el lote mínimo: es optimista; arranca un challenge en cada día de la historia
 function fbProp(ds,D){
-  const t=ds.map(d=>Date.parse(d)/864e5),n=ds.length;
-  const fase=(i,obj)=>{let eq=0;for(let j=i;j<n;j++){const v=D[ds[j]];if(v<=-5)return["día",j];eq+=v;if(eq<=-10)return["total",j];if(eq>=obj)return["ok",j]}return["fin",n-1]};
-  let ok=0,mal=0,dias=[];
-  for(let i=0;i<n;i++){const a=fase(i,8);if(a[0]==="fin")break;if(a[0]!=="ok"){mal++;continue}
-    const b=fase(a[1]+1,5);if(b[0]==="fin")break;if(b[0]!=="ok"){mal++;continue}ok++;dias.push(t[b[1]]-t[i])}
-  let perd=0,tot=0;
-  for(let i=0;i<n&&t[n-1]-t[i]>=365;i++){tot++;let eq=0;for(let j=i;j<n&&t[j]-t[i]<365;j++){const v=D[ds[j]];eq+=v;if(v<=-5||eq<=-10){perd++;break}}}
-  dias.sort((a,b)=>a-b);const med=dias.length?dias[dias.length>>1]:0,p90=dias.length?dias[Math.floor(dias.length*0.9)]:0;
-  return {ok,mal,med,p90,perd,tot};
+  const t=ds.map(d=>Date.parse(d+"T00:00:00Z")/864e5);
+  const duracion=180,calendario=new Map(t.map((dia,i)=>[dia,D[ds[i]]]));
+  function fase(inicio,meta,plazo){
+    let saldo=0,operados=0,ultimo=inicio;
+    for(let d=inicio;d<inicio+plazo;d++){
+      const pnl=calendario.get(d)||0,apertura=saldo;
+      saldo+=pnl;
+      if(pnl<=-0.05*(100+apertura)+1e-9||saldo<=-10+1e-9)return ["limite",d];
+      if(calendario.has(d)){ultimo=d;operados++}
+      if(d-ultimo>=30)return ["inactivo",d];
+      if(operados>=3&&saldo+1e-9>=meta)return ["ok",d];
+    }
+    return ["plazo",inicio+plazo-1];
+  }
+  let ok=0,mal=0,plazo=0,inactivos=0,perd=0,tot=0;
+  const dias=[];
+  for(let d=t[0];d+2*duracion-1<=t[t.length-1];d+=14){
+    const a=fase(d,8,duracion);
+    const [estado,fin]=a[0]==="ok"?fase(a[1]+1,5,duracion):a;
+    if(estado==="ok"){ok++;dias.push(fin-d+1)}
+    else if(estado==="limite")mal++;
+    else if(estado==="inactivo")inactivos++;
+    else plazo++;
+  }
+  for(let d=t[0];d+364<=t[t.length-1];d+=14){
+    tot++;
+    if(fase(d,Infinity,365)[0]!=="plazo")perd++;
+  }
+  dias.sort((a,b)=>a-b);
+  const n=dias.length;
+  return {ok,mal,plazo,inactivos,n:ok+mal+plazo+inactivos,perd,tot,
+    med:n?(dias[(n-1)>>1]+dias[n>>1])/2:null,p90:n?dias[Math.ceil(n*0.9)-1]:null};
 }
 function fbPropHtml(ds,D,mv){
-  const P=fbProp(ds,D),N=P.ok+P.mal,cta=fbCta(),mes=mv.reduce((a,b)=>a+b,0)/mv.length;
-  return `<div class="fbl" style="margin-top:14px">Prop firm simulation · Funding Pips · ${fbUsd(cta)} account · ${fbPct()}% risk per trade</div><div class="sqst">`
-    +fbF("Challenge 2-Step (8% then 5%, daily 5%, max 10%)",N?`passes ${Math.round(100*P.ok/N)} of 100 starts`:"–")
-    +fbF("Days to pass both phases",P.ok?`median ${Math.round(P.med)} · slow case ${Math.round(P.p90)}`:"–")
-    +fbF("Funded: lost within a year",P.tot?`${Math.round(100*P.perd/P.tot)} of 100 starts`:"–")
-    +fbF("Funded: average month for you (80%)",`${fbUsd(mes/100*cta*0.8)} · ${fbSg(mes,2)}%`)+`</div>`
-    +`<p class="nota">Starts a challenge on every day of the history. Only closed trades (it doesn't see open losses) and without the minimum lot: optimistic. Change account and risk in the Databank settings.</p>`;
+  const P=fbProp(ds,D),cta=fbCta();
+  return `<div class="fbl" style="margin-top:14px">Challenge simulado con cierres diarios · ${fbUsd(cta)} · riesgo hipotético ${fbPct()} % por operación</div><div class="sqst">`
+    +fbF("Pasaron ambas fases",P.n?`${P.ok} de ${P.n} arranques`:"Sin 360 días de historial común")
+    +fbF("Límite de pérdida / inactividad / plazo",`${P.mal} / ${P.inactivos} / ${P.plazo}`)
+    +fbF("Días entre los aprobados",P.ok?`Mediana ${P.med} · percentil 90 ${P.p90}`:"—")
+    +fbF("Arranques con pérdida de cuenta en un año (estimación por cierres)",P.tot?`${P.perd} de ${P.tot}`:"—")
+    +fbF("Promedio mensual histórico de los cierres comunes",mv.length?fbSg(mv.reduce((a,b)=>a+b,0)/mv.length,2)+"%":"—")+`</div>
+    <p class="nota">Un arranque cada 14 días con cobertura para ambas fases. Objetivos 8 % y 5 %, tres días de actividad estimada por cierres en cada fase, pérdida diaria 5 % y total 10 %. El límite de 180 días por fase es de esta prueba. Los arranques comparten historia. Los cierres diarios omiten pérdidas flotantes, mínimos de lote y frenos particulares de tus bots.</p>`;
 }
+
 // la curva y los números de una estrategia: la Fábrica tarda unos segundos la primera vez (después la guarda); si se pasa del tope, reintenta
 async function fbCurva(k){
   if(FB.cv[k])return FB.cv[k];const [s,i]=k.split(":");
@@ -1782,11 +1818,93 @@ async function fbComparacion(){
   finally{delete box.dataset.loading}
 }
 $("sq_cmp").addEventListener("toggle",()=>{if($("sq_cmp").open)fbComparacion()});
-async function fbPortafolio(){
-  const P=FB.port,k=fbPct(),R1=fbR1(),BOTS=["Bot 1 (trend 4H)","Bot 2 (Nasdaq + S&P)","Bot 3 (yen)"];
-  const cargados = [...BOTS.map((n,i)=>["bot:"+i,n]),
-    ["705:4660","Factory EURUSD"],["716:183","Factory Dow"],
+const FBFACTORY=[["705:4660","Factory EURUSD"],["716:183","Factory Dow"],
     ["728:2","Factory Gold"],["732:54","Factory Gold 2"]];
+function fbBuscarPar(ideas){
+  if(ideas.length<2)return {mensaje:"Agregá al menos dos estrategias del Databank con historial de operaciones."};
+  const dia=s=>Date.parse(s.slice(0,10)+"T00:00:00Z")/86400000;
+  const fecha=t=>new Date(t*86400000).toISOString().slice(0,10);
+  const lunes=t=>t-((t+3)%7);
+  const cortes=ideas.map(p=>dia(p.curva.corte));
+  const fin=lunes(Math.min(...cortes)),inicio=fin-104*7;
+  const revision=lunes(Math.max(...cortes)+6);
+  function tramo(curva,a,b){
+    const diario=Array(b-a).fill(0),semanal=Array((b-a)/7).fill(0);
+    let n=0;
+    for(const [entrada,salida,,,,r] of curva.ops){
+      const cierre=dia(salida);
+      if(dia(entrada)<a||cierre<a||cierre>=b)continue;
+      diario[cierre-a]+=r;
+      semanal[Math.floor((cierre-a)/7)]+=r;
+      n++;
+    }
+    return {diario,semanal,n};
+  }
+  function correlacion(x,y){
+    const media=a=>a.reduce((s,v)=>s+v,0)/a.length;
+    const mx=media(x),my=media(y);
+    let xy=0,xx=0,yy=0;
+    x.forEach((v,i)=>{const dx=v-mx,dy=y[i]-my;xy+=dx*dy;xx+=dx*dx;yy+=dy*dy});
+    return xx&&yy?xy/Math.sqrt(xx*yy):null;
+  }
+  const mezcla=(a,b)=>fbMed(a.diario.map((v,i)=>(v+b.diario[i])/2));
+  const mitad=inicio+52*7;
+  const candidatas=[];
+  for(const p of [...ideas].sort((a,b)=>a.k.localeCompare(b.k))){
+    const c=p.curva;
+    if(dia(c.desde)>inicio||dia(c.hasta)<fin)continue;
+    const mitades=[tramo(c,inicio,mitad),tramo(c,mitad,fin)];
+    if(mitades.every(m=>m.n>=10&&fbMed(m.diario).suma>0))
+      candidatas.push({p,mitades,semanas:mitades.flatMap(m=>m.semanal)});
+  }
+  let mejor=null,probados=0,aptos=0;
+  for(let i=0;i<candidatas.length;i++)for(let j=i+1;j<candidatas.length;j++){
+    const a=candidatas[i],b=candidatas[j];
+    if(a.p.curva.mercados.some(s=>b.p.curva.mercados.includes(s)))continue;
+    probados++;
+    const cor=correlacion(a.semanas,b.semanas);
+    if(cor===null||cor>0.30)continue;
+    aptos++;
+    const tramos=a.mitades.map((m,k)=>mezcla(m,b.mitades[k]));
+    const nota=Math.min(...tramos.map(t=>t.suma/Math.max(1,t.dd)));
+    if(!mejor||nota>mejor.nota)mejor={a:a.p,b:b.p,nota,cor};
+  }
+  const base={inicio:fecha(inicio),fin:fecha(fin),probados,aptos,ideas:ideas.length};
+  if(!mejor)return {...base,mensaje:"Ningún par cumplió los filtros de diseño."};
+  const {a,b,cor}=mejor;
+  const r={...base,par:[a,b].map(p=>p.k),nombres:[a,b].map(p=>p.n),cor,desde:fecha(revision),hasta:fecha(revision+364)};
+  if([a,b].some(p=>dia(p.curva.hasta)<revision+364))return r;
+  const x=tramo(a.curva,revision,revision+364),y=tramo(b.curva,revision,revision+364);
+  return {...r,prueba:mezcla(x,y),operaciones:[x.n,y.n]};
+}
+
+function fbParHtml(P){
+  const ideas=P.map(p=>({...p,curva:FB.cv[p.k]})).filter(p=>p.curva?.mercados?.length&&p.curva?.ops?.length&&p.curva.corte&&p.curva.desde&&p.curva.hasta);
+  const r=fbBuscarPar(ideas);
+  const metodo='<p class="nota">Compara las estrategias de la selección o los cuatro bots Factory del botón. Exige mercados distintos, dos años con ganancia en cada mitad y al menos diez operaciones por idea en cada mitad. La correlación semanal máxima es 0,30. Elige el par con mejor relación entre ganancia y caída en su mitad más débil. Cada integrante pesa 50 % en esta simulación.</p>';
+  const muestra=r.inicio?`<p>Diseño ${r.inicio} a ${r.fin} (fin excluido) · ${r.ideas} ideas · ${r.probados} pares comparados · ${r.aptos} bajo el límite de correlación.</p>`:"";
+  if(!r.par)return metodo+muestra+`<p>${r.mensaje}</p>`;
+  const prueba=r.prueba?`<p>Revisión histórica · ${r.desde} a ${r.hasta} (fin excluido) · ${r.operaciones.join(" + ")} operaciones · resultado ${fbSg(r.prueba.suma,2)} R · peor caída al cierre ${r.prueba.dd.toFixed(2)} R.</p>`:"<p>Falta un año común de datos posteriores para medir el par elegido.</p>";
+  return metodo+muestra+`<p><b>${r.nombres.map((n,i)=>fbEsc(n)+" #"+fbEsc(r.par[i])).join(" + ")}</b> · correlación semanal ${r.cor.toFixed(2)}.</p>`+prueba+'<p class="nota">R expresa el resultado por unidad de riesgo. Son cierres históricos. La incubación mide qué pasa con precios posteriores al alta.</p>';
+}
+
+let fbPortRevision=0;
+$("sq_pares_actuales").onclick=async()=>{
+  const b=$("sq_pares_actuales"),par=$("sq_pares_body"),revision=fbPortRevision;
+  b.disabled=true;par.textContent="Cargando los cuatro historiales…";
+  try{
+    const ideas=FBFACTORY.map(([k,n])=>({k,n}));
+    for(const p of ideas)await fbCurva(p.k);
+    if(revision===fbPortRevision)par.innerHTML=fbParHtml(ideas);
+  }catch(e){if(revision===fbPortRevision)par.textContent="Falta historial. Volvé a intentar."}
+  finally{b.disabled=false}
+};
+async function fbPortafolio(){
+  const revision=++fbPortRevision;
+  const par=$("sq_pares_body");
+  par.textContent="Cargando operaciones de las estrategias seleccionadas…";
+  const P=FB.port,k=fbPct(),R1=fbR1(),BOTS=["Bot 1 (trend 4H)","Bot 2 (Nasdaq + S&P)","Bot 3 (yen)"];
+  const cargados = [...BOTS.map((n,i)=>["bot:"+i,n]),...FBFACTORY];
   const nombres = new Map(cargados);
   fbChips($("sq_pfb"),cargados,v=>P.some(p=>p.k===v),v=>{
     FB.port=P.some(p=>p.k===v)?P.filter(p=>p.k!==v):P.concat({k:v,n:nombres.get(v)});
@@ -1795,24 +1913,37 @@ async function fbPortafolio(){
   $("sq_pfn").textContent=P.length?P.length+" strategies":"";
   $("sq_pfl").innerHTML=P.length?P.map((p,j)=>fbF(`${j+1} · ${p.k.startsWith("bot:")?"":"#"+p.k.replace(":"," · #")+" · "}${fbEsc(p.n)}`,`<button class="btn" data-q="${j}" style="padding:4px 10px;font-size:12px">Remove</button>`)).join(""):`<p class="nota">Empty: open a strategy in the Databank and press "Add to portfolio".</p>`;
   $("sq_pfl").querySelectorAll("button[data-q]").forEach(a=>a.onclick=e=>{FB.port.splice(+a.dataset.q,1);fbGuardarPort();fbPortafolio()});
-  if(!P.length){$("sq_pfr").innerHTML="";return}
+  if(!P.length){$("sq_pfr").innerHTML="";par.innerHTML=fbParHtml([]);return}
   $("sq_pfr").innerHTML=`<p class="nota">Loading…</p>`;
   try{for(const p of P)await fbCurva(p.k)}
-  catch(e){$("sq_pfr").innerHTML=`<p class="nota">Couldn't load them (${fbEsc(e.message||e)}).</p>`;return}
-  const S=P.map(p=>FB.cv[p.k]).filter(c=>c.dias),D={};
+  catch(e){if(revision!==fbPortRevision)return;par.textContent="Falta historial. Volvé a abrir Portfolio para reintentar.";$("sq_pfr").innerHTML=`<p class="nota">Couldn't load them (${fbEsc(e.message||e)}).</p>`;return}
+  if(revision!==fbPortRevision)return;
+  par.innerHTML=fbParHtml(P);
+  const S=P.map(p=>FB.cv[p.k]),D={};
+  if(S.some(c=>!c?.dias?.d?.length)){
+    $("sq_pfr").textContent="Hay una estrategia sin cierres. La cartera completa requiere historial de cada integrante.";return;
+  }
   S.forEach(c=>c.dias.d.forEach((d,j)=>D[d]=(D[d]||0)+c.dias.r[j]*k));
   const ds=Object.keys(D).sort();if(!ds.length){$("sq_pfr").innerHTML="";return}
   let eq=0,pk=0,dd=0;const r=ds.map(d=>{eq+=D[d];pk=Math.max(pk,eq);dd=Math.max(dd,pk-eq);return +eq.toFixed(2)});
   const M={};ds.forEach(d=>{const m=d.slice(0,7);M[m]=(M[m]||0)+D[d]});const mv=Object.values(M);
   // correlación de los resultados por mes, solo en los meses que tienen datos todas (las de 5 min y las de 30 min cubren otros años)
   const ini=S.map(c=>c.dias.d[0].slice(0,7)).sort().pop(),fin=S.map(c=>c.dias.d[c.dias.d.length-1].slice(0,7)).sort()[0];
+  const desdeComun=S.map(c=>c.dias.d[0]).sort().pop(), hastaComun=S.map(c=>c.dias.d.at(-1)).sort()[0];
+  const diasComunes=ds.filter(d=>d>=desdeComun&&d<=hastaComun);
+  const mesesComunes={};
+  if(diasComunes.length){
+    for(let m=new Date(desdeComun.slice(0,7)+"-01T00:00:00Z");m.toISOString().slice(0,7)<=hastaComun.slice(0,7);m.setUTCMonth(m.getUTCMonth()+1))
+      mesesComunes[m.toISOString().slice(0,7)]=0;
+    for(const d of diasComunes)mesesComunes[d.slice(0,7)]+=D[d];
+  }
   const ms=Object.keys(M).filter(m=>m>=ini&&m<=fin),X=S.map(c=>ms.map(m=>c.meses[m]||0));
   const cor=(a,b)=>{const n=a.length,ma=a.reduce((x,y)=>x+y,0)/n,mb=b.reduce((x,y)=>x+y,0)/n;let s=0,sa=0,sb=0;for(let j=0;j<n;j++){s+=(a[j]-ma)*(b[j]-mb);sa+=(a[j]-ma)**2;sb+=(b[j]-mb)**2}return sa&&sb?s/Math.sqrt(sa*sb):0};
   $("sq_pfr").innerHTML=fbCurvaSvg({t:ds,r,corte:""}).replace("left of dashed line = in-sample · right = out-of-sample","all together · % of the account")
     +`<div class="sqst" style="margin-top:12px">`+fbF("Total profit",`${fbSg(eq)}% · ${fbUsd(eq*R1/k)}`)+fbF("Max drawdown (worst drop)",`${dd.toFixed(1)}% · ${fbUsd(-dd*R1/k)}`)
     +fbF("Return / drawdown",dd?(eq/dd).toFixed(1):"–")+fbF("Worst day",fbSg(Math.min(...Object.values(D)))+"%")+fbF("Months in profit",Math.round(100*mv.filter(v=>v>0).length/mv.length)+"%")
     +fbF("Average month",fbSg(mv.reduce((a,b)=>a+b,0)/mv.length,2)+"%")+fbF("Worst month",fbSg(Math.min(...mv))+"%")+fbF("Period",ds[0]+" → "+ds[ds.length-1])+`</div>`
-    +fbPropHtml(ds,D,mv)
+    +fbPropHtml(diasComunes,D,Object.values(mesesComunes))
     +`<div class="fbl" style="margin-top:14px">Each strategy</div><div class="sqw"><table class="sqt sqm"><thead><tr><th>Strategy</th><th>Trades</th><th>Profit %</th><th>Max DD %</th></tr></thead><tbody>`
     +S.map((c,j)=>`<tr><td>${j+1} · ${fbEsc(P[j].n)}</td><td>${c.stats.n}</td><td>${fbSg(c.stats.suma*k)}</td><td>${(c.stats.dd*k).toFixed(1)}</td></tr>`).join("")+"</tbody></table></div>"
     +(S.length>1&&ms.length>5?`<div class="fbl" style="margin-top:14px">Correlation of monthly results (${ms[0]} → ${ms[ms.length-1]})</div><div class="sqw"><table class="sqt sqm"><thead><tr><th></th>${S.map((_,j)=>`<th>${j+1}</th>`).join("")}</tr></thead><tbody>`
