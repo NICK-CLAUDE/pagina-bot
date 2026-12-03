@@ -598,6 +598,8 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
       <label>Mutation %<input type="number" id="sq_mut" min="0" max="100"></label><label>Fresh blood %<input type="number" id="sq_nuevo" min="0" max="100"></label></div>
       <p class="nota">Only strategies that pass these filters in-sample go to the Databank. Genetic ranking uses the design period. With the four-period filter off, automatic retesting ranks the ideas that passed validation. Set retest to 0 to skip it.</p>
       <button class="btn azul" id="sq_ir" style="margin-top:12px">Start building</button> <button class="btn" id="sq_acola" style="margin-top:12px" title="Leave several searches queued (e.g. for the night): they run by themselves, one after another">Add to queue</button><p class="nota" id="sq_txt"></p></div>
+    <div class="card"><div class="sec"><h2>Búsqueda continua</h2><button class="btn" id="sq_auto" disabled>Consultar</button></div>
+      <p id="sq_auto_est" role="status">Consultando la fábrica…</p></div>
     <div class="card"><div class="sec"><h2>Queue</h2><span class="mut" id="sq_coln"></span></div>
       <p class="nota" style="margin-top:0">Set up a search, press "Add to queue", change the settings, add another… and go to sleep: they run one after another on the PC (each one with its automatic retest). Better 3–8 searches with a clear idea than 20 at random: every search adds to how many strategies were tried, and the "Not luck" test gets stricter.</p>
       <div class="sqw"><table class="sqt sqm"><thead><tr><th>#</th><th>Search</th><th>Status</th><th>Project</th><th>Retested</th><th>Pass all</th><th></th></tr></thead><tbody id="sq_coll"></tbody></table></div>
@@ -2049,8 +2051,39 @@ $("sq_acola").onclick=async()=>{const b=$("sq_acola");b.disabled=true;
   setTimeout(()=>{b.textContent="Add to queue";b.disabled=false},4000)};
 $("sq_coll_x").onclick=async()=>{try{await api("fabrica/api/fab/cola?limpiar=1",{method:"POST"})}catch(e){}fbCola()};
 // ---------- fila de búsquedas (pantalla.py: corren solas una detrás de otra)
+$("sq_auto").onclick=async()=>{
+  const b=$("sq_auto");b.disabled=true;
+  try{
+    const activar=b.dataset.activo!=="1";
+    if(b.dataset.legado==="1"){
+      const pr=(FB.est?.busquedas||[]).find(v=>v.config?.ciclo_turno);
+      if(!pr)throw Error();
+      const cfg={...pr.config,control_continuo:activar,referencia:pr.semilla};
+      delete cfg.ciclo_turno;
+      const r=await api("fabrica/api/fab/cola",{method:"POST",body:JSON.stringify(cfg)});
+      if(!r.ok||!(await r.json()).ok)throw Error();
+      $("sq_auto_est").textContent="Cambio de modo en cola. Se aplica al terminar el trabajo en curso.";return;
+    }
+    const r=await api("fabrica/api/fab/continuo?activo="+(activar?"1":"0"),{method:"POST"});
+    if(!r.ok)throw Error();
+    fbContinuo(await r.json());
+  }catch(e){$("sq_auto_est").textContent="No se pudo cambiar el modo. Revisá la conexión.";b.disabled=false}
+};
+function fbContinuo(c){
+  if(!c)return;
+  const b=$("sq_auto");b.dataset.activo=c.activo?"1":"0";b.disabled=false;
+  b.textContent=c.activo?"Pausar al terminar la tanda":"Reanudar búsquedas";
+  const u=c.ultimo;
+  $("sq_auto_est").textContent=(c.activo?(c.espacio?"Activa":"En espera por espacio en disco"):"Pausada para nuevas tandas")
+    +` · ${c.bots} bots de reserva · ${c.carteras} carteras simuladas.`
+    +(u?.proyecto?` Última tanda terminada #${u.proyecto}: ${u.probadas} estrategias probadas, ${u.validacion}/${u.diseno} elegidas pasaron la validación y ${u.reserva.length} llegaron a reserva.`:"")
+    +(c.ultimas_carteras||[]).map(p=>` · ${p.bots.join(" + ")} · ${p.estres?.n?("con costos +50 %, "+p.estres.aprobados+"/"+p.estres.n+" arranques históricos aprobados en precios FundingPips"):"sin arranques completos con costos +50 %"}`).join("");
+}
 async function fbCola(){
   let d;try{const r=await api("fabrica/api/fab/cola");if(!r.ok)return;d=await r.json()}catch(e){return}
+  const B=FB.est?.busquedas||[],prev=B.find(v=>v.continuo_vista)?.continuo_vista;
+  $("sq_auto").dataset.legado=d.continuo?"0":"1";
+  fbContinuo(d.continuo||prev||(B.some(v=>v.config?.ciclo_turno)?{activo:true,espacio:true,bots:0,carteras:0}:null));
   const F=d.fila||[],M=d.mejores||[],col={pendiente:"mut",corriendo:"amb",hecha:"verde","falló":"rojo"},txt={pendiente:"Waiting",corriendo:"Running…",hecha:"Done","falló":"Failed / stopped"};
   const esp=F.filter(x=>x.estado==="pendiente").length;$("sq_coln").textContent=F.length?`${esp} waiting · ${F.length-esp} started`:"";
   $("sq_coll").innerHTML=F.length?F.map((x,k)=>`<tr><td>${k+1}</td><td>${fbEsc(x.nombre)}</td><td class="${col[x.estado]||""}">● ${txt[x.estado]||fbEsc(x.estado)}</td>`
