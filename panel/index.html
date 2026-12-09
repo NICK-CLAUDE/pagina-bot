@@ -457,6 +457,39 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
 .mini small,.tag,.ld,.grp,.cmpr.hd,.sub,.est,.cal .dn,.pos-c div,.hst em,.av em,.tot small,.mk-c{font-size:12px}
 .side>button{font-size:11.5px}
 @media(min-width:900px){.side>button{font-size:14px}}
+
+/* ---- Operar (op-) ---- */
+.op-card{max-width:560px}
+.op-lbl{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:14px 0 6px;letter-spacing:.02em}.op-lbl em{font-style:normal;font-weight:500;color:var(--mut2)}
+.op-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.op-chips button{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:78px;padding:8px 10px;border-radius:12px;border:1px solid var(--ln);background:var(--card2);color:var(--tx);cursor:pointer;line-height:1.2}
+.op-chips b{font-size:13.5px}.op-chips small{font-size:11px;color:var(--mut)}
+.op-chips button.on{background:var(--prib);border-color:var(--pri)}.op-chips button.on b{color:var(--pri)}
+.op-precio{margin-top:8px;font-size:13px;color:var(--tx2)}.op-precio b{color:var(--tx)}
+.op-lado{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.op-lado button{min-height:48px;border-radius:12px;font-weight:700;font-size:15px;letter-spacing:.04em;cursor:pointer;background:transparent}
+.op-c{border:1.5px solid var(--verde);color:var(--verde)}.op-v{border:1.5px solid var(--rojo);color:var(--rojo)}
+.op-c.on{background:var(--verde)!important;color:#062a1c}.op-v.on{background:var(--rojo)!important;color:#fff}
+.op-2{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"sl tp" "ay ay";gap:0 12px}
+.op-f input{width:100%;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font-size:16px}
+.op-f input:focus{border-color:var(--pri);outline:none}
+.op-ayuda{min-height:18px;margin-top:6px;font-size:12.5px;color:var(--mut)}.op-ayuda.mal{color:var(--rojo)}
+.op-seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:3px;gap:3px}
+.op-seg button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--tx2);font-weight:600;cursor:pointer}
+.op-seg button.on{background:var(--raise);color:var(--tx);box-shadow:0 0 0 1px var(--pri) inset}
+.op-go{width:100%;min-height:52px;margin-top:16px;border-radius:12px;border:0;font-weight:700;font-size:16px;cursor:pointer;background:var(--pri);color:#06142e}
+.op-go.c{background:var(--verde);color:#062a1c}.op-go.v{background:var(--rojo);color:#fff}
+.op-go:disabled{background:var(--card2);color:var(--mut2);cursor:not-allowed;border:1px solid var(--ln)}
+.op-msg{margin-top:12px;padding:11px 14px;border-radius:12px;font-size:14px;font-weight:500}
+.op-msg.ok{background:var(--verdeb);color:var(--verde);border:1px solid var(--verde)}.op-msg.mal{background:var(--rojob);color:var(--rojo);border:1px solid var(--rojo)}.op-msg.neu{background:var(--card2);color:var(--tx2);border:1px solid var(--ln)}
+.op-fila{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--ln2);font-size:14px}.op-fila:first-child{border-top:0}
+.op-fila .m{font-weight:700;min-width:70px}.op-fila .l{font-weight:700;font-size:12px;letter-spacing:.04em;min-width:52px}.op-fila .lt{color:var(--mut);flex:1}.op-fila .g{font-weight:700;min-width:74px;text-align:right}
+.op-cerrar{white-space:nowrap;border:1px solid var(--rojo);background:transparent;color:var(--rojo);border-radius:9px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.op-cerrar:hover{background:var(--rojob)}
+@media(max-width:600px){
+  .op-chips{display:flex;overflow-x:auto;padding-bottom:6px}.op-chips button{flex:none;min-height:44px}
+  .op-2{grid-template-columns:1fr;grid-template-areas:"sl" "ay" "tp"}.op-cerrar{min-height:44px}.op-fila{flex-wrap:wrap}.op-fila .lt{flex-basis:100%;order:5}
+}
 </style>
 </head>
 <body>
@@ -569,21 +602,26 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
 
 <!-- OPERAR A MANO (solo challenge 10k) -->
 <section class="vista" id="v_operar">
-  <div class="card">
-    <div class="sec"><h2>Operar a mano</h2><span class="mut">Challenge 10K</span></div>
-    <div style="display:grid;gap:10px;max-width:420px">
-      <label>Mercado <input id="op_sim" list="op_lista" value="XAUUSD" style="width:100%"></label>
-      <datalist id="op_lista"><option>NDX100</option><option>DJI30</option><option>SPX500</option><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option></datalist>
-      <div style="display:flex;gap:8px"><button class="btn verde" id="op_c" style="flex:1">Compra</button><button class="btn" id="op_v" style="flex:1">Venta</button></div>
-      <label>Stop Loss (precio, obligatorio) <input id="op_sl" type="number" step="any" inputmode="decimal" style="width:100%"></label>
-      <label>Take Profit (precio, opcional) <input id="op_tp" type="number" step="any" inputmode="decimal" style="width:100%"></label>
-      <label>Riesgo <select id="op_r"><option value="0.25">0,25 %</option><option value="0.5" selected>0,5 %</option><option value="1">1 %</option></select></label>
-      <button class="btn azul" id="op_env">Enviar</button>
-      <div id="op_msg" class="nota"></div>
+  <div class="card op-card">
+    <div class="sec"><h2>Nueva operación</h2><span class="mut">Challenge 10K</span></div>
+    <div class="op-lbl">Mercado</div>
+    <div class="op-chips" id="op_chips"></div>
+    <div class="op-precio" id="op_precio" hidden></div>
+    <div class="op-lbl">Lado</div>
+    <div class="op-lado"><button type="button" id="op_c" class="op-c">COMPRA</button><button type="button" id="op_v" class="op-v">VENTA</button></div>
+    <div class="op-2">
+      <label class="op-f" style="grid-area:sl"><span class="op-lbl">Stop Loss <em>obligatorio</em></span><input id="op_sl" type="number" step="any" inputmode="decimal" placeholder="Precio"></label>
+      <label class="op-f" style="grid-area:tp"><span class="op-lbl">Take Profit <em>opcional</em></span><input id="op_tp" type="number" step="any" inputmode="decimal" placeholder="Precio"></label>
+    <div class="op-ayuda" style="grid-area:ay;margin:0" id="op_ayuda"></div>
     </div>
+    <div class="op-lbl">Riesgo por operación</div>
+    <div class="op-seg" id="op_seg"><button type="button" data-r="0.25">0,25 %</button><button type="button" data-r="0.5" class="on">0,5 %</button><button type="button" data-r="1">1 %</button></div>
+    <div class="op-ayuda" id="op_riesgo"></div>
+    <button type="button" class="op-go" id="op_env" disabled>Elegí mercado y lado</button>
+    <div id="op_msg" class="op-msg" hidden></div>
     <p class="nota">El lote se calcula solo: el riesgo elegido sobre el stop. Si el stop es tan corto que el lote da menos del mínimo, se rechaza.</p>
   </div>
-  <div class="card"><div class="sec"><h2>Posiciones manuales</h2><button class="btn rojo" id="op_todo">Cerrar todas las manuales</button></div><div id="op_pos"><div class="vacio">Sin posiciones manuales</div></div></div>
+  <div class="card op-card"><div class="sec"><h2>Operaciones manuales abiertas</h2><button class="op-cerrar" id="op_todo">Cerrar todas</button></div><div id="op_pos"><div class="vacio">No hay operaciones manuales abiertas</div></div></div>
 </section>
 
 <!-- PC -->
@@ -1325,29 +1363,64 @@ function estadoTexto(d){
 }
 const metaReal=d=>d.total_pct;   // a pedido del usuario la meta cuenta lo flotante (Funding Pips solo cuenta lo cerrado)
 // ---------- operar a mano (solo challenge 10k; el servidor exige X-Clave y el PIN de operar)
+const OPM=[["NDX100","Nasdaq"],["DJI30","US30"],["SPX500","S&P"],["XAUUSD","Oro"],["EURUSD","EURUSD"],["GBPUSD","GBPUSD"],["USDJPY","USDJPY"],["BTCUSD","Bitcoin"]];
+let OPS="",OPL="",OPR="0.5",OPV=null,OPVT=0;
+$("op_chips").innerHTML=OPM.map(m=>`<button type="button" data-m="${m[0]}"><b>${m[0]}</b><small>${m[1]}</small></button>`).join("");
+const opNum=x=>nf(x,2).replace(".",",");
+function opPrecio(){
+  if(!OPS||!OPV)return null;
+  const k=Object.keys(OPV).find(k=>simDe(k)===OPS);return k&&OPV[k].v&&OPV[k].v.length?ultimo(OPV[k]):null;
+}
+function opRefrescar(){
+  const p=opPrecio(),sl=parseFloat($("op_sl").value),pe=$("op_precio");
+  pe.hidden=!p;if(p)pe.innerHTML="Precio actual: <b>"+p+"</b>";
+  let ay="",mal=false,valido=sl>0;
+  if(sl>0&&p){
+    const d=100*Math.abs(sl-p)/p;ay="Distancia al precio: "+opNum(d)+" %";
+    if(OPL==="compra"&&sl>=p){ay="El stop de una compra debe estar debajo del precio";mal=true;valido=false}
+    if(OPL==="venta"&&sl<=p){ay="El stop de una venta debe estar arriba del precio";mal=true;valido=false}
+  }
+  $("op_ayuda").textContent=ay;$("op_ayuda").classList.toggle("mal",mal);
+  const d=ULT||{},base=d.patrimonio||d.saldo||0;
+  $("op_riesgo").textContent=base?"Arriesgás como mucho "+nf(base*OPR/100,0)+" dólares":"";
+  const b=$("op_env");b.disabled=!(OPS&&OPL&&valido);b.className="op-go"+(OPL?(OPL==="compra"?" c":" v"):"");
+  b.textContent=OPS&&OPL?"Abrir "+OPL+" en "+OPS:"Elegí mercado y lado";
+  document.querySelectorAll("#op_chips button").forEach(x=>x.classList.toggle("on",x.dataset.m===OPS));
+  $("op_c").classList.toggle("on",OPL==="compra");$("op_v").classList.toggle("on",OPL==="venta");
+  document.querySelectorAll("#op_seg button").forEach(x=>x.classList.toggle("on",x.dataset.r===OPR));
+}
+async function opVelas(){
+  if(Date.now()-OPVT<20000)return;OPVT=Date.now();
+  try{OPV=VELAS||await leerVelas();opRefrescar()}catch(e){OPVT=0}
+}
+function opMsg(t,c){const m=$("op_msg");m.textContent=t;m.className="op-msg "+c;m.hidden=!t}
 function opPosiciones(){
   const l=((ULT||{}).posiciones||[]).filter(p=>/^Manual/.test(p.bot||""));
-  $("op_pos").innerHTML=l.length?l.map(p=>`<div class="sec"><span>${p.sim} ${p.lado} · lote ${p.lote} · entrada ${p.precio} · stop ${p.sl} · resultado ${p.gan}</span><button class="btn" data-cs="${p.sim}">Cerrar</button></div>`).join(""):'<div class="vacio">Sin posiciones manuales</div>';
+  $("op_pos").innerHTML=l.length?l.map(p=>{const co=/compra|buy/i.test(p.lado),g=parseFloat(p.gan)||0;return `<div class="op-fila"><span class="m">${p.sim}</span><span class="l ${co?"verde":"rojo"}">${String(p.lado).toUpperCase()}</span><span class="lt">lote ${p.lote} · entrada ${p.precio} · stop ${p.sl}</span><span class="g ${g<0?"rojo":g>0?"verde":""}">${g<0?"-":g>0?"+":""}${nf(g,2)} dólares</span><button class="op-cerrar" data-cs="${p.sim}">Cerrar</button></div>`}).join(""):'<div class="vacio">No hay operaciones manuales abiertas</div>';
 }
 async function opEnviar(cuerpo,btn){
-  $("op_msg").textContent="Enviando…";if(btn)btn.disabled=true;
+  opMsg("Enviando…","neu");if(btn)btn.disabled=true;
   try{const r=await api("api/operar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(cuerpo)});
     const j=await r.json().catch(()=>({}));
-    $("op_msg").textContent=(j.ok?"OK: ":"No se hizo: ")+(j.mensaje||"Falló el pedido")}
-  catch(e){$("op_msg").textContent="No se pudo comunicar con la PC."}
+    opMsg((j.ok?"OK: ":"No se hizo: ")+(j.mensaje||"Falló el pedido"),j.ok?"ok":"mal")}
+  catch(e){opMsg("No se pudo comunicar con la PC.","mal")}
   if(btn)btn.disabled=false;
 }
-function opAbrir(lado){
-  const sim=$("op_sim").value.trim().toUpperCase(),sl=$("op_sl").value,tp=$("op_tp").value,r=$("op_r").value;
-  if(!sim||!sl){$("op_msg").textContent="Falta el mercado o el stop loss.";return}
+function opAbrir(){
+  const sim=OPS,lado=OPL,sl=$("op_sl").value,tp=$("op_tp").value,r=OPR;
+  if(!sim||!lado||!sl){opMsg("Falta el mercado, el lado o el stop loss.","mal");return}
   if(!confirm(`¿Abrir ${lado.toUpperCase()} en ${sim} con stop ${sl}${tp?", objetivo "+tp:""}, riesgo ${r.replace(".",",")} %?`))return;
   opEnviar({accion:"abrir",sim,lado,sl:+sl,tp:tp?+tp:0,riesgo:+r});
 }
-$("op_c").onclick=()=>opAbrir("compra");$("op_v").onclick=()=>opAbrir("venta");
+$("op_chips").onclick=e=>{const b=e.target.closest("button[data-m]");if(!b)return;OPS=b.dataset.m;opRefrescar();opVelas()};
+$("op_c").onclick=()=>{OPL="compra";opRefrescar()};$("op_v").onclick=()=>{OPL="venta";opRefrescar()};
+$("op_seg").onclick=e=>{const b=e.target.closest("button[data-r]");if(b){OPR=b.dataset.r;opRefrescar()}};
+$("op_sl").oninput=opRefrescar;
+$("op_env").onclick=opAbrir;
 $("op_todo").onclick=()=>{if(confirm("¿Cerrar todas las posiciones manuales?"))opEnviar({accion:"cerrar_todo"})};
 $("op_pos").onclick=e=>{const b=e.target.closest("button[data-cs]");if(b&&confirm(`¿Cerrar la posición manual en ${b.dataset.cs}?`))opEnviar({accion:"cerrar",sim:b.dataset.cs},b)};
 function pintar(d){
-  ULT=d;opPosiciones();
+  ULT=d;opPosiciones();opRefrescar();
   {const e=estadoTexto(d);banner("estado",e[0],e[1],e[2])}
   const ok=d.conectado&&d.algo_terminal&&d.algo_cuenta;
   $("vivo").className="vivo"+(ok?"":" mal");$("vivo_t").textContent=ok?"Live":"Check";
