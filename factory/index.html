@@ -459,13 +459,13 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
 @media(min-width:900px){.side>button{font-size:14px}}
 
 /* ---- Operar (op-) ---- */
-.op-card{max-width:560px}
+.op-card{max-width:560px}.op-wrap{display:block}.op-vacio{display:none}
 .op-lbl{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:14px 0 6px;letter-spacing:.02em}.op-lbl em{font-style:normal;font-weight:500;color:var(--mut2)}
 .op-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .op-chips button{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:78px;padding:8px 10px;border-radius:12px;border:1px solid var(--ln);background:var(--card2);color:var(--tx);cursor:pointer;line-height:1.2}
 .op-chips b{font-size:13.5px}.op-chips small{font-size:11px;color:var(--mut)}
 .op-chips button.on{background:var(--prib);border-color:var(--pri)}.op-chips button.on b{color:var(--pri)}
-.op-precio{margin-top:8px;font-size:13px;color:var(--tx2)}.op-precio b{color:var(--tx)}
+.op-precio{font-size:13px;color:var(--tx2);display:flex;align-items:baseline;gap:8px;margin-right:6px}.op-precio b{color:var(--tx);font-size:22px;font-variant-numeric:tabular-nums}.op-precio i{font-style:normal;font-weight:700;font-size:13px}
 .op-lado{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .op-lado button{min-height:48px;border-radius:12px;font-weight:700;font-size:15px;letter-spacing:.04em;cursor:pointer;background:transparent}
 .op-c{border:1.5px solid var(--verde);color:var(--verde)}.op-v{border:1.5px solid var(--rojo);color:var(--rojo)}
@@ -487,20 +487,35 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
 .op-cerrar{white-space:nowrap;border:1px solid var(--rojo);background:transparent;color:var(--rojo);border-radius:9px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
 .op-cerrar:hover{background:var(--rojob)}
 .op-chips{grid-template-columns:repeat(3,1fr)}
+.op-precio s{text-decoration:none;font-size:20px;font-weight:800;letter-spacing:.01em;color:var(--tx)}.op-sp{flex:1}
+.op-graf .op-ind{position:absolute;z-index:2;left:8px;top:6px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;margin:0;pointer-events:none}.op-graf .op-ind button{pointer-events:auto;display:flex;align-items:center;gap:6px;border:0!important;background:transparent!important;box-shadow:none;height:auto;line-height:1.3;color:var(--mut2);border-radius:4px;padding:1px 4px;min-height:0;font-size:11.5px;font-weight:600;cursor:pointer;text-align:left}.op-ind button i{width:8px;height:8px;border-radius:2px;background:var(--c,#555);opacity:.35}.op-ind button.on{color:#b2b5be;border:0;background:transparent}.op-ind button.on i{opacity:1}.op-ind button em{font-style:normal;color:var(--c);font-variant-numeric:tabular-nums}.op-ind button:hover{background:rgba(255,255,255,.07)}
 .op-gb{margin-top:14px}
 .op-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
-.op-bar .tf{display:flex;gap:4px;flex:1;min-width:150px}.op-bar .tf button{flex:1;padding:6px 0;border-radius:8px;border:1px solid var(--ln2);background:transparent;color:var(--mut);font-size:12.5px;font-weight:700;cursor:pointer}
+.op-bar .tf{display:flex;gap:4px;flex:1;min-width:190px}.op-bar .tf button{flex:1;padding:6px 0;border-radius:8px;border:1px solid var(--ln2);background:transparent;color:var(--mut);font-size:12.5px;font-weight:700;cursor:pointer}
 .op-bar .tf button.on{background:rgba(79,140,255,.16);border-color:rgba(79,140,255,.6);color:var(--tx)}
 .op-bar .ln{padding:6px 12px;border-radius:8px;background:transparent;font-size:12.5px;font-weight:700;cursor:pointer;min-height:34px}
 .op-bar .sl{border:1px solid var(--rojo);color:var(--rojo)}.op-bar .tpb{border:1px solid var(--verde);color:var(--verde)}
 .op-graf{position:relative;height:300px;border-radius:12px;overflow:hidden;background:var(--card);border:1px solid var(--ln2);touch-action:pan-y}
 .op-graf .sv[hidden]{display:none}.op-graf .sv{z-index:3;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px;text-align:center;padding:12px;pointer-events:none}
-.op-ind{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}.op-ind button{border:1px solid var(--ln2);background:transparent;color:var(--mut);border-radius:14px;padding:4px 11px;font-size:12px;font-weight:700;cursor:pointer;min-height:30px}.op-ind button.on{color:var(--tx);border-color:currentColor;background:rgba(255,255,255,.06)}
 .op-few{margin:6px 0 0;font-size:12px;color:var(--mut)}.op-few[hidden]{display:none}
 .op-edit{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:9px 12px;border-radius:12px;background:var(--prib);border:1px solid var(--pri);font-size:13px}
 .op-edit[hidden]{display:none}.op-edit span{flex:1;min-width:140px}.op-edit button{border-radius:9px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid var(--pri);background:var(--pri);color:#06142e}
 .op-edit button.n{background:transparent;color:var(--tx2);border-color:var(--ln)}
 .op-fila.sel{background:var(--prib);border-radius:10px;padding-left:8px;padding-right:8px}.op-fila[data-ed]{cursor:pointer}
+@media(min-width:1100px){
+  .op-main{padding:10px 12px}.op-main .op-chips{display:flex;gap:4px;padding:0 0 8px;overflow-x:auto}.op-main .op-chips button{min-width:0;flex-direction:row;padding:3px 9px;border-radius:6px;min-height:0}.op-main .op-chips small{display:none}.op-main .op-chips b{font-size:12px}
+  .op-gb{margin-top:0}.op-bar{padding-bottom:8px;margin-bottom:0;gap:10px;border-bottom:1px solid var(--ln2)}.op-bar .tf{gap:2px;flex:0 0 auto;min-width:0;margin:0 0 0 14px}.op-bar .tf button{flex:none;padding:4px 9px;border:0;border-radius:5px;font-size:12px}.op-bar .tf button:hover{background:rgba(255,255,255,.07)}.op-bar .tf button.on{background:rgba(41,98,255,.2);color:#5b8cff}
+  .op-bar .ln{min-height:0;padding:4px 12px;border-radius:5px}.op-graf{border-radius:0 0 8px 8px;border:0;background:#131722}
+  .op-form .op-f input{background:#131722;border-color:#2a2e39;min-height:38px;font-size:14px;border-radius:8px}.op-form .op-seg button{min-height:32px;font-size:13px}.op-form .op-go{min-height:44px;margin-top:10px}.op-form .op-lado button{min-height:40px;font-size:14px}.op-form .op-lbl{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
+  .op-wrap{display:flex;gap:16px;align-items:flex-start}
+  .op-main{flex:1;min-width:0;margin:0;max-width:none}
+  .op-side{flex:0 0 340px;width:340px}.op-side .sec{flex-wrap:wrap;gap:8px}.op-side .sec h2{font-size:15px}.op-side .op-card{max-width:none}
+  .op-form{padding:14px 16px}.op-form .op-lbl{margin:9px 0 5px}.op-form .nota{display:none}
+  .op-chips{display:flex;overflow-x:auto;gap:6px;padding-bottom:6px}.op-chips button{flex:none;min-width:70px;padding:5px 9px}
+  .op-graf{height:calc(100vh - 250px);min-height:460px}
+  .op-vacio{display:flex;align-items:center;justify-content:center;height:calc(100vh - 250px);min-height:460px;color:var(--mut);font-size:14px}
+  .op-gb:not([hidden])+.op-vacio{display:none}
+}
 @media(max-width:600px){
   .op-graf{height:260px}
   .op-chips{display:flex;overflow-x:auto;padding-bottom:6px}.op-chips button{flex:none;min-height:44px}
@@ -618,17 +633,20 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
 
 <!-- OPERAR A MANO (solo challenge 10k) -->
 <section class="vista" id="v_operar">
-  <div class="card op-card">
-    <div class="sec"><h2>Nueva operación</h2><span class="mut">Challenge 10K</span></div>
-    <div class="op-lbl">Mercado</div>
+ <div class="op-wrap">
+  <div class="card op-card op-main">
     <div class="op-chips" id="op_chips"></div>
-    <div class="op-precio" id="op_precio" hidden></div>
     <div class="op-gb" id="op_gb" hidden>
       <div class="op-edit" id="op_edit" hidden><span id="op_edit_t"></span><button type="button" id="op_guardar">Guardar cambios</button><button type="button" class="n" id="op_salir">Salir</button></div>
-      <div class="op-bar"><div class="tf" id="op_tfs"></div><button type="button" class="ln sl" id="op_bsl">+ SL</button><button type="button" class="ln tpb" id="op_btp">+ TP</button></div>
-      <div class="op-graf" id="op_graf"><div class="sv" id="op_sv" hidden></div></div>
-      <div class="op-ind" id="op_ind"></div><div class="op-few" id="op_few" hidden>Pocas velas para 200 períodos: los indicadores son aproximados</div>
+      <div class="op-bar"><div class="op-precio" id="op_precio" hidden></div><div class="tf" id="op_tfs"></div><span class="op-sp"></span><button type="button" class="ln sl" id="op_bsl">+ SL</button><button type="button" class="ln tpb" id="op_btp">+ TP</button></div>
+      <div class="op-graf" id="op_graf"><div class="op-ind" id="op_ind"></div><div class="sv" id="op_sv" hidden></div></div>
+      <div class="op-few" id="op_few" hidden>Pocas velas para 200 períodos: los indicadores son aproximados</div>
     </div>
+    <div class="op-vacio" id="op_vacio">Elegí un mercado para ver el gráfico</div>
+  </div>
+  <div class="op-side">
+  <div class="card op-card op-form">
+    <div class="sec"><h2>Nueva operación</h2><span class="mut">Challenge 10K</span></div>
     <div class="op-lbl">Lado</div>
     <div class="op-lado"><button type="button" id="op_c" class="op-c">COMPRA</button><button type="button" id="op_v" class="op-v">VENTA</button></div>
     <div class="op-2">
@@ -644,6 +662,8 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
     <p class="nota">El lote se calcula solo: el riesgo elegido sobre el stop. Si el stop es tan corto que el lote da menos del mínimo, se rechaza.</p>
   </div>
   <div class="card op-card"><div class="sec"><h2>Operaciones manuales abiertas</h2><button class="op-cerrar" id="op_todo">Cerrar todas</button></div><div id="op_pos"><div class="vacio">No hay operaciones manuales abiertas</div></div></div>
+  </div>
+ </div>
 </section>
 
 <!-- PC -->
@@ -1387,7 +1407,7 @@ const metaReal=d=>d.total_pct;   // a pedido del usuario la meta cuenta lo flota
 // ---------- operar a mano (solo challenge 10k; el servidor exige X-Clave y el PIN de operar)
 const OPM=[["NDX100","Nasdaq"],["DJI30","US30"],["SPX500","S&P"],["XAUUSD","Oro"],["EURUSD","EURUSD"],["GBPUSD","GBPUSD"],["USDJPY","USDJPY"],["BTCUSD","Bitcoin"],["ETHUSD","Ether"]];
 let OPS="",OPL="",OPR="0.5",OPV=null,OPVT=0,OPE=null,OC=null,OPT=LS.get("op_tf")||"H1",OPD={},OPDT={};   // OPE = operación abierta que se está editando en el gráfico
-const OPTF=[["M5","5m"],["M15","15m"],["H1","1h"],["H4","4h"]];
+const OPTF=[["M3","3m"],["M5","5m"],["M15","15m"],["H1","1h"],["H4","4h"]];
 const opSym=()=>OPE?OPE.sym:OPS,opLado=()=>OPE?OPE.lado:OPL;
 const opGet=k=>OPE?(+OPE[k]||0):(parseFloat($("op_"+k).value)||0);
 function opSet(k,v){if(OPE)OPE[k]=v;else $("op_"+k).value=v>0?String(v):"";opRefrescar()}
@@ -1401,8 +1421,8 @@ function opPrecio(){
   const k=Object.keys(OPV).find(k=>simDe(k)===s);return k&&OPV[k].v&&OPV[k].v.length?ultimo(OPV[k]):null;
 }
 function opRefrescar(){
-  const p=opPrecio(),sl=parseFloat($("op_sl").value),pe=$("op_precio");
-  pe.hidden=!p;if(p)pe.innerHTML="Precio actual: <b>"+p+"</b>";
+  const p=opPrecio(),s0=opSym(),sl=parseFloat($("op_sl").value),pe=$("op_precio");
+  pe.hidden=!p;if(p){let vr="";const V=OC&&OC.sym===s0&&OC.v;if(V&&V.length>1){const u=V[V.length-1][0],q=V.find(x=>x[0]>=u-86400)||V[0],c=(p-q[4])/q[4]*100;if(isFinite(c))vr=`<i class="${c<0?"rojo":"verde"}">${c<0?"":"+"}${opNum(c)} %</i>`}pe.innerHTML="<s>"+s0+"</s><b>"+p+"</b>"+vr}
   let ay="",mal=false,valido=sl>0;
   if(sl>0&&p){
     const d=100*Math.abs(sl-p)/p;ay="Distancia al precio: "+opNum(d)+" %";
@@ -1451,9 +1471,9 @@ function opEditar(sim){
 }
 function opArmar(){
   if(OC||!window.LightweightCharts)return;
-  const el=$("op_graf"),ch=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{color:"#14181f"},textColor:"#848e9c",fontSize:12,fontFamily:"Inter,system-ui,Segoe UI,Roboto,sans-serif"},
-    grid:{vertLines:{visible:false},horzLines:{color:"#1c222b"}},rightPriceScale:{borderColor:"#252c37"},crosshair:{mode:0},
-    timeScale:{borderColor:"#252c37",timeVisible:true,secondsVisible:false,rightOffset:6,tickMarkFormatter:(t,k)=>k===0?String(new Date(AR(t)*1000).getUTCFullYear()):k===1?new Date(AR(t)*1000).toLocaleDateString("en-US",{month:"short",timeZone:"UTC"}):k===2?fdm(t):hhmm(t)},
+  const el=$("op_graf"),ch=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{color:"#131722"},textColor:"#787b86",fontSize:11,fontFamily:"Inter,system-ui,Segoe UI,Roboto,sans-serif"},
+    grid:{vertLines:{color:"#1b2030"},horzLines:{color:"#1b2030"}},rightPriceScale:{borderColor:"#2a2e39"},crosshair:{mode:0},
+    timeScale:{borderColor:"#2a2e39",timeVisible:true,secondsVisible:false,rightOffset:6,tickMarkFormatter:(t,k)=>k===0?String(new Date(AR(t)*1000).getUTCFullYear()):k===1?new Date(AR(t)*1000).toLocaleDateString("en-US",{month:"short",timeZone:"UTC"}):k===2?fdm(t):hhmm(t)},
     localization:{locale:"en-US",timeFormatter:t=>fh(t)},handleScroll:OPH,handleScale:OPSC});
   const s=ch.addCandlestickSeries({upColor:"#089981",downColor:"#F23645",borderVisible:false,wickUpColor:"#089981",wickDownColor:"#F23645",lastValueVisible:false,priceLineVisible:false,
     autoscaleInfoProvider:o=>{const r=o();if(!r||!r.priceRange)return r;if(OC.drag&&OC.fr)return{...r,priceRange:OC.fr};
@@ -1471,28 +1491,29 @@ function opArmar(){
   el.addEventListener("touchmove",e=>{if(OC.drag){e.preventDefault();e.stopPropagation()}},{capture:true,passive:false});
 }
 // ---- indicadores del gráfico de Operar (calculados acá sobre las velas cargadas)
-const OPI=[["ema","EMA 200","#f5d90a"],["st","ST MA","#089981"],["pr","Predictive Ranges","#29b6f6"]];
+const OPI=[["ema","EMA 200","#f5d90a"],["st","ST MA","#00c853"],["pr","Predictive Ranges","#f23645"]];
 function opIndOn(k){try{const o=JSON.parse(LS.get("op_ind")||"{}");return o[k]!==false}catch(e){return true}}
 function opIndPon(){
   if(!OC||!OC.ind)return;const I=OC.ind,v=k=>opIndOn(k);
   I.ema.applyOptions({visible:v("ema")});I.up.applyOptions({visible:v("st")});I.dn.applyOptions({visible:v("st")});I.fill.on=v("st");I.fill.rq&&I.fill.rq();
   I.pr.forEach(x=>x.applyOptions({visible:v("pr")}));
-  $("op_ind").innerHTML=OPI.map(([k,n,c])=>`<button type="button" data-i="${k}" class="${v(k)?"on":""}" style="${v(k)?"color:"+c:""}">${n}</button>`).join("");
+  const L=OC.lv||{};
+  $("op_ind").innerHTML=OPI.map(([k,n,c])=>`<button type="button" data-i="${k}" class="${v(k)?"on":""}" style="--c:${c}"><i></i>${n}<em>${v(k)?L[k]||"":""}</em></button>`).join("");
 }
 function opIndArmar(){
   const o={autoscaleInfoProvider:()=>null,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false},ch=OC.ch;
   const ema=ch.addLineSeries({...o,color:"#f5d90a",lineWidth:2});
-  const up=ch.addLineSeries({...o,color:"#089981",lineWidth:2}),dn=ch.addLineSeries({...o,color:"#F23645",lineWidth:2});
+  const up=ch.addLineSeries({...o,color:"rgba(0,200,83,.8)",lineWidth:1}),dn=ch.addLineSeries({...o,color:"rgba(255,23,68,.8)",lineWidth:1});
   const fill={D:[],on:true,attached(p){this.ts=p.chart.timeScale();this.se=p.series;this.rq=p.requestUpdate},detached(){this.rq=null},updateAllViews(){},
     paneViews(){const f=this;return[{zOrder:()=>"bottom",renderer:()=>({draw(t){if(!f.on||!f.ts)return;t.useMediaCoordinateSpace(({context:c,mediaSize:m})=>{
       const P=f.D.map(d=>{const x=f.ts.timeToCoordinate(d.t);return x==null?null:{x,a:f.se.priceToCoordinate(d.src),b:f.se.priceToCoordinate(d.ln),tr:d.tr}});
-      for(const tr of [1,-1]){c.fillStyle=tr===1?"rgba(8,153,129,.22)":"rgba(242,54,69,.22)";c.beginPath();
+      for(const tr of [1,-1]){c.fillStyle=tr===1?"rgba(0,200,83,.75)":"rgba(255,23,68,.75)";c.beginPath();
         for(let i=1;i<P.length;i++){const p=P[i-1],q=P[i];if(!p||!q||p.tr!==tr||q.tr!==tr||p.a==null||q.a==null||p.b==null||q.b==null||q.x<-20||p.x>m.width+20)continue;
           c.moveTo(p.x,p.a);c.lineTo(q.x,q.a);c.lineTo(q.x,q.b);c.lineTo(p.x,p.b);c.closePath()}
         c.fill()}})}})}]}};
   OC.s.attachPrimitive(fill);
-  const pr=[["R2","#F23645",.45],["R1","#F23645",.7],["Avg","#c7b27a",.9],["S1","#089981",.7],["S2","#089981",.45]].map(([t,c,a])=>
-    ch.addLineSeries({...o,lastValueVisible:true,title:t,lineType:1,lineWidth:1,color:c.replace(/^#(..)(..)(..)$/,(m,r,g,b)=>`rgba(${parseInt(r,16)},${parseInt(g,16)},${parseInt(b,16)},${a})`)}));
+  const pr=[["R2","#f23645",.6],["R1","#f23645",.8],["Avg","#ff9800",.45],["S1","#00bcd4",.8],["S2","#2962ff",.6]].map(([t,c,a])=>
+    ch.addLineSeries({...o,lastValueVisible:true,title:"",lineType:1,lineWidth:1,color:c.replace(/^#(..)(..)(..)$/,(m,r,g,b)=>`rgba(${parseInt(r,16)},${parseInt(g,16)},${parseInt(b,16)},${a})`)}));
   OC.ind={ema,up,dn,fill,pr};opIndPon();
 }
 function opIndCalc(V){
@@ -1507,7 +1528,7 @@ function opIndCalc(V){
     if(!i){up=up0;dn=dn0;src0=e}else{
       const up1=up,dn1=dn;up=src0>up1?Math.max(up0,up1):up0;dn=src0<dn1?Math.min(dn0,dn1):dn0;
       tr=tr===-1&&e>dn1?1:tr===1&&e<up1?-1:tr;src0=e}
-    U.push(tr===1?{time:t,value:up}:{time:t});Dn.push(tr===-1?{time:t,value:dn}:{time:t});FD.push({t,src:e,ln:tr===1?up:dn,tr});
+    U.push(tr===1?{time:t,value:up}:{time:t});Dn.push(tr===-1?{time:t,value:dn}:{time:t});FD.push({t,src:(V[i][1]+h+l+c)/4,ln:tr===1?up:dn,tr});
     const at=a200*6;
     if(!i)avg=c;else avg=c-avg>at?avg+at:avg-c>at?avg-at:avg;
     if(!i||avg!==ph)hold=at/2;ph=avg;
@@ -1515,6 +1536,8 @@ function opIndCalc(V){
   }
   I.ema.setData(E);I.up.setData(U);I.dn.setData(Dn);I.fill.D=FD;I.fill.rq&&I.fill.rq();I.pr.forEach((x,k)=>x.setData(PR[k]));
   $("op_few").hidden=n>=200;
+  const f=x=>x==null?"":x.toFixed(opDig()),la=a=>a[a.length-1].value;
+  OC.lv=n?{ema:f(la(E)),st:f(tr===1?up:dn),pr:f(la(PR[2]))}:{};opIndPon();
 }
 $("op_ind").onclick=e=>{const b=e.target.closest("button[data-i]");if(!b)return;let o={};try{o=JSON.parse(LS.get("op_ind")||"{}")}catch(x){}o[b.dataset.i]=!opIndOn(b.dataset.i);LS.set("op_ind",JSON.stringify(o));opIndPon()};
 const OPH={mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},OPSC={mouseWheel:true,pinch:true,axisPressedMouseMove:true,axisDoubleClickReset:true};
@@ -1523,7 +1546,8 @@ async function opCargar(){
   const sym=opSym();if(!sym||!OC)return;const tf=OPT,key=sym+tf;
   if(OC.key===key&&Date.now()-(OPDT[tf]||0)<20000)return;
   const g=++OC.gen;
-  if(Date.now()-(OPDT[tf]||0)>20000){OPDT[tf]=Date.now();try{OPD[tf]=await (await api("velas_"+tf+".json")).json()}catch(e){OPDT[tf]=0;OPD[tf]=null}}
+  if(Date.now()-(OPDT[tf]||0)>20000){OPDT[tf]=Date.now();try{OPD[tf]=await (await api("velas_"+tf+".json")).json();
+    if(tf!=="M3"&&tf!=="D1"){try{OPD[tf]={...(await (await api("velas_op_"+tf+".json")).json()),...OPD[tf]}}catch(e){}}}catch(e){OPDT[tf]=0;OPD[tf]=null}}
   if(g!==OC.gen||OC.drag||sym!==opSym()||tf!==OPT)return;
   const V=OPD[tf]&&OPD[tf][sym],ok=V&&V.v&&V.v.length;
   OC.v=ok?V.v:null;OC.dig=ok&&V.dig||2;
@@ -1531,7 +1555,7 @@ async function opCargar(){
   const d=opDig();OC.s.applyOptions({priceFormat:{type:"price",precision:d,minMove:1/Math.pow(10,d)}});
   OC.s.setData(ok?V.v.map(x=>({time:x[0],open:x[1],high:x[2],low:x[3],close:x[4]})):[]);
   opIndCalc(ok?V.v:[]);
-  if(ok&&(OC.sym!==sym||OC.tf!==tf)){const n=V.v.length;OC.ch.timeScale().setVisibleLogicalRange({from:Math.max(0,n-90),to:n+6})}
+  if(ok&&(OC.sym!==sym||OC.tf!==tf)){const n=V.v.length;OC.ch.timeScale().setVisibleLogicalRange({from:Math.max(0,n-(innerWidth<700?90:150)),to:n+6})}
   OC.sym=sym;OC.tf=tf;OC.key=key;opRefrescar();
 }
 function opLn(k,price,color,title,estilo,ancho){
