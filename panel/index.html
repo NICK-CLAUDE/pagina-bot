@@ -495,6 +495,8 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
 .op-bar .sl{border:1px solid var(--rojo);color:var(--rojo)}.op-bar .tpb{border:1px solid var(--verde);color:var(--verde)}
 .op-graf{position:relative;height:300px;border-radius:12px;overflow:hidden;background:var(--card);border:1px solid var(--ln2);touch-action:pan-y}
 .op-graf .sv[hidden]{display:none}.op-graf .sv{z-index:3;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px;text-align:center;padding:12px;pointer-events:none}
+.op-ind{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}.op-ind button{border:1px solid var(--ln2);background:transparent;color:var(--mut);border-radius:14px;padding:4px 11px;font-size:12px;font-weight:700;cursor:pointer;min-height:30px}.op-ind button.on{color:var(--tx);border-color:currentColor;background:rgba(255,255,255,.06)}
+.op-few{margin:6px 0 0;font-size:12px;color:var(--mut)}.op-few[hidden]{display:none}
 .op-edit{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:9px 12px;border-radius:12px;background:var(--prib);border:1px solid var(--pri);font-size:13px}
 .op-edit[hidden]{display:none}.op-edit span{flex:1;min-width:140px}.op-edit button{border-radius:9px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid var(--pri);background:var(--pri);color:#06142e}
 .op-edit button.n{background:transparent;color:var(--tx2);border-color:var(--ln)}
@@ -625,6 +627,7 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
       <div class="op-edit" id="op_edit" hidden><span id="op_edit_t"></span><button type="button" id="op_guardar">Guardar cambios</button><button type="button" class="n" id="op_salir">Salir</button></div>
       <div class="op-bar"><div class="tf" id="op_tfs"></div><button type="button" class="ln sl" id="op_bsl">+ SL</button><button type="button" class="ln tpb" id="op_btp">+ TP</button></div>
       <div class="op-graf" id="op_graf"><div class="sv" id="op_sv" hidden></div></div>
+      <div class="op-ind" id="op_ind"></div><div class="op-few" id="op_few" hidden>Pocas velas para 200 períodos: los indicadores son aproximados</div>
     </div>
     <div class="op-lbl">Lado</div>
     <div class="op-lado"><button type="button" id="op_c" class="op-c">COMPRA</button><button type="button" id="op_v" class="op-v">VENTA</button></div>
@@ -1455,7 +1458,7 @@ function opArmar(){
   const s=ch.addCandlestickSeries({upColor:"#089981",downColor:"#F23645",borderVisible:false,wickUpColor:"#089981",wickDownColor:"#F23645",lastValueVisible:false,priceLineVisible:false,
     autoscaleInfoProvider:o=>{const r=o();if(!r||!r.priceRange)return r;if(OC.drag&&OC.fr)return{...r,priceRange:OC.fr};
       let{minValue:a,maxValue:z}=r.priceRange;for(const x of OC.ext||[]){if(x<a)a=x;if(x>z)z=x}const m=(z-a)*.08;return{...r,priceRange:OC.fr={minValue:a-m,maxValue:z+m}}}});
-  OC={ch,s,el,ln:{},ext:[],v:null,sym:"",tf:"",key:"",gen:0,drag:null,fr:null,dig:2};
+  OC={ch,s,el,ln:{},ext:[],v:null,sym:"",tf:"",key:"",gen:0,drag:null,fr:null,dig:2};opIndArmar();
   const hit=y=>{let b=null,bd=9;for(const k of ["sl","tp"]){const pr=opGet(k);if(!(pr>0))continue;const yy=s.priceToCoordinate(pr);if(yy==null)continue;const d=Math.abs(yy-y);if(d<=8&&d<bd){bd=d;b=k}}return b};
   const yDe=e=>e.clientY-el.getBoundingClientRect().top;
   const fin=()=>{if(!OC.drag)return;OC.drag=null;ch.applyOptions({handleScroll:OPH,handleScale:OPSC});ch.priceScale("right").applyOptions({autoScale:true})};
@@ -1467,6 +1470,53 @@ function opArmar(){
   el.addEventListener("touchstart",e=>{const r=el.getBoundingClientRect();if(e.touches.length===1&&hit(e.touches[0].clientY-r.top)){e.preventDefault();e.stopPropagation()}},{capture:true,passive:false});   // el dedo sobre una línea no baja la página ni mueve el gráfico
   el.addEventListener("touchmove",e=>{if(OC.drag){e.preventDefault();e.stopPropagation()}},{capture:true,passive:false});
 }
+// ---- indicadores del gráfico de Operar (calculados acá sobre las velas cargadas)
+const OPI=[["ema","EMA 200","#f5d90a"],["st","ST MA","#089981"],["pr","Predictive Ranges","#29b6f6"]];
+function opIndOn(k){try{const o=JSON.parse(LS.get("op_ind")||"{}");return o[k]!==false}catch(e){return true}}
+function opIndPon(){
+  if(!OC||!OC.ind)return;const I=OC.ind,v=k=>opIndOn(k);
+  I.ema.applyOptions({visible:v("ema")});I.up.applyOptions({visible:v("st")});I.dn.applyOptions({visible:v("st")});I.fill.on=v("st");I.fill.rq&&I.fill.rq();
+  I.pr.forEach(x=>x.applyOptions({visible:v("pr")}));
+  $("op_ind").innerHTML=OPI.map(([k,n,c])=>`<button type="button" data-i="${k}" class="${v(k)?"on":""}" style="${v(k)?"color:"+c:""}">${n}</button>`).join("");
+}
+function opIndArmar(){
+  const o={autoscaleInfoProvider:()=>null,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false},ch=OC.ch;
+  const ema=ch.addLineSeries({...o,color:"#f5d90a",lineWidth:2});
+  const up=ch.addLineSeries({...o,color:"#089981",lineWidth:2}),dn=ch.addLineSeries({...o,color:"#F23645",lineWidth:2});
+  const fill={D:[],on:true,attached(p){this.ts=p.chart.timeScale();this.se=p.series;this.rq=p.requestUpdate},detached(){this.rq=null},updateAllViews(){},
+    paneViews(){const f=this;return[{zOrder:()=>"bottom",renderer:()=>({draw(t){if(!f.on||!f.ts)return;t.useMediaCoordinateSpace(({context:c,mediaSize:m})=>{
+      const P=f.D.map(d=>{const x=f.ts.timeToCoordinate(d.t);return x==null?null:{x,a:f.se.priceToCoordinate(d.src),b:f.se.priceToCoordinate(d.ln),tr:d.tr}});
+      for(const tr of [1,-1]){c.fillStyle=tr===1?"rgba(8,153,129,.22)":"rgba(242,54,69,.22)";c.beginPath();
+        for(let i=1;i<P.length;i++){const p=P[i-1],q=P[i];if(!p||!q||p.tr!==tr||q.tr!==tr||p.a==null||q.a==null||p.b==null||q.b==null||q.x<-20||p.x>m.width+20)continue;
+          c.moveTo(p.x,p.a);c.lineTo(q.x,q.a);c.lineTo(q.x,q.b);c.lineTo(p.x,p.b);c.closePath()}
+        c.fill()}})}})}]}};
+  OC.s.attachPrimitive(fill);
+  const pr=[["R2","#F23645",.45],["R1","#F23645",.7],["Avg","#c7b27a",.9],["S1","#089981",.7],["S2","#089981",.45]].map(([t,c,a])=>
+    ch.addLineSeries({...o,lastValueVisible:true,title:t,lineType:1,lineWidth:1,color:c.replace(/^#(..)(..)(..)$/,(m,r,g,b)=>`rgba(${parseInt(r,16)},${parseInt(g,16)},${parseInt(b,16)},${a})`)}));
+  OC.ind={ema,up,dn,fill,pr};opIndPon();
+}
+function opIndCalc(V){
+  const I=OC.ind,n=V.length,E=[],S=[],U=[],Dn=[],PR=[[],[],[],[],[]],FD=[];if(!I)return;
+  const rma=(len,x,i,prev)=>i<len?((prev==null?0:prev*i)+x)/(i+1):(prev*(len-1)+x)/len;
+  let e=0,a10=null,a200=null,up=0,dn=0,tr=1,src0=0,avg=0,hold=0,hp=0,ph=0;
+  for(let i=0;i<n;i++){
+    const [t,,h,l,c]=V[i],pc=i?V[i-1][4]:c,T=i?Math.max(h-l,Math.abs(h-pc),Math.abs(l-pc)):h-l;
+    e=i?e+(c-e)*2/201:c;E.push({time:t,value:e});
+    a10=rma(10,T,i,a10);a200=rma(200,T,i,a200);
+    const up0=e-.5*a10,dn0=e+.5*a10;
+    if(!i){up=up0;dn=dn0;src0=e}else{
+      const up1=up,dn1=dn;up=src0>up1?Math.max(up0,up1):up0;dn=src0<dn1?Math.min(dn0,dn1):dn0;
+      tr=tr===-1&&e>dn1?1:tr===1&&e<up1?-1:tr;src0=e}
+    U.push(tr===1?{time:t,value:up}:{time:t});Dn.push(tr===-1?{time:t,value:dn}:{time:t});FD.push({t,src:e,ln:tr===1?up:dn,tr});
+    const at=a200*6;
+    if(!i)avg=c;else avg=c-avg>at?avg+at:avg-c>at?avg-at:avg;
+    if(!i||avg!==ph)hold=at/2;ph=avg;
+    [avg+2*hold,avg+hold,avg,avg-hold,avg-2*hold].forEach((v,k)=>PR[k].push({time:t,value:v}));
+  }
+  I.ema.setData(E);I.up.setData(U);I.dn.setData(Dn);I.fill.D=FD;I.fill.rq&&I.fill.rq();I.pr.forEach((x,k)=>x.setData(PR[k]));
+  $("op_few").hidden=n>=200;
+}
+$("op_ind").onclick=e=>{const b=e.target.closest("button[data-i]");if(!b)return;let o={};try{o=JSON.parse(LS.get("op_ind")||"{}")}catch(x){}o[b.dataset.i]=!opIndOn(b.dataset.i);LS.set("op_ind",JSON.stringify(o));opIndPon()};
 const OPH={mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},OPSC={mouseWheel:true,pinch:true,axisPressedMouseMove:true,axisDoubleClickReset:true};
 function opDig(){let m=OC.dig||2;if(OC.v)for(const x of OC.v.slice(-40))for(let i=1;i<5;i++){const t=String(x[i]),j=t.indexOf(".");if(j>=0&&t.length-j-1>m)m=t.length-j-1}return Math.min(m,8)}
 async function opCargar(){
@@ -1480,6 +1530,7 @@ async function opCargar(){
   $("op_sv").hidden=!!ok;$("op_sv").textContent=ok?"":"Sin velas de "+sym+" en "+(OPTF.find(x=>x[0]===tf)||[0,tf])[1];
   const d=opDig();OC.s.applyOptions({priceFormat:{type:"price",precision:d,minMove:1/Math.pow(10,d)}});
   OC.s.setData(ok?V.v.map(x=>({time:x[0],open:x[1],high:x[2],low:x[3],close:x[4]})):[]);
+  opIndCalc(ok?V.v:[]);
   if(ok&&(OC.sym!==sym||OC.tf!==tf)){const n=V.v.length;OC.ch.timeScale().setVisibleLogicalRange({from:Math.max(0,n-90),to:n+6})}
   OC.sym=sym;OC.tf=tf;OC.key=key;opRefrescar();
 }
