@@ -286,6 +286,19 @@ dialog#fic{background:transparent;border:0;box-shadow:none;padding:0 0 var(--sb)
 .fsel{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
 .fsel button{border:1px solid var(--ln);background:var(--card2);color:var(--tx2);border-radius:99px;padding:8px 13px;font-size:13.5px;font-weight:600;cursor:pointer}
 .fsel button.on{background:var(--prib);border-color:var(--pri);color:var(--pri)}
+.pf_it{border:1px solid var(--ln2);border-radius:13px;background:var(--card2);margin-top:8px;overflow:hidden}
+.pf_row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-start;justify-content:space-between;padding:12px 13px;cursor:pointer}
+.pf_row:focus-visible{outline:2px solid var(--pri);outline-offset:-2px}
+.pf_dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;flex:none}
+.pf_nums{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12.5px;color:var(--mut);margin-top:6px}
+.pf_det{padding:2px 13px 14px;border-top:1px solid var(--ln2)}.pf_det h3{margin:16px 0 6px}
+.pf_bot{padding:10px 0;border-top:1px solid var(--ln2)}
+.pf_bars{display:flex;gap:3px;margin-top:6px;overflow-x:auto}.pf_bc{flex:1 0 20px;text-align:center}.pf_bc small{font-size:9px;color:var(--mut)}
+.pf_bz{position:relative;height:44px;border-top:1px solid var(--ln2);border-bottom:1px solid var(--ln2)}.pf_bz i{position:absolute;left:18%;right:18%;border-radius:2px}
+.pf_leg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.pf_leg button{border:1px solid var(--ln);background:var(--card2);color:var(--tx2);border-radius:99px;padding:5px 11px;font-size:12.5px;font-weight:600;cursor:pointer}
+.pf_leg button[aria-pressed=false]{opacity:.45}
+.pf_tt{position:absolute;top:4px;pointer-events:none;background:var(--raise);border:1px solid var(--ln);border-radius:10px;padding:7px 10px;font-size:12.5px;white-space:nowrap;z-index:5;color:var(--tx)}
+.pf_mm td{text-align:center;color:var(--tx);font-size:12px}
 .rs_g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rs_f{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--ln2)}
 .rs_b{height:6px;border-radius:99px;background:var(--raise);margin:5px 0 3px;overflow:hidden}.rs_b i{display:block;height:100%;background:var(--verde)}
 .fbl{font-size:12.5px;color:var(--mut);margin-top:4px}
@@ -459,6 +472,7 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
   <button data-v="reglas"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>Risk</button>
   <button data-v="alertas"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>Alerts</button>
   <button data-v="fabrica"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.6 9.4A1.7 1.7 0 0 0 5.9 21h12.2a1.7 1.7 0 0 0 1.5-2.6L14 9V3"/><path d="M7.5 15h9"/></svg></span>Factory</button>
+  <button data-v="operar" id="b_operar" hidden><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></span>Operar</button>
   <button id="mas" aria-haspopup="true"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span>More</button>
   <div class="vivo" id="vivo"><i></i><span id="vivo_t">connecting…</span></div>
 </nav>
@@ -553,12 +567,31 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
   </div>
 </section>
 
+<!-- OPERAR A MANO (solo challenge 10k) -->
+<section class="vista" id="v_operar">
+  <div class="card">
+    <div class="sec"><h2>Operar a mano</h2><span class="mut">Challenge 10K</span></div>
+    <div style="display:grid;gap:10px;max-width:420px">
+      <label>Mercado <input id="op_sim" list="op_lista" value="XAUUSD" style="width:100%"></label>
+      <datalist id="op_lista"><option>NDX100</option><option>DJI30</option><option>SPX500</option><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option></datalist>
+      <div style="display:flex;gap:8px"><button class="btn verde" id="op_c" style="flex:1">Compra</button><button class="btn" id="op_v" style="flex:1">Venta</button></div>
+      <label>Stop Loss (precio, obligatorio) <input id="op_sl" type="number" step="any" inputmode="decimal" style="width:100%"></label>
+      <label>Take Profit (precio, opcional) <input id="op_tp" type="number" step="any" inputmode="decimal" style="width:100%"></label>
+      <label>Riesgo <select id="op_r"><option value="0.25">0,25 %</option><option value="0.5" selected>0,5 %</option><option value="1">1 %</option></select></label>
+      <button class="btn azul" id="op_env">Enviar</button>
+      <div id="op_msg" class="nota"></div>
+    </div>
+    <p class="nota">El lote se calcula solo: el riesgo elegido sobre el stop. Si el stop es tan corto que el lote da menos del mínimo, se rechaza.</p>
+  </div>
+  <div class="card"><div class="sec"><h2>Posiciones manuales</h2><button class="btn rojo" id="op_todo">Cerrar todas las manuales</button></div><div id="op_pos"><div class="vacio">Sin posiciones manuales</div></div></div>
+</section>
+
 <!-- PC -->
 <!-- FACTORY: la Fábrica de estrategias (proyectos/fabrica) -->
 <section class="vista" id="v_fabrica">
   <div class="estado" id="fb_estado"><i></i><div><b>Loading…</b></div></div>
-  <div class="fsel" id="sq_tabs" style="margin:4px 0 12px"><button data-x="resumen">Resumen</button><button data-x="builder">1 · Builder</button><button data-x="databank">2 · Databank</button><button data-x="retester">3 · Retester</button><button data-x="portfolio">4 · Portfolio</button><button data-x="tips">5 · Tips</button><button data-x="incubation">6 · Incubation</button><button data-x="wizard">7 · AlgoWizard</button></div>
-  <div id="sq_resumen" hidden></div>
+  <div class="fsel" id="sq_tabs" style="margin:4px 0 12px"><button data-x="resumen">Resumen</button><button data-x="portafolios">Portafolios</button><button data-x="builder">1 · Builder</button><button data-x="databank">2 · Databank</button><button data-x="retester">3 · Retester</button><button data-x="portfolio">4 · Armar portfolio</button><button data-x="tips">5 · Tips</button><button data-x="incubation">6 · Incubation</button><button data-x="wizard">7 · AlgoWizard</button></div>
+  <div id="sq_resumen" hidden></div><div id="sq_portafolios" hidden></div>
   <div id="sq_wizard" hidden><div class="card"><div class="sec"><h2>AlgoWizard · build a strategy by hand</h2></div>
     <p class="mut" style="font-size:12px;margin:0 0 8px">Pick the rules yourself (an idea from a video, Franco, Gino…). It is tested like any other and goes to the Databank, where you can retest it, optimize it or send it to incubation.</p>
     <div id="sq_wz"></div><button class="btn azul" id="sq_wzir" style="margin-top:12px">Test it and add to the Databank</button><p class="nota" id="sq_wztxt"></p></div></div>
@@ -762,7 +795,7 @@ let BASE=FIJA?LS.get("panel_base"):"",CLAVE=LS.get("panel_clave"),BUSCADO=0;
 // cuenta que se mira: "fp" = fondeada de 5k (MT5 principal), "10k" = challenge de 10k (segunda MT5); el servidor lee el estado.json de cada una
 let CUENTA=LS.get("panel_cuenta")==="10k"?"10k":"fp";const CNOM={fp:"Funded · $5K",["10k"]:"Challenge · $10K"};
 let GEN=0;   // sube en cada cambio de cuenta: una respuesta pedida antes del cambio se descarta (si no, se vería la otra cuenta bajo el botón nuevo)
-const conCuenta=r=>CUENTA==="10k"&&/^(estado\.json|velas|control|salud|bots)/.test(r)?r+(r.includes("?")?"&":"?")+"cuenta=10k":r;
+const conCuenta=r=>CUENTA==="10k"&&/^(estado\.json|velas|control|salud|bots|api\/operar)/.test(r)?r+(r.includes("?")?"&":"?")+"cuenta=10k":r;
 {const m=location.hash.match(/k=([\w-]+)/);if(m){CLAVE=m[1];LS.set("panel_clave",CLAVE);history.replaceState(null,"",location.pathname+location.hash.replace(/k=[\w-]+&?/,""))}}
 // 30/11: link de un solo uso (#t=...) que manda tools/link_panel.py: la PC entrega la clave una vez y queda guardada
 {const m=location.hash.match(/t=([\w-]+)/);if(m){history.replaceState(null,"",location.pathname);(async()=>{
@@ -824,7 +857,7 @@ const nb=n=>INFO(n).en||n;
 const FLASK='<svg class="fab-i" viewBox="0 0 24 24" aria-label="Factory"><path d="M9 3h6M10 3v6l-5.6 9.4A1.7 1.7 0 0 0 5.9 21h12.2a1.7 1.7 0 0 0 1.5-2.6L14 9V3"/><path d="M7.5 15h9"/></svg>';
 const nbh=n=>(/^Fabrica /.test(n)?FLASK:"")+nb(n);   // en HTML: los bots de la Fábrica llevan el matraz   // nombre del bot en inglés (los datos siguen usando el nombre original)
 const avatar=n=>{const k=BOTSV?BOTSV.bots.findIndex(b=>b.nombre===n):-1;return `<span class="av-b a${k<0?1:k%3+1}">${/^Fabrica /.test(n)?FLASK:INFO(n).ini||n.slice(0,2).toUpperCase()}</span>`};
-const TITULOS={fabrica:"Factory",pc:"System",resumen:"Dashboard",bots:"Strategies",graficos:"Markets",historial:"Journal",resultados:"Performance",reglas:"Risk",alertas:"Alerts"};
+const TITULOS={operar:"Operar",fabrica:"Factory",pc:"System",resumen:"Dashboard",bots:"Strategies",graficos:"Markets",historial:"Journal",resultados:"Performance",reglas:"Risk",alertas:"Alerts"};
 const ICONO={verde:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-7"/></svg>',
   amb:'<svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18.2v.1"/></svg>',
   rojo:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>'};
@@ -845,6 +878,7 @@ function verGrafico(g){
   $("g_card").scrollIntoView({block:"start"});
 }
 function irA(v){
+  if(v==="operar"&&CUENTA!=="10k")v="resumen";
   document.querySelectorAll("#menu button[data-v]").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
   const enMas=["resultados","reglas","alertas","fabrica"].includes(v);$("mas").classList.toggle("on",enMas);
   document.querySelectorAll("#masmenu button").forEach(x=>x.classList.toggle("on",x.dataset.m===v));
@@ -1290,8 +1324,30 @@ function estadoTexto(d){
   return["verde","All systems normal",c2(falta)+"% ("+usd0(d.capital*falta/100)+") to the target."];
 }
 const metaReal=d=>d.total_pct;   // a pedido del usuario la meta cuenta lo flotante (Funding Pips solo cuenta lo cerrado)
+// ---------- operar a mano (solo challenge 10k; el servidor exige X-Clave y el PIN de operar)
+function opPosiciones(){
+  const l=((ULT||{}).posiciones||[]).filter(p=>/^Manual/.test(p.bot||""));
+  $("op_pos").innerHTML=l.length?l.map(p=>`<div class="sec"><span>${p.sim} ${p.lado} · lote ${p.lote} · entrada ${p.precio} · stop ${p.sl} · resultado ${p.gan}</span><button class="btn" data-cs="${p.sim}">Cerrar</button></div>`).join(""):'<div class="vacio">Sin posiciones manuales</div>';
+}
+async function opEnviar(cuerpo,btn){
+  $("op_msg").textContent="Enviando…";if(btn)btn.disabled=true;
+  try{const r=await api("api/operar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(cuerpo)});
+    const j=await r.json().catch(()=>({}));
+    $("op_msg").textContent=(j.ok?"OK: ":"No se hizo: ")+(j.mensaje||"Falló el pedido")}
+  catch(e){$("op_msg").textContent="No se pudo comunicar con la PC."}
+  if(btn)btn.disabled=false;
+}
+function opAbrir(lado){
+  const sim=$("op_sim").value.trim().toUpperCase(),sl=$("op_sl").value,tp=$("op_tp").value,r=$("op_r").value;
+  if(!sim||!sl){$("op_msg").textContent="Falta el mercado o el stop loss.";return}
+  if(!confirm(`¿Abrir ${lado.toUpperCase()} en ${sim} con stop ${sl}${tp?", objetivo "+tp:""}, riesgo ${r.replace(".",",")} %?`))return;
+  opEnviar({accion:"abrir",sim,lado,sl:+sl,tp:tp?+tp:0,riesgo:+r});
+}
+$("op_c").onclick=()=>opAbrir("compra");$("op_v").onclick=()=>opAbrir("venta");
+$("op_todo").onclick=()=>{if(confirm("¿Cerrar todas las posiciones manuales?"))opEnviar({accion:"cerrar_todo"})};
+$("op_pos").onclick=e=>{const b=e.target.closest("button[data-cs]");if(b&&confirm(`¿Cerrar la posición manual en ${b.dataset.cs}?`))opEnviar({accion:"cerrar",sim:b.dataset.cs},b)};
 function pintar(d){
-  ULT=d;
+  ULT=d;opPosiciones();
   {const e=estadoTexto(d);banner("estado",e[0],e[1],e[2])}
   const ok=d.conectado&&d.algo_terminal&&d.algo_cuenta;
   $("vivo").className="vivo"+(ok?"":" mal");$("vivo_t").textContent=ok?"Live":"Check";
@@ -1467,7 +1523,7 @@ $("pc_bots").onclick=async()=>{const b=$("pc_bots");b.disabled=true;b.textConten
 $("nt_auto").onclick=()=>ponerFan("auto");$("nt_boost").onclick=()=>ponerFan("boost");
 $("panico").onclick=()=>pedirCambio("todos","pausar");
 // selector de cuenta: cambia a qué MT5 le pide todo la página (datos, velas y pausa) y borra lo bajado de la otra
-function pintarCuentas(){document.querySelectorAll("#selc button").forEach(b=>{const on=b.dataset.c===CUENTA;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)})}
+function pintarCuentas(){$("b_operar").hidden=CUENTA!=="10k";if(CUENTA!=="10k"&&VISTA==="operar")irA("resumen");document.querySelectorAll("#selc button").forEach(b=>{const on=b.dataset.c===CUENTA;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)})}
 document.querySelectorAll("#selc button").forEach(b=>b.onclick=()=>{if(b.dataset.c===CUENTA)return;
   CUENTA=b.dataset.c;LS.set("panel_cuenta",CUENTA);pintarCuentas();
   GEN++;VELAS=null;TFDATA={};TFHORA={};ULTV=0;   // las velas se piden de nuevo a la otra cuenta
@@ -1576,9 +1632,9 @@ function fbBuilder(){
 }
 function fbTabs(){
   document.querySelectorAll("#sq_tabs button").forEach(b=>b.classList.toggle("on",b.dataset.x===FB.tab));
-  ["resumen","builder","databank","retester","portfolio","tips","incubation","wizard"].forEach(t=>$("sq_"+t).hidden=t!==FB.tab);
+  ["resumen","portafolios","builder","databank","retester","portfolio","tips","incubation","wizard"].forEach(t=>$("sq_"+t).hidden=t!==FB.tab);
   if(FB.tab==="builder")fbCola();
-  if(FB.tab==="resumen")fbResumen();else if(FB.tab==="portfolio")fbPortafolio();else if(FB.tab==="tips")fbTips();else if(FB.tab==="incubation")fbIncu();else if(FB.tab==="wizard")fbWizard();else if(FB.tab!=="builder"&&FB.pr)fbCargarDb();
+  if(FB.tab==="resumen")fbResumen();else if(FB.tab==="portafolios")fbPortafolios();else if(FB.tab==="portfolio")fbPortafolio();else if(FB.tab==="tips")fbTips();else if(FB.tab==="incubation")fbIncu();else if(FB.tab==="wizard")fbWizard();else if(FB.tab!=="builder"&&FB.pr)fbCargarDb();
 }
 function fbPintar(e){
   const c=!!e.corriendo,B=e.busquedas||[];
@@ -1614,7 +1670,8 @@ async function fbResumen(){
   <div class="card"><div class="sec"><h2>Última vuelta</h2></div><div class="rs_g">${k(u.probadas,"Estrategias probadas")}${k(u.diseno_total,"Pasaron el primer filtro")}${k(u.val_total,"Pasaron también con datos nuevos")}${k((u.reserva||[]).length,"Aprobadas (todas las pruebas)")}</div></div>
   <div class="card"><div class="sec"><h2>Hasta ahora</h2></div><div class="rs_g">${k(c.bots,"Estrategias aprobadas")}${k(E.length,"En la incubadora")}${k(E.filter(x=>st(x)==="provisional").length,"Casi graduadas (30+ operaciones)")}${k(E.filter(x=>st(x)==="graduada").length,"Graduadas")}</div><p class="mut" style="font-size:12px;margin:8px 0 0">Incubadora = se prueban con precios nuevos de Funding Pips. Para graduarse: ${nm}+ operaciones y ${dm}+ días.</p></div>
   <div class="card"><div class="sec"><h2>Candidatos</h2></div>${L.slice(0,8).map(fila).join("")||'<p class="mut">Ninguno todavía</p>'}<button class="btn" id="rs_inc" style="margin-top:10px">Ver todos en la incubadora</button></div>
-  <div class="card"><div class="sec"><h2>Portfolios</h2></div><p style="margin:0 0 4px"><b>${fbEsc(c.carteras??0)}</b> portfolios simulados hasta ahora</p>${cart}</div>`;
+  <div class="card"><div class="sec"><h2>Portfolios</h2></div><p style="margin:0 0 4px"><b>${fbEsc(c.carteras??0)}</b> portfolios simulados hasta ahora</p>${cart}<button class="btn" id="rs_pf" style="margin-top:10px">Ver todos los portafolios</button></div>`;
+  $("rs_pf").onclick=()=>{FB.tab="portafolios";LS.set("fab_tab",FB.tab);fbTabs()};
   $("rs_inc").onclick=()=>{FB.tab="incubation";LS.set("fab_tab",FB.tab);fbTabs()};
 }
 async function cargarFab(){
@@ -1825,6 +1882,193 @@ async function fbCurva(k){
   for(let t=0;;t++){try{const r=await api(`fabrica/api/fab/curva?s=${s}&i=${i}`);if(r.ok)return FB.cv[k]=await r.json();if(r.status!==503||t>2)throw new Error("error "+r.status)}
     catch(e){if(e instanceof SinClave||t>2)throw e}await new Promise(z=>setTimeout(z,3000))}
 }
+// ---- Portafolios (7/12): todo lo que contiene cada portafolio ----
+const PFCOL=["#338ced","#e76624","#00a888","#d28e05","#e24d8b","#0aac23","#9887ef","#eb6263"];
+const pfCol=j=>PFCOL[j]||"#848e9c";
+Object.assign(FB,{pf:null,pfFil:"todos",pfMk:new Set(),pfOrd:LS.get("fab_pf_orden")||"fp",pfCostos:LS.get("fab_pf_costos")||"estres",pfRev:0,pfAb:null});
+const pfN=(x,d=1)=>{if(x==null||isNaN(x))return"—";let v=+x;if(Math.abs(v)<0.5*10**-d)v=0;return v.toLocaleString("es-AR",{minimumFractionDigits:d,maximumFractionDigits:d}).replace("-","−")};
+const pfS=(x,d=1)=>x==null||isNaN(x)?"—":(x>0&&Math.abs(x)>=0.5*10**-d?"+":"")+pfN(x,d);
+const pfF=s=>s?s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(0,4):"—";
+const pfFH=s=>s?pfF(s)+" "+s.slice(11,16):"—";
+const PFTF={H1:"velas de 1 hora",H4:"velas de 4 horas",D1:"velas diarias",M30:"velas de 30 minutos",M15:"velas de 15 minutos",M5:"velas de 5 minutos"};
+const PFLADO={1:"Solo compra","-1":"Solo venta",0:"Compra y venta"},PFLADOC={1:"compra","-1":"venta",0:"compra y venta"};
+const PFINC={graduada:["","Graduada"],provisional:["","Casi (30+ operaciones)"],incubando:["amb","Probándose"],pendiente:["gris","Esperando datos"],mal:["rojo","Va mal"]};
+const PFMOT={perdida_diaria:"pérdida diaria",perdida_total:"pérdida total",inactividad:"inactividad (30 días sin operar)"};
+const PFMES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const pfDot=j=>`<span class="pf_dot" style="background:${pfCol(j)}"></span>`;
+const pfTitulo=p=>p.bots.map(b=>`${fbEsc(b.mercado)} ${fbEsc(b.tf)} ${PFLADOC[b.lado]||"compra y venta"}`).join(" + ");
+const pfPer=(p,k)=>p.periodos.find(x=>x.clave===k);
+const pfFila=(per,f=0)=>{const r=per&&per.filas[f];return r?(FB.pfCostos==="base"?r.base:(r.estres||r.base)):null};
+function pfM(p){const fp=pfFila(pfPer(p,"fp")),icP=pfPer(p,"ic"),ic=pfFila(icP);
+  const s=ic&&ic.cuenta?[icP,ic]:fp&&fp.cuenta?[pfPer(p,"fp"),fp]:null,cu=s&&s[1].cuenta;
+  const mo=cu&&cu.cierres!=null?(Date.parse(cu.hasta)-Date.parse(s[0].desde))/864e5/30.44:0;
+  return{fp,ic,cu,opm:mo>0?cu.cierres/mo:null}}
+const pfLoteX=x=>x&&x.filtradas_lote!=null&&x.cierres!=null&&x.cierres+x.filtradas_lote>0?x.filtradas_lote/(x.cierres+x.filtradas_lote)*100:null;
+const pfPasa=f=>f&&f.n?f.aprobados*1000+f.pasa:-1;
+const PFK={fp:p=>pfPasa(pfM(p).fp),hist:p=>pfPasa(pfM(p).ic),gan:p=>{const c=pfM(p).cu;return c?c.neto:-1e9},dd:p=>{const c=pfM(p).cu;return c?-c.bajada:-1e9},
+  ops:p=>pfM(p).opm??-1,nuevo:p=>Date.parse((p.fecha||"").replace(" ","T"))||0};
+function pfVista(){
+  const L=FB.pf.lista.filter(p=>{
+    if(FB.pfFil==="fp"&&!(pfM(p).fp&&pfM(p).fp.aprobados>0))return false;
+    if(FB.pfFil==="cont"&&p.origen!=="Búsqueda continua")return false;
+    if(FB.pfFil==="arm"&&p.origen!=="Armador")return false;
+    const ms=new Set(p.bots.map(b=>b.mercado.split(" ")[0]));return[...FB.pfMk].every(m=>ms.has(m))});
+  const k=PFK[FB.pfOrd]||PFK.fp;return L.map(p=>[k(p),p]).sort((a,b)=>b[0]-a[0]).map(x=>x[1])}
+async function fbPortafolios(){
+  const D=$("sq_portafolios");
+  if(!FB.pf)D.innerHTML='<div class="card"><p class="mut">Cargando portafolios…</p></div>';
+  try{for(let t=0;;t++){const r=await api("fabrica/api/fab/portafolios");if(r.ok){FB.pf=await r.json();break}
+      if(r.status!==503||t>2)throw new Error("error "+r.status);await new Promise(z=>setTimeout(z,3000))}}
+  catch(e){if(e instanceof SinClave)return;if(FB.pf){pfShell(D);return}D.innerHTML=`<div class="card"><p class="mut">No se pudieron cargar los portafolios (${fbEsc(e.message||e)}).</p><button class="btn" id="pf_act">Reintentar</button></div>`;$("pf_act").onclick=fbPortafolios;return}
+  pfShell(D);
+}
+function pfShell(D){
+  FB.pfAb=null;FB.pfRev++;
+  const mk=[...new Set(FB.pf.lista.flatMap(p=>p.bots.map(b=>b.mercado.split(" ")[0])))].sort();
+  const bt=(a,k,v,t)=>`<button data-${a}="${fbEsc(v)}" class="${k?"on":""}">${t}</button>`;
+  const ord=[["fp","Más aprobados con precios FP"],["hist","Más aprobados en la historia"],["gan","Más ganancia"],["dd","Menor Drawdown (peor caída)"],["ops","Más operaciones por mes"],["nuevo","Más nuevos"]];
+  D.innerHTML=`<div class="card" id="pf_top"><div class="sec"><h2>Portafolios</h2><button class="btn" id="pf_act" style="padding:6px 14px;font-size:13px">Actualizar</button></div>
+  <p style="margin:0 0 4px" id="pf_cnt"></p>
+  <p class="nota" style="margin-top:0">Cada portafolio junta bots que se complementan. La Fábrica simula el challenge de 2 fases (fase 1 +8 %, fase 2 +5 %, pérdida máxima diaria 5 % y total 10 %) empezando en distintas fechas: cada fecha es un «arranque».</p>
+  <div class="fsel" style="margin-bottom:6px">${[["todos","Todos"],["fp","Pasan con precios FP"],["cont","Búsqueda continua"],["arm","Armador"]].map(([v,t])=>bt("f",FB.pfFil===v,v,t)).join("")}</div>
+  <div class="fsel" style="margin-top:0;margin-bottom:6px">${mk.map(m=>bt("m",FB.pfMk.has(m),m,fbEsc(m))).join("")}</div>
+  <div class="fsel" style="align-items:center"><label class="mut" for="pf_ord">Ordenar</label><select id="pf_ord" class="sqsel" style="width:auto">${ord.map(([v,t])=>`<option value="${v}"${FB.pfOrd===v?" selected":""}>${t}</option>`).join("")}</select>
+  <span class="mut" style="margin-left:6px">Costos</span>${bt("c",FB.pfCostos==="base","base","Normales")}${bt("c",FB.pfCostos!=="base","estres","+50 %")}</div></div><div id="pf_lista"></div>`;
+  D.onclick=e=>{const b=e.target.closest("button");if(!b)return;
+    if(b.id==="pf_act")return fbPortafolios();
+    if(!b.closest("#pf_top"))return;const d=b.dataset;
+    if(d.f){FB.pfFil=d.f}else if(d.m){FB.pfMk.has(d.m)?FB.pfMk.delete(d.m):FB.pfMk.add(d.m)}else if(d.c){FB.pfCostos=d.c;LS.set("fab_pf_costos",d.c)}else return;
+    D.querySelectorAll("#pf_top button[data-f],#pf_top button[data-m],#pf_top button[data-c]").forEach(x=>{const k=x.dataset;x.classList.toggle("on",k.f?k.f===FB.pfFil:k.m?FB.pfMk.has(k.m):k.c===(FB.pfCostos==="base"?"base":"estres"))});pfLista()};
+  $("pf_ord").onchange=e=>{FB.pfOrd=e.target.value;LS.set("fab_pf_orden",FB.pfOrd);pfLista()};
+  pfLista();
+}
+function pfFilaHtml(p){
+  const m=pfM(p),f=m.fp,i=m.ic,cu=m.cu,fo=p.fondeada,r=[...new Set(p.bots.map(b=>b.riesgo))];
+  const chip=fo?'<span class="chip azul">Cuenta fondeada</span>':f&&f.n>0?(f.aprobados>0?`<span class="chip">Pasa ${f.aprobados} de ${f.n}</span>`:'<span class="chip rojo">No pasa</span>'):'<span class="chip gris">Sin datos FP</span>';
+  const lp=fo?null:pfLoteX(pfFila(p.periodos[0]));
+  const nums=fo?[`Fondeada: ${pfS(fo.anual)} % por año`,`peor año ${pfS(fo.peor_anual)} %`,`Drawdown ${pfN(fo.bajada)} %`]
+    :[`Precios FP: ${f&&f.n?f.aprobados+" de "+f.n:"—"}`,`Historia: ${i&&i.n?i.aprobados+" de "+i.n:"—"}`,cu?`Ganancia ${pfS(cu.neto,2)} %`:"",cu?`Drawdown ${pfN(cu.bajada,2)} %`:"",m.opm!=null?`~${pfN(m.opm,0)} operaciones por mes en la cuenta`:"",lp>=30?`<span class="amb">· ${pfN(lp,0)} % salteadas por lote mínimo</span>`:""].filter(Boolean);
+  const fe=p.fecha||"";
+  return `<div class="pf_it" data-it="${fbEsc(p.id)}"><div class="pf_row" role="button" tabindex="0" aria-expanded="false" data-id="${fbEsc(p.id)}"><div style="flex:1 1 230px;min-width:0">
+    <div>${pfDots(p)}<b>${pfTitulo(p)}</b></div>
+    <small class="mut">${fbEsc(p.origen)}${p.nombre?" · "+fbEsc(p.nombre):""} · ${+fe.slice(8,10)}/${+fe.slice(5,7)} ${fbEsc(fe.slice(11,16))} · ${p.bots.length} bots · ${r.length===1?pfN(r[0],2)+" % por operación":"riesgo propio por bot"}</small>
+    <div class="pf_nums">${nums.map(x=>`<span>${x}</span>`).join("")}</div></div>${chip}</div><div class="pf_det" hidden></div></div>`}
+function pfDots(p){return p.bots.map((_,j)=>pfDot(j)).join("")}
+function pfLista(){
+  const L=pfVista(),box=$("pf_lista"),pas=FB.pf.lista.filter(p=>{const f=pfM(p).fp;return f&&f.aprobados>0}).length;
+  $("pf_cnt").innerHTML=`<b>${FB.pf.lista.length}</b> portafolios · <b>${pas}</b> pasaron el challenge con precios de Funding Pips`;
+  box.innerHTML=L.length?L.map(pfFilaHtml).join(""):'<p class="mut">Ningún portafolio con esos filtros.</p>';
+  box.querySelectorAll(".pf_row").forEach(r=>{const go=()=>pfAbrir(r.dataset.id);r.onclick=go;r.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
+  if(FB.pfAb&&L.some(p=>p.id===FB.pfAb))pfAbrir(FB.pfAb,true);else FB.pfAb=null;
+}
+function pfAbrir(id,reabrir){
+  const box=$("pf_lista");FB.pfRev++;const rev=FB.pfRev;
+  box.querySelectorAll(".pf_it").forEach(it=>{const a=it.dataset.it===id&&(reabrir||FB.pfAb!==id);it.querySelector(".pf_det").hidden=!a;it.querySelector(".pf_row").setAttribute("aria-expanded",a)});
+  if(!reabrir&&FB.pfAb===id){FB.pfAb=null;return}
+  FB.pfAb=id;const it=[...box.children].find(x=>x.dataset.it===id),p=FB.pf.lista.find(x=>x.id===id);if(!it||!p)return;
+  const det=it.querySelector(".pf_det");pfDetalle(p,det,rev);if(!reabrir)it.scrollIntoView({block:"nearest"});
+}
+function pfBarras(h){const a=Object.entries(h.anios||{}).sort(),m=Math.max(1,...a.map(([,v])=>Math.abs(v)));
+  return `<div class="pf_bars">${a.map(([y,v])=>`<div class="pf_bc" title="${fbEsc(y)}: ${pfS(v,1)} veces lo arriesgado"><div class="pf_bz"><i style="${v>=0?"bottom":"top"}:50%;height:${Math.abs(v)/m*50}%;background:${v>=0?"var(--verde)":"var(--rojo)"}"></i></div><small>${fbEsc(y)}</small></div>`).join("")}</div>`}
+function pfBotHtml(b,j,cap){
+  const ic=b.inc,ch=ic?(PFINC[ic.estado]||PFINC.pendiente):["gris","No está en la incubadora"],h=b.historia,an=h?Object.keys(h.anios||{}).sort():[];
+  return `<div class="pf_bot"><div>${pfDot(j)}<b>${b.id?"#"+fbEsc(b.id)+" · ":""}${fbEsc(b.mercado)} · ${fbEsc(b.tf)} (${PFTF[b.tf]||"—"}) · ${PFLADO[b.lado]||"Compra y venta"}</b></div>
+  <div style="margin:5px 0"><span class="chip ${ch[0]}">${ch[1]}</span>${ic&&ic.n>0?` <small class="mut">${ic.n} operaciones con precios nuevos${ic.pf!=null?" · PF "+pfN(ic.pf,2):""}</small>`:""}</div>
+  <div class="mut">${b.riesgo!=null?`Arriesga ${pfN(b.riesgo,2)} % por operación (${pfN(cap*b.riesgo/100,0)} dólares en una cuenta de ${pfN(cap,0)})`:"Riesgo por operación: —"}</div>
+  <p class="nota" style="white-space:pre-line;margin:6px 0">${fbEsc(b.reglas||"")}</p>
+  ${h?`<div class="mut">Prueba con años viejos ${fbEsc(an[0]||"")}-${fbEsc(an[an.length-1]||"")}: ${fbEsc(h.n)} operaciones · PF ${pfN(h.pf,2)}</div>${pfBarras(h)}`:""}
+  <div class="mut" id="pf_bs${j}"></div></div>`}
+function pfSim(p){
+  if(p.fondeada){const f=p.fondeada;return `<h3>Simulación</h3><p>Como cuenta fondeada (riesgo ${pfN(f.riesgo,2)} %): ganancia mediana por año ${pfS(f.anual)} %, peor año ${pfS(f.peor_anual)} %, Drawdown (peor caída) ${pfN(f.bajada)} %, en ${fbEsc(f.n)} arranques.</p>`}
+  const bc=FB.pfCostos==="base",lp=pfLoteX(pfFila(p.periodos[0])),rs=[...new Set(p.bots.map(b=>b.riesgo))];
+  const ojo=lp>=30?`<p class="amb">Ojo: el ${pfN(lp,0)} % de las operaciones no se pueden hacer porque el lote mínimo arriesga más que${rs.length===1&&rs[0]!=null?" el "+pfN(rs[0],2)+" %":" lo previsto"} por operación en una cuenta de ${pfN(p.capital,0)} dólares. Por eso puede quebrar por inactividad (30 días sin operar).</p>`:"";
+  return ojo+p.periodos.map(per=>{
+    const nota=!bc&&per.filas.some(r=>!r.estres)?'<p class="nota">Este período no tiene la prueba con costos +50 %: se muestra con costos normales.</p>':"";
+    const rows=per.filas.map(r=>{const x=bc?r.base:(r.estres||r.base),k=p.bots.findIndex(b=>b.id===r.quien),cu=x&&x.cuenta;
+      const q=k>=0?`${pfDot(k)}#${fbEsc(r.quien)} ${fbEsc(p.bots[k].mercado)}`:fbEsc(r.quien);
+      if(!x||!x.n)return `<tr><td>${q}</td><td colspan="9" class="mut">Sin datos</td></tr>`;
+      const mot=x.quiebra>0&&x.quiebras?Object.entries(x.quiebras).sort((a,b)=>b[1]-a[1])[0]:null;
+      return `<tr><td>${q}</td><td>${x.n}</td><td>${x.aprobados} (${pfN(x.pasa,0)} %)</td><td>${pfN(x.quiebra,0)} %${mot&&mot[1]?" · "+PFMOT[mot[0]]:""}</td><td>${pfN(x.plazo,0)} %</td><td>${x.aprobados>0?x.dias:"—"}</td><td>${cu?pfN(cu.bajada,2)+" %":"—"}</td><td>${cu?pfS(cu.neto,2)+" %":"—"}</td><td>${cu&&cu.cierres!=null?cu.cierres:"—"}</td><td>${pfLoteX(x)!=null?pfN(pfLoteX(x),0)+" %":"—"}</td></tr>`}).join("");
+    return `<h3>${fbEsc(per.titulo)}</h3><p class="nota" style="margin-top:0">Del ${pfF(per.desde)} al ${pfF(per.hasta)}</p>${nota}<div class="sqw" style="overflow-x:auto"><table class="sqt sqm"><thead><tr><th>Quién</th><th>Arranques</th><th>Pasó</th><th>Quebró</th><th>No llegó en el plazo (${fbEsc(p.dias_fase)} días por fase)</th><th>Días para pasar (mediana)</th><th>Drawdown (peor caída)</th><th>Ganancia de la cuenta</th><th>Operaciones</th><th>Salteadas por lote mínimo</th></tr></thead><tbody>${rows}</tbody></table></div>`}).join("")}
+async function pfDetalle(p,det,rev){
+  const ok=()=>FB.pfRev===rev,$d=s=>det.querySelector(s);
+  const con=p.bots.map((b,j)=>({b,j})).filter(x=>x.b.id),sin=p.bots.filter(b=>!b.id);
+  det.innerHTML=`<h3>Qué bots tiene</h3><p class="nota" style="margin-top:0">PF (Profit Factor) = ganancias ÷ pérdidas: más de 1 es ganar.</p>${p.bots.map((b,j)=>pfBotHtml(b,j,p.capital)).join("")}
+  <div id="pf_sim">${pfSim(p)}</div><h3>Curva del portafolio</h3><div id="pf_c"></div><div id="pf_d"></div><div id="pf_e"></div><div id="pf_f"></div>
+  ${con.length?'<button class="btn" id="pf_ir" style="margin-top:14px">Abrir en 4 · Armar portfolio</button>':""}`;
+  const ir=$d("#pf_ir");if(ir)ir.onclick=()=>{FB.port=con.map(x=>({k:x.b.id,n:`${x.b.mercado} ${x.b.tf}`}));fbGuardarPort();FB.tab="portfolio";LS.set("fab_tab",FB.tab);fbTabs();scrollTo(0,0)};
+  const C=$d("#pf_c"),nota=sin.map(b=>`<p class="nota">El bot ${fbEsc(b.mercado)} ${fbEsc(b.tf)} no tiene número en el Databank: la curva no lo incluye.</p>`).join(""),cs=[],fal=[];
+  for(let q=0;q<con.length;q++){C.innerHTML=`<p class="nota">Cargando curvas… (${q+1} de ${con.length})</p>`+nota;
+    try{const c=await fbCurva(con[q].b.id);if(!ok())return;cs.push({...con[q],c});const s=c.stats||{},e=$d("#pf_bs"+con[q].j),k=con[q].b.riesgo||0;
+      if(e)e.textContent=`~${pfN((s.anual||0)/12,1)} operaciones por mes · ${pfN(s.gana,0)} % ganadoras · peor mes ${pfS((s.peor_mes||0)*k,1)} % de la cuenta`}
+    catch(e){if(e instanceof SinClave||!ok())return;fal.push(con[q].b)}}
+  if(!ok())return;
+  pfCurvas(det,p,cs,nota+fal.map(b=>`<p class="nota">No se pudo cargar la curva del bot ${fbEsc(b.mercado)} ${fbEsc(b.tf)}.</p>`).join(""));
+}
+const pfPear=(a,b)=>{const n=a.length;if(n<3)return null;const ma=a.reduce((x,y)=>x+y,0)/n,mb=b.reduce((x,y)=>x+y,0)/n;let sab=0,saa=0,sbb=0;
+  a.forEach((v,i)=>{sab+=(v-ma)*(b[i]-mb);saa+=(v-ma)**2;sbb+=(b[i]-mb)**2});return saa&&sbb?sab/Math.sqrt(saa*sbb):null};
+function pfCurvas(det,p,cs,notas){
+  const C=det.querySelector("#pf_c"),S=cs.filter(x=>x.c.dias&&x.c.dias.d&&x.c.dias.d.length);
+  if(!S.length){C.innerHTML=notas+'<p class="nota">No hay curvas para mostrar.</p>';return}
+  const ini=S.map(x=>x.c.dias.d[0]).reduce((a,b)=>a>b?a:b),fin=S.map(x=>x.c.dias.d[x.c.dias.d.length-1]).reduce((a,b)=>a<b?a:b);
+  if(ini>=fin){C.innerHTML=notas+'<p class="nota">Las curvas de estos bots no comparten fechas.</p>';return}
+  const fe=[...new Set(S.flatMap(x=>x.c.dias.d.filter(d=>d>=ini&&d<=fin)))].sort(),ix=new Map(fe.map((d,i)=>[d,i]));
+  S.forEach(x=>{const a=new Array(fe.length).fill(0),k=x.b.riesgo||0;x.c.dias.d.forEach((d,i)=>{const j=ix.get(d);if(j!=null)a[j]+=x.c.dias.r[i]*k});let s=0;x.cum=a.map(v=>s+=v)});
+  const port=fe.map((_,i)=>S.reduce((s,x)=>s+x.cum[i],0)),SR=[...S.map(x=>({n:`${x.b.mercado} ${x.b.tf}`,col:pfCol(x.j),cum:x.cum,w:1.5})),{n:"Portafolio",col:"var(--tx)",cum:port,w:2.5}];
+  const dd=a=>{let pk=0,m=0;a.forEach(v=>{if(v>pk)pk=v;if(pk-v>m)m=pk-v});return m};
+  const mens=cum=>{const m={};cum.forEach((v,i)=>{const k=fe[i].slice(0,7);m[k]=(m[k]||0)+v-(i?cum[i-1]:0)});return m};
+  const mp=mens(port),mv=Object.values(mp),meses=(Date.parse(fin)-Date.parse(ini))/864e5/30.44;
+  const ops=S.flatMap(x=>(x.c.ops||[]).map(o=>({x,o}))),nr=ops.filter(z=>{const d=String(z.o[1]).slice(0,10);return d>=ini&&d<=fin}).length;
+  const tot=port[port.length-1],pd=dd(port),aria=`Curva del portafolio: ganancia total ${pfS(tot)} %, peor caída ${pfN(pd)} %`;
+  const k=(n,t)=>`<div class="kpi"><b>${n}</b><small>${t}</small></div>`;
+  C.innerHTML=notas+`<p class="nota" style="margin-top:0">Del ${pfF(ini)} al ${pfF(fin)} (rango en que están todos los bots).</p><div class="pf_leg">${SR.map((s,i)=>`<button data-s="${i}" aria-pressed="true"${i===SR.length-1?" disabled":""}><span class="pf_dot" style="background:${s.col}"></span>${fbEsc(s.n)}</button>`).join("")}</div><div id="pf_g" style="position:relative"></div>
+  <div class="kpis" style="margin-top:10px">${k(pfS(tot)+" %","Ganancia total")}${k(pfN(pd)+" %","Drawdown (peor caída)")}${k(pfN(nr/meses,1),"Señales por mes")}${k(pfN(mv.filter(v=>v>0).length/mv.length*100,0)+" %","Meses en positivo")}${k(pfS(Math.min(...mv))+" %","Peor mes")}</div>
+  <p class="nota">Precios de la búsqueda hasta el 8/10/2025; cada bot con su riesgo. Señales = operaciones que da cada bot; en la cuenta pueden ser menos si el riesgo no alcanza para el lote mínimo.</p>`;
+  pfGraf(C.querySelector("#pf_g"),C.querySelector(".pf_leg"),fe,SR,S[0].c.corte,aria);
+  // mes a mes
+  const ys=[...new Set(Object.keys(mp).map(m=>m.slice(0,4)))].sort().reverse(),mx=Math.max(1e-9,...mv.map(Math.abs)),cl=v=>v==null?"":`background:${v>=0?"rgba(46,189,133,":"rgba(246,70,93,"}${(0.12+0.6*Math.min(1,Math.abs(v)/mx)).toFixed(2)})`;
+  det.querySelector("#pf_d").innerHTML=`<h3>Mes a mes</h3><div class="sqw" style="overflow-x:auto"><table class="sqt sqm pf_mm"><thead><tr><th>Año</th>${PFMES.map(m=>`<th>${m.slice(0,3)}</th>`).join("")}<th>Año</th></tr></thead><tbody>${ys.map(y=>{
+    let t=0;const tds=PFMES.map((m,i)=>{const v=mp[y+"-"+String(i+1).padStart(2,"0")];if(v!=null)t+=v;return v==null?'<td class="mut">·</td>':`<td style="${cl(v)}" title="${m} ${y}: ${pfS(v)} % de la cuenta">${pfN(v)}</td>`}).join("");
+    return `<tr><td>${y}</td>${tds}<td class="${t>=0?"verde":"rojo"}"><b>${pfS(t)}</b></td></tr>`}).join("")}</tbody></table></div><p class="nota">Resultado del portafolio en % de la cuenta.</p>`;
+  // cómo se combinan
+  let e="";if(p.correlacion!=null)e+=`<p>Correlación semanal en diseño: ${pfS(p.correlacion,2)} (0 = se mueven independientes; cerca de 1 = ganan y pierden juntos)</p>`;
+  if(S.length>1){const M=S.map(x=>mens(x.cum)),ks=Object.keys(mp).sort();
+    e+=`<div class="fbl" style="margin-top:8px">Correlación mensual entre bots (${ks.length} meses)</div><div class="sqw" style="overflow-x:auto"><table class="sqt sqm"><thead><tr><th></th>${S.map(x=>`<th>${pfDot(x.j)}${fbEsc(x.b.mercado)}</th>`).join("")}</tr></thead><tbody>${S.map((a,i)=>`<tr><td>${pfDot(a.j)}${fbEsc(a.b.mercado)}</td>${S.map((_,j)=>`<td>${i===j?"1,00":pfN(pfPear(ks.map(m=>M[i][m]||0),ks.map(m=>M[j][m]||0)),2)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
+  det.querySelector("#pf_e").innerHTML=e?`<h3>Cómo se combinan</h3>${e}`:"";
+  // últimas operaciones
+  ops.sort((a,b)=>String(b.o[1]).localeCompare(String(a.o[1])));let nv=30;const F=det.querySelector("#pf_f");
+  const dib=()=>{F.innerHTML=`<h3>Últimas operaciones</h3><div class="sqw" style="overflow-x:auto"><table class="sqt sqm"><thead><tr><th>Entrada</th><th>Salida</th><th>Bot</th><th>Compra/Venta</th><th>Resultado (% de cuenta)</th></tr></thead><tbody>${ops.slice(0,nv).map(({x,o})=>{const v=o[5]*(x.b.riesgo||0);
+    return `<tr><td>${pfFH(String(o[0]))}</td><td>${pfFH(String(o[1]))}</td><td>${pfDot(x.j)}${fbEsc(x.b.mercado)}</td><td>${o[2]>0?"Compra":"Venta"}</td><td class="${v>=0?"verde":"rojo"}">${pfS(v,2)} %</td></tr>`}).join("")}</tbody></table></div>${nv<ops.length?'<button class="btn" id="pf_mas" style="margin-top:8px">Ver 30 más</button>':""}`;
+    const m=F.querySelector("#pf_mas");if(m)m.onclick=()=>{nv+=30;dib()}};dib();
+}
+function pfGraf(box,leg,fe,SR,corte,aria){
+  const W=Math.max(300,Math.round(box.clientWidth)),H=240,L=46,R=10,T=12,B=24,n=fe.length,t=fe.map(d=>Date.parse(d)),t0=t[0],tl=t[n-1],dt=(tl-t0)||1;
+  let mn=0,mx=0;SR.forEach(s=>s.cum.forEach(v=>{if(v<mn)mn=v;if(v>mx)mx=v}));
+  const raw=((mx-mn)||1)/4,mag=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].map(z=>z*mag).find(z=>z>=raw);
+  const a0=Math.floor(mn/st-1e-9),a1=Math.max(Math.ceil(mx/st-1e-9),a0+1);mn=a0*st;mx=a1*st;
+  const X=v=>L+(W-L-R)*(v-t0)/dt,Y=v=>T+(H-T-B)*(1-(v-mn)/(mx-mn)),stp=Math.max(1,Math.ceil(n/600)),ii=[];
+  for(let i=0;i<n;i+=stp)ii.push(i);if(ii[ii.length-1]!==n-1)ii.push(n-1);
+  let g="";for(let q=a0;q<=a1;q++){const v=q*st,z=Math.abs(q)<1e-9;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${z?"var(--mut2)":"var(--ln2)"}" stroke-width="${z?1.2:1}"/><text x="${L-4}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${z?"0 %":pfS(v,st<1?1:0)+" %"}</text>`}
+  const y0=new Date(t0).getUTCFullYear(),y1=new Date(tl).getUTCFullYear(),cada=y1-y0>8?2:1;let yl="";
+  for(let y=y0+1;y<=y1;y++){const ty=Date.UTC(y,0,1);if(y%cada===0&&ty<=tl)yl+=`<text x="${X(ty)}" y="${H-7}" text-anchor="middle" font-size="11" fill="var(--mut)">${y}</text>`}
+  if(!yl)yl=`<text x="${L}" y="${H-7}" font-size="11" fill="var(--mut)">${pfF(fe[0])}</text><text x="${W-R}" y="${H-7}" text-anchor="end" font-size="11" fill="var(--mut)">${pfF(fe[n-1])}</text>`;
+  const tc=corte&&corte>fe[0]&&corte<fe[n-1]?Date.parse(corte):0;
+  const cc=tc?`<line x1="${X(tc)}" x2="${X(tc)}" y1="${T}" y2="${H-B}" stroke="var(--mut2)" stroke-dasharray="4 4"/><text x="${X(tc)+3}" y="${T+10}" font-size="10" fill="var(--mut)">años nuevos →</text>`:"";
+  const vis=new Set(SR.map((_,i)=>i));
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;touch-action:pan-y" role="img" aria-label="${fbEsc(aria)}">${g}${yl}${cc}`
+    +SR.map((s,i)=>`<polyline data-s="${i}" fill="none" stroke="${s.col}" stroke-width="${s.w}" stroke-linejoin="round" points="${ii.map(j=>X(t[j]).toFixed(1)+","+Y(s.cum[j]).toFixed(1)).join(" ")}"/>`).join("")
+    +`<line class="pf_vl" y1="${T}" y2="${H-B}" stroke="var(--mut)" style="display:none"/><rect class="pf_hv" x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent"/></svg><div class="pf_tt" style="display:none"></div>`;
+  const sv=box.querySelector("svg"),vl=sv.querySelector(".pf_vl"),tt=box.querySelector(".pf_tt");
+  const mover=e=>{const r=sv.getBoundingClientRect(),q=t0+((e.clientX-r.left)/r.width*W-L)/(W-L-R)*dt;let a=0,b=n-1;
+    while(a<b){const m=(a+b)>>1;if(t[m]<q)a=m+1;else b=m}if(a>0&&q-t[a-1]<t[a]-q)a--;
+    const x=X(t[a]),f=x/W;vl.setAttribute("x1",x);vl.setAttribute("x2",x);vl.style.display="";
+    tt.innerHTML=`<b>${pfF(fe[a])}</b>`+[...SR.keys()].reverse().filter(i=>vis.has(i)).map(i=>`<div><span class="pf_dot" style="background:${SR[i].col}"></span>${fbEsc(SR[i].n)} ${pfS(SR[i].cum[a])} %</div>`).join("");
+    tt.style.display="block";tt.style.left=(f*100)+"%";tt.style.transform=f>.55?"translateX(calc(-100% - 8px))":"translateX(8px)"};
+  const fuera=()=>{vl.style.display="none";tt.style.display="none"};
+  const rc=sv.querySelector(".pf_hv");rc.onpointermove=mover;rc.onpointerdown=mover;rc.onpointerleave=fuera;rc.onpointercancel=fuera;
+  leg.onclick=e=>{const b=e.target.closest("button[data-s]");if(!b||b.disabled)return;const i=+b.dataset.s;vis.has(i)?vis.delete(i):vis.add(i);
+    b.setAttribute("aria-pressed",vis.has(i));sv.querySelector(`polyline[data-s="${i}"]`).style.display=vis.has(i)?"":"none"};
+}
 async function fbComparacion(){
   const box=$("sq_cmp_body");
   if(box.dataset.loading==="1")return;
@@ -2017,7 +2261,7 @@ function fbWhatIf(c){
     fbChips($("sq_wil"),[["l","Longs"],["s","Shorts"]],v=>W[v],v=>{if(W[v]&&!W[v==="l"?"s":"l"])return;W[v]=!W[v]},()=>pintar());
     fbChips($("sq_wid"),[1,2,3,4,5,0,6].map(d=>[d,FBDIAS[d]]),v=>W.dias.includes(+v),v=>{W.dias=fbTog(W.dias,+v)},()=>pintar());
     let O=c.ops.filter(o=>(o[2]>0?W.l:W.s)&&W.dias.includes(dia(o))&&hora(o)>=W.h0&&hora(o)<W.h1);
-    if(W.top>0&&O.length){const lim=O.map(o=>o[5]).sort((a,b)=>b-a)[Math.floor(O.length*W.top/100)];const sac=Math.floor(O.length*W.top/100);let q=0;O=O.filter(o=>!(o[5]>=lim&&q++<sac))}
+    if(W.top>0&&O.length){const fuera=new Set(O.map((o,i)=>i).sort((a,b)=>O[b][5]-O[a][5]).slice(0,Math.floor(O.length*W.top/100)));O=O.filter((o,i)=>!fuera.has(i))}
     const m=fbMed(O.map(o=>o[5])),b=fbMed(c.ops.map(o=>o[5])),R1=fbR1();let s=0;
     $("sq_wir").innerHTML=`<div class="sqw"><table class="sqt sqm"><thead><tr><th></th><th>Trades</th><th>Profit (R)</th><th>Profit</th><th>Profit Factor</th><th>Max DD (R)</th><th>Ret/DD</th><th>Win %</th></tr></thead><tbody>`
       +[["All trades",b],["What-if",m]].map(([t,x])=>`<tr><td>${t}</td><td>${x.n}</td><td>${fbSg(x.suma)}</td><td>${fbUsd(x.suma*R1)}</td><td>${x.pf.toFixed(2)}</td><td>${x.dd.toFixed(1)}</td><td>${x.rdd.toFixed(1)}</td><td>${x.gana.toFixed(0)}</td></tr>`).join("")+"</tbody></table></div>"
