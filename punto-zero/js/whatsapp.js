@@ -25,7 +25,7 @@ const menu = () => bot('¡Hola! 👋 Bienvenido a Punto Zero 💈\n¿En qué te 
 
 function accion(a) {
   if (a === 'turno') { burbuja('yo', '📅 Sacar turno'); abrirHoja(); }
-  if (a === 'ubi') { burbuja('yo', '📍 Ubicación'); bot(`📍 ${DIR}\n🕘 Lunes a sábados de 9 a 20 h.`); }
+  if (a === 'ubi') { burbuja('yo', '📍 Ubicación'); bot(`📍 ${DIR}\n<a href="https://maps.google.com/?q=12+de+Octubre+815,+Puerto+Deseado" target="_blank">🗺️ Ver en el mapa</a>\n🕘 Lunes a sábados de 9 a 20 h.`); }
   if (a === 'barbero') { burbuja('yo', '💬 Hablar con el barbero'); bot('Listo, ahora te contesta él en persona.'); }
 }
 
