@@ -1,7 +1,7 @@
 // DEMO del contestador de WhatsApp: todo simulado en el navegador (la versión real usa WhatsApp Cloud API).
 const $ = (s) => document.querySelector(s);
 const esc = (t = '') => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const DIR = '12 de Octubre, entre Piedrabuena y 15 de Julio (2.ª casa a la izquierda), Puerto Deseado';
+const DIR = '12 de Octubre, al lado de El Pollito Pío (entre Piedrabuena y 15 de Julio), Puerto Deseado';
 const hhmm = () => new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
 let ultimo = null; // último turno confirmado
 
