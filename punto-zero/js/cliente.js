@@ -116,7 +116,8 @@ const vistas = {
       <div class="mini"><img src="${foto(t.servicios[0])}" alt=""><div><b>${PZ.hora(ini)} hs</b><span>${PZ.fechaLarga(ini)}</span><span>${t.servicios.map((s) => esc(PZ.servicio(s).nombre)).join(' + ')}</span></div></div>
       <div class="recordatorio"><span class="ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="#1E9E5A"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8 0-1.3.7-2 .9-2.3.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg></span><div>Te mandamos un <b>WhatsApp 1 hora antes</b> para recordarte. Llegá a las ${PZ.hora(new Date(ini.getTime() - 5 * 60000))}.</div></div>`;
     $('#pie').innerHTML = `<div class="dentro"><button class="btn" id="otro">Listo</button></div>`;
-    $('#otro').onclick = () => { Object.assign(st, { paso: 1, corte: null, extras: [], dia: null, hora: null, acepto: false, turno: null }); render(); };
+    // Listo = salir: cierra la pestaña si se puede; si no (navegador de WhatsApp), vuelve atrás o abre WhatsApp.
+    $('#otro').onclick = () => { window.close(); setTimeout(() => { if (history.length > 1) history.back(); else location.href = 'whatsapp://'; }, 300); };
   },
 };
 
