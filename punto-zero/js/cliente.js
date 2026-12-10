@@ -115,8 +115,7 @@ const vistas = {
     $('#vista').innerHTML = `<div class="centro"><div class="sello" aria-hidden="true">✓</div><h1>¡Listo, ${esc(st.datos.nombre.trim())}!</h1><p class="sub">Tu turno quedó reservado. Pagaste ${PZ.pesos(t.total)}.</p></div>
       <div class="mini"><img src="${foto(t.servicios[0])}" alt=""><div><b>${PZ.hora(ini)} hs</b><span>${PZ.fechaLarga(ini)}</span><span>${t.servicios.map((s) => esc(PZ.servicio(s).nombre)).join(' + ')}</span></div></div>
       <div class="recordatorio"><span class="ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="#1E9E5A"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8 0-1.3.7-2 .9-2.3.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg></span><div>Te mandamos un <b>WhatsApp 1 hora antes</b> para recordarte. Llegá a las ${PZ.hora(new Date(ini.getTime() - 5 * 60000))}.</div></div>`;
-    $('#pie').innerHTML = `<div class="dentro"><button class="btn sec" id="cal" style="flex:1">Agendar</button><button class="btn" id="otro">Listo</button></div>`;
-    $('#cal').onclick = () => agendar(t);
+    $('#pie').innerHTML = `<div class="dentro"><button class="btn" id="otro">Listo</button></div>`;
     $('#otro').onclick = () => { Object.assign(st, { paso: 1, corte: null, extras: [], dia: null, hora: null, acepto: false, turno: null }); render(); };
   },
 };
@@ -154,13 +153,6 @@ async function confirmar(metodo) {
   localStorage.setItem('pz_yo', JSON.stringify({ tel: d.tel, nombre: d.nombre, apellido: d.apellido, cumple: d.cumple }));
   if (window.parent !== window) window.parent.postMessage({ tipo: 'turno', turno: st.turno, nombre: d.nombre.trim() }, '*');
   ir(5);
-}
-
-function agendar(t) {
-  const f = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', `DTSTART:${f(t.inicio)}`, `DTEND:${f(t.fin)}`, 'SUMMARY:Turno en Punto Zero Barbería',
-    'DESCRIPTION:Llegá 5 minutos antes. Con más de 10 minutos de demora se pierde el turno.', 'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:Turno en Punto Zero', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'turno-punto-zero.ics'; a.click();
 }
 
 let pasoVisto = null;
