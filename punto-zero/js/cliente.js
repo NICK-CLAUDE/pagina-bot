@@ -96,19 +96,11 @@ const vistas = {
   4() {
     const ini = new Date(st.hora);
     const llegar = new Date(ini.getTime() - 5 * 60000); const limite = new Date(ini.getTime() + PZ.TOLERANCIA_MIN * 60000);
-    $('#vista').innerHTML = `<h1>Revisá tu turno</h1><p class="sub">Se paga el 100 % ahora para reservar el horario.</p>
-      <div class="ficha"><div class="arriba"><img src="${foto(st.corte)}" alt=""><div class="reloj">${PZ.hora(ini)}<span>hs</span></div></div>
-        <div class="linea"><span>Día</span><span>${PZ.fechaLarga(ini)}</span></div>
-        ${elegidos().map((s) => `<div class="linea"><span>${esc(PZ.servicio(s).nombre)}</span><span>${PZ.pesos(PZ.servicio(s).precio)}</span></div>`).join('')}
-        <div class="linea total"><span>Total</span><span>${PZ.pesos(PZ.total(elegidos()))}</span></div></div>
-      <h2>Reglas del turno</h2>
-      <div class="reglas"><ul>
-        <li>Llegá <b>5 minutos antes</b> (a las ${PZ.hora(llegar)}).</li>
-        <li>Si llegás <b>más de 10 minutos tarde</b> (después de las ${PZ.hora(limite)}), <b>perdés el turno y lo pagado</b>.</li>
-        <li><b>No hay devolución</b> del dinero.</li></ul></div>
-      <label class="acepto"><input type="checkbox" id="acepto" ${st.acepto ? 'checked' : ''}><span>Leí y acepto las reglas del turno.</span></label>`;
-    $('#acepto').onchange = (e) => { st.acepto = e.target.checked; $('#seguir').disabled = !st.acepto; };
-    pie(`Pagar ${PZ.pesos(PZ.total(elegidos()))}`, st.acepto, abrirPago, false);
+    $('#vista').innerHTML = `<h1>Revisá tu turno</h1>
+      <div class="mini"><img src="${foto(st.corte)}" alt=""><div><b>${PZ.hora(ini)} hs</b><span>${PZ.fechaLarga(ini)}</span><span>${elegidos().map((s) => esc(PZ.servicio(s).nombre)).join(' + ')}</span></div></div>
+      <div class="reglas"><ul><li>Llegá a las <b>${PZ.hora(llegar)}</b>.</li><li>Pasadas las ${PZ.hora(limite)} <b>perdés el turno</b>.</li><li><b>Sin devolución.</b></li></ul></div>
+      <p class="sub" style="margin-top:12px">Al pagar aceptás estas reglas.</p>`;
+    pie(`Pagar ${PZ.pesos(PZ.total(elegidos()))}`, true, abrirPago, false);
   },
   5() {
     const t = st.turno; const ini = new Date(t.inicio);
