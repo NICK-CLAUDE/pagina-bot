@@ -142,3 +142,6 @@ textarea { width: 100%; min-height: 90px; padding: 14px; border-radius: 12px; bo
 .por-servicio i { grid-column: 1 / -1; height: 10px; border-radius: 0 4px 4px 0; background: var(--primario); min-width: 4px; }
 .gasto { border-left-color: var(--hueso-2); }
 .gasto strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.btn.campana{flex:0 0 56px;font-size:24px;padding:0;background:#2a2520;border:1px solid #4a4036}
+.btn.campana.ya{background:#E0B048;border-color:#E0B048;animation:sonar 1.6s ease-in-out infinite}
+@keyframes sonar{0%,70%,100%{transform:rotate(0)}10%,30%,50%{transform:rotate(-12deg)}20%,40%,60%{transform:rotate(12deg)}}

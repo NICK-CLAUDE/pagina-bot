@@ -45,7 +45,7 @@ const vistas = {
         <div><div class="quien">${esc(c.nombre)} ${esc(c.apellido)}</div><div class="que">${esc(nombreServ(t.servicios))} · ${PZ.pesos(t.total)}</div>
         ${n ? `<div class="nota">Viene por ${n + 1}.ª vez${c.notas ? '. ' + esc(c.notas) : ''}</div>` : '<div class="nota">Cliente nuevo</div>'}${estado}</div></div>
         ${pendiente ? `<div class="botones"><button class="btn ok" data-m="vino" data-id="${t.id}">Vino</button><button class="btn sec" style="flex:1" data-m="no_vino" data-id="${t.id}">No vino</button>
-        <a class="btn wsp-ico" href="${wa(c.tel)}" target="_blank" rel="noopener" aria-label="WhatsApp a ${esc(c.nombre)}">${WA}</a></div>` : ''}</article>`;
+        <a class="btn campana ${now >= ini.getTime() - 90 * 60000 ? 'ya' : ''}" href="${wa(c.tel, `¡Hola ${c.nombre}! 💈 Te recuerdo tu turno ${esHoy ? 'hoy' : 'el ' + ini.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric' })} a las ${PZ.hora(ini)} en Punto Zero, 12 de Octubre 815. ¡Te espero!`)}" target="_blank" rel="noopener" aria-label="Recordarle el turno a ${esc(c.nombre)}">🔔</a></div>` : ''}</article>`;
     };
     $('#app').innerHTML = cabecera() + `<div class="nav-dia"><button class="redondo" id="ant" aria-label="Día anterior">‹</button><h1>${titulo}</h1><button class="redondo" id="sig" aria-label="Día siguiente">›</button></div>
       <div class="cifras"><div class="cifra"><b>${ts.length}</b><span>turnos</span></div><div class="cifra"><b>${quedan}</b><span>por atender</span></div><div class="cifra"><b>$${(cobrado / 1000).toLocaleString('es-AR')} mil</b><span>cobrados</span></div></div>
