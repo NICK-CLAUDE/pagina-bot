@@ -301,7 +301,7 @@ const PZ = (() => {
       const m = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1); const f = (d) => { const x = new Date(m.getFullYear(), m.getMonth(), d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`; };
       gastos.push({ id: 'g' + i + 'a', fecha: f(1), concepto: 'Alquiler del local', monto: 180000 }, { id: 'g' + i + 'b', fecha: f(5), concepto: 'Productos (geles, ceras, navajas)', monto: 45000 + i * 5000 }, { id: 'g' + i + 'c', fecha: f(10), concepto: 'Luz e internet', monto: 32000 });
     }
-    return { servicios, horario: HORARIO, clientes, turnos, bloqueos, gastos, barberia: { nombre: 'Punto Zero', direccion: '12 de Octubre, al lado de El Pollito Pío: casa marrón de 3 pisos, puerta de la derecha. Puerto Deseado', whatsapp: '' } };
+    return { servicios, horario: HORARIO, clientes, turnos, bloqueos, gastos, barberia: { nombre: 'Punto Zero', direccion: '12 de Octubre 815 (al lado de El Pollito Pío, puerta de la derecha), Puerto Deseado', whatsapp: '' } };
   }
 
   cargar();
