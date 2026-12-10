@@ -1,0 +1,32 @@
+/* Tema claro (fondo blanco), pedido 10/12. Va último: pisa los colores oscuros. Copia del oscuro en capturas/antes-blanco */
+:root {
+  --fondo: #FFFFFF; --sobre-primario: #1A1206; --cuero: #F6F3EE; --cuero-2: #ECE6DC; --borde: #DDD4C6;
+  --primario: #D9A23F; --hueso: #1C1915; --hueso-2: #6A6257; --azul: #2E5AA8; --verde: #1E8E50;
+  color-scheme: light;
+}
+body, html body { background: #FFFFFF; }
+.opcion { background: var(--cuero); border: 1px solid var(--borde); }
+.opcion[aria-pressed="true"] { background: #FFF6E3; box-shadow: 0 10px 26px -14px rgba(217,162,63,.8); }
+.opcion .marca-sel { background: rgba(255,255,255,.85); border-color: var(--hueso); }
+.opcion .precio, h1 em, .acento { color: #8A5E0E; }
+.pasos i { background: #E4DED4; }
+.pie { background: linear-gradient(rgba(255,255,255,0), #FFFFFF 28%); }
+.btn:disabled { color: #9C948A; }
+.btn.sec { background: #FFFFFF; border-color: var(--borde); color: var(--hueso); }
+.velo { background: rgba(0,0,0,.45); }
+.aviso-ok, .estado.ok { background: #E3F4EA; color: #17663A; }
+.recordatorio { background: #E9F7EF; border-color: #A9DDBF; color: var(--hueso); }
+.reglas, .nota-fin { background: #FDECEA; border-color: #F2B8B2; color: #8E2A22; }
+.estado.mal, .historial .mal { color: #B3261E; }
+.estado.mal { background: #FDECEA; }
+.etiqueta-prueba { background: #E6EEFB; }
+.ticket .linea { border-bottom-color: #D9D1C4; }
+.reloj { color: #FFFFFF; }
+.tabs { box-shadow: 0 -6px 20px rgba(0,0,0,.08); }
+.evento.pronto { border-color: #F2B8B2; background: linear-gradient(160deg, #FDECEA, var(--cuero) 60%); }
+.interruptor i { background: #CFC7BB; }
+.grafico .guia { stroke: #E2DBD0; }
+.grafico .base { stroke: #BDB3A4; }
+.grafico .barra.activa path { fill: #1C1915; }
+.btn.campana { background: #FFFFFF; border-color: var(--borde); }
+.btn.campana.ya { background: var(--primario); border-color: var(--primario); }
