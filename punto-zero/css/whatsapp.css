@@ -1,0 +1,26 @@
+* { box-sizing: border-box; margin: 0; }
+body { font-family: system-ui, sans-serif; font-size: 16px; background: #0b141a; color: #e9edef; height: 100dvh; }
+.tel { position: relative; max-width: 480px; height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; background: #0b141a; }
+.cab { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #1f4d43; }
+.cab img { width: 40px; height: 40px; border-radius: 50%; background: #fff; object-fit: cover; }
+.cab b { display: block; font-weight: 600; }
+.cab small { color: #b6d3cb; font-size: 13px; }
+#chat { flex: 1; overflow-y: auto; padding: 14px 10px; display: flex; flex-direction: column; gap: 6px;
+  background: #0b141a radial-gradient(#16232b 1.5px, transparent 1.5px) 0 0 / 22px 22px; }
+.b { max-width: 82%; padding: 7px 10px 5px; border-radius: 10px; line-height: 1.35; white-space: pre-line; word-wrap: break-word; box-shadow: 0 1px 1px #0006; }
+.b.yo { align-self: flex-end; background: #144d37; border-top-right-radius: 2px; }
+.b.el { align-self: flex-start; background: #202c33; border-top-left-radius: 2px; }
+.b time { display: block; text-align: right; font-size: 11px; color: #8696a0; margin-top: 2px; }
+.b .btns { display: grid; gap: 4px; margin: 8px -4px 2px; }
+.b .btns button { border: 0; border-top: 1px solid #ffffff1a; background: none; color: #53bdeb; font-weight: 600; padding: 9px 4px 5px; font-size: 15px; cursor: pointer; }
+.b .btns button:disabled { color: #8696a0; cursor: default; }
+.escribe { color: #8696a0; font-style: italic; }
+.caja { display: flex; gap: 8px; padding: 8px; background: #111b21; }
+.caja input { flex: 1; border: 0; border-radius: 22px; padding: 11px 16px; background: #202c33; color: #e9edef; font: inherit; }
+.caja input::placeholder { color: #8696a0; }
+.caja button { width: 46px; border: 0; border-radius: 50%; background: #00a884; color: #fff; font-size: 18px; cursor: pointer; }
+.hoja { position: absolute; inset: 0; top: 6%; background: #fff; border-radius: 16px 16px 0 0; display: flex; flex-direction: column; overflow: hidden; transform: translateY(0); transition: transform .35s ease; box-shadow: 0 -6px 30px #000a; }
+.hoja[hidden] { display: flex; transform: translateY(105%); visibility: hidden; }
+.hoja .barra { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #f0f2f5; color: #3b4a54; font-size: 14px; border-bottom: 1px solid #ddd; }
+.hoja .barra button { border: 0; background: none; font-size: 20px; color: #3b4a54; cursor: pointer; }
+.hoja iframe { flex: 1; width: 100%; border: 0; }

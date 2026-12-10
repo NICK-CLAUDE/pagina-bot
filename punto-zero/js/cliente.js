@@ -1,0 +1,174 @@
+// Reserva del cliente: servicio → día y hora → datos → reglas y pago → confirmado.
+const $ = (s) => document.querySelector(s);
+const esc = (t = '') => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const cortes = () => PZ.db.servicios.filter((s) => s.tipo === 'corte');
+const extras = () => PZ.db.servicios.filter((s) => s.tipo === 'extra');
+
+const st = { paso: 1, corte: null, extras: [], dia: null, hora: null, datos: { nombre: '', apellido: '', tel: '', cumple: '', casamiento: '' }, acepto: false, turno: null };
+const elegidos = () => (st.corte ? [st.corte, ...st.extras] : []);
+
+function primerDiaAbierto() {
+  for (let i = 0; i < 21; i++) { const d = PZ.sumarDias(PZ.dia0(), i); if (PZ.abierto(d) && PZ.libres(d, PZ.duracion(elegidos())).some((h) => h.libre)) return d; }
+  return null;
+}
+
+function ir(paso) { st.paso = paso; render(); window.scrollTo({ top: 0 }); }
+
+function pie(boton, habilitado, accion, conTotal = true) {
+  const tot = elegidos().length ? PZ.pesos(PZ.total(elegidos())) : '—';
+  $('#pie').innerHTML = `<div class="dentro">
+    ${st.paso > 1 && st.paso < 5 ? '<button class="btn sec" id="atras" aria-label="Volver">‹</button>' : ''}
+    ${conTotal ? `<div class="total">Total<b>${tot}</b></div>` : ''}
+    <button class="btn" id="seguir" ${habilitado ? '' : 'disabled'}>${boton}</button></div>`;
+  $('#seguir').onclick = accion;
+  if ($('#atras')) $('#atras').onclick = () => ir(st.paso - 1);
+}
+
+const vistas = {
+  1() {
+    const op = (s, check) => `<button class="opcion ${check ? 'check' : ''}" data-id="${s.id}" aria-pressed="${check ? st.extras.includes(s.id) : st.corte === s.id}">
+      <i class="marca-sel"></i><div><b>${esc(s.nombre)}</b><span>${esc(s.detalle)} · ${s.min} min</span></div><div class="precio">${PZ.pesos(s.precio)}</div></button>`;
+    $('#vista').innerHTML = `<h1>¿Qué te hacés?</h1><p class="sub">Elegí el corte y, si querés, sumá extras.</p>
+      <div class="lista" id="cortes">${cortes().map((s) => op(s, false)).join('')}</div>
+      <h2>Extras</h2><div class="lista" id="extras">${extras().map((s) => op(s, true)).join('')}</div>`;
+    $('#cortes').onclick = (e) => { const b = e.target.closest('.opcion'); if (b) { st.corte = b.dataset.id; st.hora = null; render(); } };
+    $('#extras').onclick = (e) => {
+      const b = e.target.closest('.opcion'); if (!b) return;
+      const i = st.extras.indexOf(b.dataset.id); i < 0 ? st.extras.push(b.dataset.id) : st.extras.splice(i, 1); st.hora = null; render();
+    };
+    pie('Elegir día', !!st.corte, () => { st.dia = st.dia || primerDiaAbierto(); ir(2); });
+  },
+  2() {
+    const min = PZ.duracion(elegidos());
+    const dias = Array.from({ length: 14 }, (_, i) => PZ.sumarDias(PZ.dia0(), i));
+    const horas = st.dia ? PZ.libres(st.dia, min) : [];
+    $('#vista').innerHTML = `<h1>¿Cuándo venís?</h1><p class="sub">Tu turno dura ${min} minutos.</p>
+      <div class="dias" id="dias">${dias.map((d) => {
+        const ok = PZ.abierto(d);
+        return `<button class="dia" data-d="${d.toISOString()}" ${ok ? '' : 'disabled'} aria-pressed="${st.dia && PZ.mismoDia(d, st.dia)}">
+          <small>${PZ.diasHasta(d) === 0 ? 'Hoy' : d.toLocaleDateString('es-AR', { weekday: 'short' }).replace('.', '')}</small><b>${d.getDate()}</b><small>${ok ? d.toLocaleDateString('es-AR', { month: 'short' }).replace('.', '') : 'cerrado'}</small></button>`;
+      }).join('')}</div>
+      <h2>Horarios ${st.dia ? 'del ' + PZ.fechaLarga(st.dia).split(',')[0] + ' ' + st.dia.getDate() : ''}</h2>
+      ${horas.length ? `<div id="horas">${[['Mañana', (h) => h.inicio.getHours() < 14], ['Tarde', (h) => h.inicio.getHours() >= 14]].map(([nombre, f]) => {
+        const hs = horas.filter(f); if (!hs.length) return '';
+        return `<p class="franja">${nombre}</p><div class="horas">${hs.map((h) => `<button class="hora" data-h="${h.inicio.toISOString()}" aria-pressed="${st.hora === h.inicio.toISOString()}">${PZ.hora(h.inicio)}</button>`).join('')}</div>`;
+      }).join('')}</div>`
+        : '<p class="vacio">No quedan horarios libres este día. Probá con otro.</p>'}`;
+    $('#dias').onclick = (e) => { const b = e.target.closest('.dia'); if (b && !b.disabled) { st.dia = new Date(b.dataset.d); st.hora = null; render(); } };
+    if ($('#horas')) $('#horas').onclick = (e) => { const b = e.target.closest('.hora'); if (b && !b.disabled) { st.hora = b.dataset.h; render(); } };
+    const sel = $('.dia[aria-pressed="true"]'); if (sel) sel.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    pie('Seguir', !!st.hora, () => ir(3));
+  },
+  3() {
+    const d = st.datos;
+    const conocido = d.tel.replace(/\D/g, '').length >= 8 && PZ.clientePorTel(d.tel);
+    $('#vista').innerHTML = `<h1>Tus datos</h1><p class="sub">Para confirmarte el turno por WhatsApp.</p>
+      ${conocido ? `<p class="aviso-ok">¡Hola de nuevo, ${esc(conocido.nombre)}! Ya tenemos tus datos.</p>` : ''}
+      <div class="campo"><label for="tel">Celular (WhatsApp)</label><input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="11 2345-6789" value="${esc(d.tel)}"></div>
+      <div class="fila"><div class="campo" style="padding-right:6px"><label for="nombre">Nombre</label><input id="nombre" autocomplete="given-name" value="${esc(d.nombre)}"></div>
+      <div class="campo" style="padding-left:6px"><label for="apellido">Apellido</label><input id="apellido" autocomplete="family-name" value="${esc(d.apellido)}"></div></div>
+      <div class="campo"><label for="cumple">Cumpleaños <small>(opcional, hay regalo)</small></label><input id="cumple" type="date" value="${esc(d.cumple)}"></div>
+      <div class="campo"><label for="casamiento">¿Casamiento o evento especial? <small>(opcional)</small></label><input id="casamiento" type="date" value="${esc(d.casamiento)}"></div>`;
+    const valido = () => d.nombre.trim() && d.apellido.trim() && d.tel.replace(/\D/g, '').length >= 8;
+    $('#vista').oninput = (e) => {
+      d[e.target.id] = e.target.value;
+      if (e.target.id === 'tel') {
+        const c = d.tel.replace(/\D/g, '').length >= 8 && PZ.clientePorTel(d.tel);
+        if (c && !d.nombre) { d.nombre = c.nombre; d.apellido = c.apellido; render(); $('#tel').focus(); return; }
+      }
+      $('#seguir').disabled = !valido();
+    };
+    pie('Seguir', valido(), () => ir(4));
+  },
+  4() {
+    const ini = new Date(st.hora);
+    const llegar = new Date(ini.getTime() - 5 * 60000); const limite = new Date(ini.getTime() + PZ.TOLERANCIA_MIN * 60000);
+    $('#vista').innerHTML = `<h1>Confirmá y pagá</h1><p class="sub">Se paga el 100 % ahora para reservar el horario.</p>
+      <div class="ticket"><div class="cuando">${PZ.fechaLarga(ini)}<br>a las ${PZ.hora(ini)}</div>
+        ${elegidos().map((s) => `<div class="linea"><span>${esc(PZ.servicio(s).nombre)}</span><span>${PZ.pesos(PZ.servicio(s).precio)}</span></div>`).join('')}
+        <div class="linea"><span>Total</span><span>${PZ.pesos(PZ.total(elegidos()))}</span></div></div>
+      <h2>Reglas del turno</h2>
+      <div class="reglas"><ul>
+        <li>Llegá <b>5 minutos antes</b> (a las ${PZ.hora(llegar)}).</li>
+        <li>Si llegás <b>más de 10 minutos tarde</b> (después de las ${PZ.hora(limite)}), <b>perdés el turno y lo pagado</b>.</li>
+        <li><b>No hay devolución</b> del dinero.</li></ul></div>
+      <label class="acepto"><input type="checkbox" id="acepto" ${st.acepto ? 'checked' : ''}><span>Leí y acepto las reglas del turno.</span></label>`;
+    $('#acepto').onchange = (e) => { st.acepto = e.target.checked; $('#seguir').disabled = !st.acepto; };
+    pie(`Pagar ${PZ.pesos(PZ.total(elegidos()))}`, st.acepto, abrirPago, false);
+  },
+  5() {
+    const t = st.turno; const ini = new Date(t.inicio);
+    $('#vista').innerHTML = `<div class="centro"><div class="sello" aria-hidden="true">✓</div><h1>¡Turno reservado!</h1><p class="sub">Pagaste ${PZ.pesos(t.total)}. Te esperamos.</p></div>
+      <div class="ticket"><div class="cuando">${PZ.fechaLarga(ini)}<br>a las ${PZ.hora(ini)}</div>
+        ${t.servicios.map((s) => `<div class="linea"><span>${esc(PZ.servicio(s).nombre)}</span><span>${PZ.pesos(PZ.servicio(s).precio)}</span></div>`).join('')}
+        <div class="linea"><span>Pagado</span><span>${PZ.pesos(t.total)}</span></div></div>
+      <div class="recordatorio"><span class="ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="#1E9E5A"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8 0-1.3.7-2 .9-2.3.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg></span><div>Te mandamos un <b>WhatsApp 1 hora antes</b> para recordarte. Llegá a las ${PZ.hora(new Date(ini.getTime() - 5 * 60000))}.</div></div>`;
+    $('#pie').innerHTML = `<div class="dentro"><button class="btn sec" id="cal" style="flex:1">Agendar</button><button class="btn" id="otro">Listo</button></div>`;
+    $('#cal').onclick = () => agendar(t);
+    $('#otro').onclick = () => { Object.assign(st, { paso: 1, corte: null, extras: [], dia: null, hora: null, acepto: false, turno: null }); render(); };
+  },
+};
+
+function abrirPago() {
+  const tot = PZ.pesos(PZ.total(elegidos()));
+  const metodo = (id, t, d) => `<button class="opcion" data-m="${id}" aria-pressed="false"><i class="marca-sel"></i><div><b>${t}</b><span>${d}</span></div><div></div></button>`;
+  $('#capa').innerHTML = `<div class="velo" id="velo"><div class="hoja" role="dialog" aria-modal="true" aria-labelledby="tp">
+    <span class="etiqueta-prueba">Modo prueba: no se cobra nada</span>
+    <h3 id="tp">Pagar ${tot}</h3><p class="sub" style="margin:0">Elegí cómo pagar.</p>
+    <div class="lista" id="metodos">${metodo('mp', 'Mercado Pago', 'Dinero en cuenta o tarjetas guardadas')}${metodo('credito', 'Tarjeta de crédito', 'Visa, Master, Naranja, Amex')}${metodo('debito', 'Tarjeta de débito', 'Cualquier banco')}</div>
+    <button class="btn" id="pagar" style="width:100%" disabled>Pagar ${tot}</button>
+    <div class="centro"><button class="link" id="cancelar">Cancelar</button></div></div></div>`;
+  let elegido = null;
+  $('#metodos').onclick = (e) => { const b = e.target.closest('.opcion'); if (!b) return; elegido = b.dataset.m; document.querySelectorAll('#metodos .opcion').forEach((x) => x.setAttribute('aria-pressed', x === b)); $('#pagar').disabled = false; };
+  $('#cancelar').onclick = () => { $('#capa').innerHTML = ''; };
+  $('#velo').onclick = (e) => { if (e.target.id === 'velo') $('#capa').innerHTML = ''; };
+  $('#pagar').onclick = () => {
+    $('#pagar').disabled = true; $('#pagar').textContent = 'Procesando…';
+    setTimeout(() => confirmar(elegido), 900);
+  };
+  return elegido;
+}
+
+async function confirmar(metodo) {
+  // Se baja lo último de la nube y se revisa otra vez que el horario siga libre (otro cliente pudo tomarlo mientras tanto).
+  try { await PZ.refrescar(); } catch (e) { console.warn('No se pudo refrescar:', e.message); }
+  const ok = PZ.libres(st.dia, PZ.duracion(elegidos())).find((h) => h.inicio.toISOString() === st.hora && h.libre);
+  $('#capa').innerHTML = '';
+  if (!ok) { alert('Ese horario se acaba de ocupar. Elegí otro, no se te cobró nada.'); st.hora = null; ir(2); return; }
+  const d = st.datos;
+  const c = PZ.guardarCliente({ nombre: d.nombre.trim(), apellido: d.apellido.trim(), tel: d.tel.trim(), cumple: d.cumple ? d.cumple.slice(5) : null, casamiento: d.casamiento || null });
+  st.turno = PZ.crearTurno({ cliente: c, servicios: elegidos(), inicio: st.hora });
+  st.turno.pago = metodo;
+  if (window.parent !== window) window.parent.postMessage({ tipo: 'turno', turno: st.turno, nombre: d.nombre.trim() }, '*');
+  ir(5);
+}
+
+function agendar(t) {
+  const f = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', `DTSTART:${f(t.inicio)}`, `DTEND:${f(t.fin)}`, 'SUMMARY:Turno en Punto Zero Barbería',
+    'DESCRIPTION:Llegá 5 minutos antes. Con más de 10 minutos de demora se pierde el turno.', 'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:Turno en Punto Zero', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'turno-punto-zero.ics'; a.click();
+}
+
+function render() {
+  const pasos = 4;
+  $('#barra').style.width = `${Math.min(st.paso, pasos) / pasos * 100}%`;
+  vistas[st.paso]();
+  document.title = st.paso === 5 ? 'Turno reservado · Punto Zero' : 'Punto Zero · Reservá tu turno';
+}
+
+// ?demo=N deja la reserva armada en el paso N (para capturas y para mostrar la app).
+PZ.listo.then(function demo() {
+  const n = new URLSearchParams(location.search).get('demo'); if (!n) return render();
+  st.corte = 'fade'; st.extras = ['cejas'];
+  if (n === '1') { st.extras = ['cejas']; return render(); }
+  st.dia = primerDiaAbierto();
+  const hs = PZ.libres(st.dia, PZ.duracion(elegidos())).filter((h) => h.libre);
+  if (+n >= 3 || n === 'pago' || n === '2h') st.hora = (hs[2] || hs[0]).inicio.toISOString();
+  if (+n >= 3 || n === 'pago') st.datos = { nombre: 'Martín', apellido: 'Gutiérrez', tel: '11 3456-7890', cumple: '1994-03-15', casamiento: '' };
+  if (+n >= 4 || n === 'pago') st.acepto = true;
+  st.paso = n === 'pago' ? 4 : n === '2h' ? 2 : Math.min(+n, 5);
+  if (st.paso === 5) { const c = PZ.guardarCliente({ ...st.datos, cumple: '03-15' }); st.turno = PZ.crearTurno({ cliente: c, servicios: elegidos(), inicio: st.hora }); }
+  render();
+  if (n === 'pago') { abrirPago(); document.querySelector('#metodos .opcion').click(); }
+})();
