@@ -153,6 +153,7 @@ function agendar(t) {
 function render() {
   const pasos = 4;
   $('#barra').style.width = `${Math.min(st.paso, pasos) / pasos * 100}%`;
+  document.querySelector('.cabecera').classList.toggle('hero', st.paso === 1);
   vistas[st.paso]();
   document.title = st.paso === 5 ? 'Turno reservado · Punto Zero' : 'Punto Zero · Reservá tu turno';
 }

@@ -1,23 +1,23 @@
-/* Punto Zero: fondo blanco, botones negros (como Booksy o Fresha) y el poste de barbero (rojo y azul)
-   como único gesto de color. --primario = botones y selección; --sobre-primario = texto encima;
-   --hueso = texto principal; --cuero = tarjetas; --acento = rojo del poste para avisos y cifras. */
+/* Punto Zero: noche de barbería. Fondo carbón, dorado del logo para acciones y precios,
+   y el poste (rojo y azul) como gesto de color. --primario = botones y selección; --sobre-primario = texto encima;
+   --hueso = texto principal; --cuero = tarjetas; --acento = avisos y cifras. */
 :root {
-  --fondo: #FFFFFF;
-  --sobre-primario: #FFFFFF;
-  --cuero: #F5F5F7;
-  --cuero-2: #EBEBEF;
-  --borde: #E1E1E6;
-  --primario: #141518;
-  --acento: #C0322B;
-  --hueso: #141518;
-  --hueso-2: #6B6F78;
-  --rojo: #C0322B;
-  --azul: #2E5AA8;
-  --verde: #1E9E5A;
+  --fondo: #100E0C;
+  --sobre-primario: #1A1206;
+  --cuero: #1B1815;
+  --cuero-2: #26221D;
+  --borde: #332D26;
+  --primario: #E2AE4A;
+  --acento: #F0685C;
+  --hueso: #F6F1E7;
+  --hueso-2: #A79F92;
+  --rojo: #D23B32;
+  --azul: #7FA8F0;
+  --verde: #2FB56B;
   --display: 'Big Shoulders Display', 'Oswald', Impact, sans-serif;
   --texto: 'Barlow', system-ui, sans-serif;
-  --poste: repeating-linear-gradient(-45deg, var(--rojo) 0 10px, #fff 10px 20px, var(--azul) 20px 30px, #fff 30px 40px);
-  color-scheme: light;
+  --poste: repeating-linear-gradient(-45deg, #D23B32 0 10px, #F6F1E7 10px 20px, #2E5AA8 20px 30px, #F6F1E7 30px 40px);
+  color-scheme: dark;
 }
 * { box-sizing: border-box; margin: 0; }
 html { -webkit-text-size-adjust: 100%; }
@@ -60,7 +60,7 @@ h2 { font-size: 26px; margin: 26px 20px 12px; color: var(--hueso); }
 .opcion .precio { font-weight: 700; font-size: 19px; white-space: nowrap; }
 .opcion .marca-sel { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--borde); display: grid; place-items: center; }
 .opcion.check .marca-sel { border-radius: 8px; }
-.opcion[aria-pressed="true"] { border-color: var(--primario); background: #fff; box-shadow: 0 6px 18px -10px rgba(20,21,24,.45); }
+.opcion[aria-pressed="true"] { border-color: var(--primario); background: linear-gradient(135deg, #3A2C12, #1B1815 70%); box-shadow: 0 10px 30px -14px rgba(226,174,74,.7); }
 .opcion[aria-pressed="true"] .marca-sel { background: var(--primario); border-color: var(--primario); color: var(--sobre-primario); }
 .opcion[aria-pressed="true"] .marca-sel::after { content: '✓'; font-weight: 800; font-size: 17px; }
 
@@ -89,10 +89,10 @@ h2 { font-size: 26px; margin: 26px 20px 12px; color: var(--hueso); }
 .campo input, .campo select { width: 100%; padding: 15px 16px; border-radius: 12px; border: 2px solid var(--borde); background: var(--cuero); font-size: 19px; }
 .campo input:focus, .campo select:focus { border-color: var(--primario); outline: none; }
 .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
-.aviso-ok { margin: 0 20px 14px; padding: 12px 16px; border-radius: 12px; background: #E8F3E8; color: #1F5130; }
+.aviso-ok { margin: 0 20px 14px; padding: 12px 16px; border-radius: 12px; background: #14291C; color: #A8E6BF; }
 
 /* Reglas */
-.reglas { margin: 0 20px; padding: 18px; border-radius: 14px; background: #FFF5F4; border: 2px solid #F2C4BF; }
+.reglas { margin: 0 20px; padding: 18px; border-radius: 14px; background: #241413; border: 2px solid #5A2A26; }
 .reglas h3 { font-family: var(--display); font-size: 24px; margin-bottom: 10px; color: var(--acento); }
 .reglas li { margin: 0 0 10px 0; padding-left: 4px; }
 .reglas ul { padding-left: 22px; }
@@ -100,14 +100,14 @@ h2 { font-size: 26px; margin: 26px 20px 12px; color: var(--hueso); }
 .acepto input { width: 28px; height: 28px; flex: none; accent-color: var(--primario); margin-top: 1px; }
 
 /* Resumen / ticket */
-.ticket { margin: 0 20px; padding: 18px; border-radius: 14px; background: #FAFAFB; color: var(--hueso); border: 2px solid var(--borde); position: relative; overflow: hidden; }
+.ticket { margin: 0 20px; padding: 18px; border-radius: 14px; background: var(--cuero); color: var(--hueso); border: 2px solid var(--borde); position: relative; overflow: hidden; }
 .ticket::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 8px; border-radius: 14px 14px 0 0; background: var(--poste); }
-.ticket .linea { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #c7b9a0; }
+.ticket .linea { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #4A4136; }
 .ticket .linea:last-child { border: 0; font-weight: 800; font-size: 22px; padding-top: 12px; }
 .ticket .cuando { font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1.05; padding: 10px 0 8px; }
 
 /* Barra inferior con el botón principal */
-.pie { position: fixed; left: 0; right: 0; bottom: 0; background: linear-gradient(rgba(255,255,255,0), var(--fondo) 28%); padding: 26px 0 max(16px, env(safe-area-inset-bottom)); }
+.pie { position: fixed; left: 0; right: 0; bottom: 0; background: linear-gradient(rgba(16,14,12,0), var(--fondo) 28%); padding: 26px 0 max(16px, env(safe-area-inset-bottom)); }
 .pie .dentro { max-width: 480px; margin: 0 auto; padding: 0 20px; display: flex; gap: 12px; align-items: center; }
 .pie .total { flex: none; font-size: 15px; color: var(--hueso-2); line-height: 1.2; }
 .pie .total b { display: block; font-size: 22px; color: var(--hueso); }
@@ -115,7 +115,7 @@ h2 { font-size: 26px; margin: 26px 20px 12px; color: var(--hueso); }
   flex: 1; min-height: 60px; padding: 0 22px; border: 0; border-radius: 14px; background: var(--primario); color: var(--sobre-primario);
   font-weight: 700; font-size: 20px; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
 }
-.btn:disabled { background: var(--cuero-2); color: #A3A6AE; cursor: not-allowed; }
+.btn:disabled { background: var(--cuero-2); color: #6F685E; cursor: not-allowed; }
 .btn.sec { background: transparent; color: var(--hueso); border: 2px solid var(--borde); flex: none; }
 .btn.chico { min-height: 48px; font-size: 17px; padding: 0 16px; }
 .btn.wsp { background: #1FAF5A; color: #fff; }
@@ -123,18 +123,18 @@ h2 { font-size: 26px; margin: 26px 20px 12px; color: var(--hueso); }
 .link { background: none; border: 0; color: var(--azul); text-decoration: underline; padding: 8px; font-size: 17px; }
 
 /* Ventana de pago (modo prueba) */
-.velo { position: fixed; inset: 0; background: rgba(26, 21, 17, .45); display: grid; align-items: end; z-index: 10; }
+.velo { position: fixed; inset: 0; background: rgba(0, 0, 0, .7); display: grid; align-items: end; z-index: 10; }
 .hoja { box-shadow: 0 -10px 40px rgba(0,0,0,.15); max-width: 480px; width: 100%; margin: 0 auto; background: var(--fondo); border-radius: 22px 22px 0 0; padding: 22px 20px max(22px, env(safe-area-inset-bottom)); animation: subir .25s ease-out; }
 @keyframes subir { from { transform: translateY(40px); opacity: 0; } }
 .hoja h3 { font-family: var(--display); font-size: 28px; margin-bottom: 4px; }
 .hoja .lista { padding: 14px 0; }
-.etiqueta-prueba { display: inline-block; font-size: 13px; padding: 3px 10px; border-radius: 99px; background: #EAF0FB; color: var(--azul); }
+.etiqueta-prueba { display: inline-block; font-size: 13px; padding: 3px 10px; border-radius: 99px; background: #1B2740; color: var(--azul); }
 
 /* Confirmación */
 .sello { width: 108px; height: 108px; margin: 10px auto 14px; border-radius: 50%; display: grid; place-items: center; background: var(--primario); color: var(--sobre-primario); font-size: 58px; font-weight: 800; animation: sello .5s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes sello { from { transform: scale(.3) rotate(-20deg); opacity: 0; } }
 .centro { text-align: center; }
-.recordatorio { display: flex; gap: 14px; align-items: center; margin: 16px 20px 0; padding: 16px; border-radius: 14px; background: #E7F6EC; border: 2px solid #9FD3B0; }
+.recordatorio { display: flex; gap: 14px; align-items: center; margin: 16px 20px 0; padding: 16px; border-radius: 14px; background: #14291C; border: 2px solid #2C5B3F; }
 .recordatorio .ico { font-size: 30px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
@@ -150,3 +150,22 @@ h1, h2 { text-wrap: balance; }
 @media (hover: hover) { .btn:not(:disabled):hover { filter: brightness(1.25); } .opcion:hover, .dia:not(:disabled):hover, .hora:not(:disabled):hover, .persona:hover { border-color: var(--primario); } }
 .franja { margin: 16px 20px 8px; font-weight: 700; font-size: 16px; color: var(--hueso-2); }
 .franja:first-child { margin-top: 0; }
+
+/* Estilo: encabezado grande, títulos en mayúscula y botones con brillo */
+body { background: radial-gradient(120% 45% at 50% 0, #2A2013 0, var(--fondo) 70%) var(--fondo) no-repeat; }
+.cabecera.hero { flex-direction: column; text-align: center; gap: 8px; padding: 24px 20px 18px; }
+.cabecera.hero img { width: 112px; height: 112px; border-radius: 50%; box-shadow: 0 0 0 2px var(--primario), 0 14px 40px -10px rgba(226,174,74,.55); }
+.cabecera.hero .marca { font-size: 44px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; }
+.cabecera.hero .marca small { color: var(--primario); font-size: 13px; letter-spacing: .28em; text-transform: uppercase; margin-top: 4px; }
+h1, h2 { text-transform: uppercase; font-weight: 900; }
+h1 { font-size: 42px; }
+.progreso { height: 6px; margin-bottom: 18px; }
+.opcion { border-width: 1px; border-radius: 18px; }
+.opcion b { text-transform: uppercase; font-family: var(--display); font-weight: 800; font-size: 23px; letter-spacing: .02em; }
+.opcion .precio { color: var(--primario); font-family: var(--display); font-weight: 800; font-size: 26px; }
+.dia, .hora, .campo input, .campo select, .ticket { border-width: 1px; }
+.btn { border-radius: 16px; text-transform: uppercase; letter-spacing: .04em; font-family: var(--display); font-weight: 800; font-size: 23px; }
+.btn:not(:disabled):not(.sec):not(.wsp):not(.wsp-ico):not(.rojo) { box-shadow: 0 12px 28px -12px rgba(226,174,74,.75); }
+.btn.chico { font-size: 19px; }
+.pie .total b { font-family: var(--display); font-size: 30px; color: var(--primario); }
+@media (hover: hover) { .btn:not(:disabled):hover { filter: brightness(1.08); } }
