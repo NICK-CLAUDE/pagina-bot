@@ -45,7 +45,7 @@ window.addEventListener('message', (e) => {
 function confirmado(t, nombre) {
   ultimo = t;
   const serv = t.servicios.map((s) => PZ.servicio(s).nombre).join(' + ');
-  return bot(`✅ Pago recibido: ${PZ.pesos(t.total ?? PZ.total(t.servicios))}\nListo ${esc(nombre)}, tu turno quedó confirmado para el ${PZ.fechaLarga(t.inicio).toLowerCase()} a las ${PZ.hora(new Date(t.inicio))} 👍\n💈 ${esc(serv)}\n📍 ${DIR}\nTe escribo 24 h y 1 h antes para recordarte.`,
+  return bot(`✅ Pago recibido: ${PZ.pesos(t.total ?? PZ.total(t.servicios))}\nListo ${esc(nombre)}, tu turno quedó confirmado para el ${PZ.fechaLarga(t.inicio).toLowerCase()} a las ${PZ.hora(new Date(t.inicio))} 👍\n💈 ${esc(serv)}\n📍 ${DIR}\nTe escribo 1 h antes para recordarte.`,
     [['ubi', '📍 Cómo llegar'], ['barbero', '💬 Hablar con el barbero']], 1800);
 }
 
