@@ -2,15 +2,15 @@
    y el poste (rojo y azul) como gesto de color. --primario = botones y selección; --sobre-primario = texto encima;
    --hueso = texto principal; --cuero = tarjetas; --acento = avisos y cifras. */
 :root {
-  --fondo: #141A2E;
-  --sobre-primario: #FFFFFF;
-  --cuero: #1E2540;
-  --cuero-2: #273050;
-  --borde: #39426A;
-  --primario: #F36B1F;
+  --fondo: #100E0C;
+  --sobre-primario: #1A1206;
+  --cuero: #1B1815;
+  --cuero-2: #26221D;
+  --borde: #332D26;
+  --primario: #E2AE4A;
   --acento: #F0685C;
   --hueso: #F6F1E7;
-  --hueso-2: #B4B9CE;
+  --hueso-2: #A79F92;
   --rojo: #D23B32;
   --azul: #7FA8F0;
   --verde: #2FB56B;
@@ -60,7 +60,7 @@ h2 { font-size: 26px; margin: 26px 20px 12px; color: var(--hueso); }
 .opcion .precio { font-weight: 700; font-size: 19px; white-space: nowrap; }
 .opcion .marca-sel { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--borde); display: grid; place-items: center; }
 .opcion.check .marca-sel { border-radius: 8px; }
-.opcion[aria-pressed="true"] { border-color: var(--primario); background: linear-gradient(135deg, #5A3020, #1E2540 70%); box-shadow: 0 10px 30px -14px rgba(243,107,31,.7); }
+.opcion[aria-pressed="true"] { border-color: var(--primario); background: linear-gradient(135deg, #3A2C12, #1B1815 70%); box-shadow: 0 10px 30px -14px rgba(226,174,74,.7); }
 .opcion[aria-pressed="true"] .marca-sel { background: var(--primario); border-color: var(--primario); color: var(--sobre-primario); }
 .opcion[aria-pressed="true"] .marca-sel::after { content: '✓'; font-weight: 800; font-size: 17px; }
 
@@ -102,12 +102,12 @@ h2 { font-size: 26px; margin: 26px 20px 12px; color: var(--hueso); }
 /* Resumen / ticket */
 .ticket { margin: 0 20px; padding: 18px; border-radius: 14px; background: var(--cuero); color: var(--hueso); border: 2px solid var(--borde); position: relative; overflow: hidden; }
 .ticket::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 8px; border-radius: 14px 14px 0 0; background: var(--poste); }
-.ticket .linea { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #454E77; }
+.ticket .linea { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #4A4136; }
 .ticket .linea:last-child { border: 0; font-weight: 800; font-size: 22px; padding-top: 12px; }
 .ticket .cuando { font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1.05; padding: 10px 0 8px; }
 
 /* Barra inferior con el botón principal */
-.pie { position: fixed; left: 0; right: 0; bottom: 0; background: linear-gradient(rgba(20,26,46,0), var(--fondo) 28%); padding: 26px 0 max(16px, env(safe-area-inset-bottom)); }
+.pie { position: fixed; left: 0; right: 0; bottom: 0; background: linear-gradient(rgba(16,14,12,0), var(--fondo) 28%); padding: 26px 0 max(16px, env(safe-area-inset-bottom)); }
 .pie .dentro { max-width: 480px; margin: 0 auto; padding: 0 20px; display: flex; gap: 12px; align-items: center; }
 .pie .total { flex: none; font-size: 15px; color: var(--hueso-2); line-height: 1.2; }
 .pie .total b { display: block; font-size: 22px; color: var(--hueso); }
@@ -115,7 +115,7 @@ h2 { font-size: 26px; margin: 26px 20px 12px; color: var(--hueso); }
   flex: 1; min-height: 60px; padding: 0 22px; border: 0; border-radius: 14px; background: var(--primario); color: var(--sobre-primario);
   font-weight: 700; font-size: 20px; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
 }
-.btn:disabled { background: var(--cuero-2); color: #6C7396; cursor: not-allowed; }
+.btn:disabled { background: var(--cuero-2); color: #6F685E; cursor: not-allowed; }
 .btn.sec { background: transparent; color: var(--hueso); border: 2px solid var(--borde); flex: none; }
 .btn.chico { min-height: 48px; font-size: 17px; padding: 0 16px; }
 .btn.wsp { background: #1FAF5A; color: #fff; }
@@ -152,9 +152,9 @@ h1, h2 { text-wrap: balance; }
 .franja:first-child { margin-top: 0; }
 
 /* Estilo: encabezado grande, títulos en mayúscula y botones con brillo */
-body { background: radial-gradient(120% 45% at 50% 0, #6E3416 0, var(--fondo) 70%) var(--fondo) no-repeat; }
+body { background: radial-gradient(120% 45% at 50% 0, #2A2013 0, var(--fondo) 70%) var(--fondo) no-repeat; }
 .cabecera.hero { flex-direction: column; text-align: center; gap: 8px; padding: 24px 20px 18px; }
-.cabecera.hero img { width: 112px; height: 112px; border-radius: 50%; box-shadow: 0 0 0 2px var(--primario), 0 14px 40px -10px rgba(243,107,31,.55); }
+.cabecera.hero img { width: 112px; height: 112px; border-radius: 50%; box-shadow: 0 0 0 2px var(--primario), 0 14px 40px -10px rgba(226,174,74,.55); }
 .cabecera.hero .marca { font-size: 44px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; }
 .cabecera.hero .marca small { color: var(--primario); font-size: 13px; letter-spacing: .28em; text-transform: uppercase; margin-top: 4px; }
 h1, h2 { text-transform: uppercase; font-weight: 900; }
@@ -165,7 +165,7 @@ h1 { font-size: 42px; }
 .opcion .precio { color: var(--primario); font-family: var(--display); font-weight: 800; font-size: 26px; }
 .dia, .hora, .campo input, .campo select, .ticket { border-width: 1px; }
 .btn { border-radius: 16px; text-transform: uppercase; letter-spacing: .04em; font-family: var(--display); font-weight: 800; font-size: 23px; }
-.btn:not(:disabled):not(.sec):not(.wsp):not(.wsp-ico):not(.rojo) { box-shadow: 0 12px 28px -12px rgba(243,107,31,.75); }
+.btn:not(:disabled):not(.sec):not(.wsp):not(.wsp-ico):not(.rojo) { box-shadow: 0 12px 28px -12px rgba(226,174,74,.75); }
 .btn.chico { font-size: 19px; }
 .pie .total b { font-family: var(--display); font-size: 30px; color: var(--primario); }
 @media (hover: hover) { .btn:not(:disabled):hover { filter: brightness(1.08); } }

@@ -30,7 +30,7 @@ function accion(a) {
 }
 
 function abrirHoja() {
-  $('#marco').src = 'index.html?wa=1';
+  $('#marco').src = 'index.html?wa=1&tel=2974123456'; // número de ejemplo: así llega ya cargado
   $('#hoja').hidden = false;
 }
 function cerrarHoja() { $('#hoja').hidden = true; }

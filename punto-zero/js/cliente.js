@@ -11,6 +11,13 @@ const FLECHA = '<span class="flecha" aria-hidden="true">→</span>';
 const chip = (dato) => `<div class="chip"><img src="img/barbero-cara.webp" alt=""><div><small>${dato}</small><b>${esc(BARBERO.nombre)}</b></div></div>`;
 
 const st = { paso: 0, corte: null, extras: [], dia: null, hora: null, datos: { nombre: '', apellido: '', tel: '', cumple: '', casamiento: '' }, acepto: false, turno: null };
+// Datos que ya se saben: el teléfono llega en el link (?tel=) y lo demás queda guardado en el celu del cliente.
+const TEL_LINK = (new URLSearchParams(location.search).get('tel') || '').replace(/[^\d+]/g, '');
+try { Object.assign(st.datos, JSON.parse(localStorage.getItem('pz_yo')) || {}); } catch { /* sin datos guardados */ }
+if (TEL_LINK) {
+  if (st.datos.tel && st.datos.tel.replace(/\D/g, '') !== TEL_LINK.replace(/\D/g, '')) Object.assign(st.datos, { nombre: '', apellido: '', cumple: '' });
+  st.datos.tel = TEL_LINK;
+}
 const elegidos = () => (st.corte ? [st.corte, ...st.extras] : []);
 
 function primerDiaAbierto() {
@@ -83,14 +90,13 @@ const vistas = {
   3() {
     const d = st.datos;
     const conocido = d.tel.replace(/\D/g, '').length >= 8 && PZ.clientePorTel(d.tel);
-    $('#vista').innerHTML = `<h1>Tus datos</h1><p class="sub">Para confirmarte el turno por WhatsApp.</p>
+    $('#vista').innerHTML = `<h1>Tus datos</h1><p class="sub">${TEL_LINK ? 'Solo faltan estos datos.' : 'Para confirmarte el turno por WhatsApp.'}</p>
       ${conocido ? `<p class="aviso-ok">¡Hola de nuevo, ${esc(conocido.nombre)}! Ya tenemos tus datos.</p>` : ''}
-      <div class="campo"><label for="tel">Celular (WhatsApp)</label><input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="11 2345-6789" value="${esc(d.tel)}"></div>
-      <div class="fila"><div class="campo" style="padding-right:6px"><label for="nombre">Nombre</label><input id="nombre" autocomplete="given-name" value="${esc(d.nombre)}"></div>
-      <div class="campo" style="padding-left:6px"><label for="apellido">Apellido</label><input id="apellido" autocomplete="family-name" value="${esc(d.apellido)}"></div></div>
-      <div class="campo"><label for="cumple">Cumpleaños <small>(opcional, hay regalo)</small></label><input id="cumple" type="date" value="${esc(d.cumple)}"></div>
-      <div class="campo"><label for="casamiento">¿Casamiento o evento especial? <small>(opcional)</small></label><input id="casamiento" type="date" value="${esc(d.casamiento)}"></div>`;
-    const valido = () => d.nombre.trim() && d.apellido.trim() && d.tel.replace(/\D/g, '').length >= 8;
+      ${TEL_LINK ? `<p class="aviso-ok">✓ Tu WhatsApp: ${esc(d.tel)}</p>` : `<div class="campo"><label for="tel">Celular (WhatsApp)</label><input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="297 412-3456" value="${esc(d.tel)}"></div>`}
+      <div class="campo"><label for="nombre">Nombre</label><input id="nombre" autocomplete="given-name" value="${esc(d.nombre)}"></div>
+      <div class="campo"><label for="apellido">Apellido</label><input id="apellido" autocomplete="family-name" value="${esc(d.apellido)}"></div>
+      <div class="campo"><label for="cumple">Fecha de cumpleaños <small>(hay regalo)</small></label><input id="cumple" type="date" value="${esc(d.cumple)}"></div>`;
+    const valido = () => d.nombre.trim() && d.apellido.trim() && d.cumple && d.tel.replace(/\D/g, '').length >= 8;
     $('#vista').oninput = (e) => {
       d[e.target.id] = e.target.value;
       if (e.target.id === 'tel') {
@@ -159,6 +165,7 @@ async function confirmar(metodo) {
   const c = PZ.guardarCliente({ nombre: d.nombre.trim(), apellido: d.apellido.trim(), tel: d.tel.trim(), cumple: d.cumple ? d.cumple.slice(5) : null, casamiento: d.casamiento || null });
   st.turno = PZ.crearTurno({ cliente: c, servicios: elegidos(), inicio: st.hora });
   st.turno.pago = metodo;
+  localStorage.setItem('pz_yo', JSON.stringify({ tel: d.tel, nombre: d.nombre, apellido: d.apellido, cumple: d.cumple }));
   if (window.parent !== window) window.parent.postMessage({ tipo: 'turno', turno: st.turno, nombre: d.nombre.trim() }, '*');
   barrer('¡Turno reservado!', () => ir(5));
 }
@@ -173,11 +180,15 @@ function agendar(t) {
 // Cortina naranja entre pantallas, como en una app.
 function barrer(texto, luego) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return luego();
-  const c = document.createElement('div'); c.className = 'cortina'; c.textContent = texto; document.body.append(c);
+  const c = document.createElement('div'); c.className = 'cortina'; c.innerHTML = `<span>${texto}</span>`; document.body.append(c);
   setTimeout(luego, 550); setTimeout(() => c.remove(), 1300);
 }
 
+let pasoVisto = null;
 function render() {
+  // La animación de entrada solo al cambiar de pantalla, no en cada toque.
+  $('#vista').classList.remove('entra');
+  if (pasoVisto !== st.paso) { pasoVisto = st.paso; void $('#vista').offsetWidth; $('#vista').classList.add('entra'); }
   document.body.classList.toggle('en-portada', st.paso === 0);
   $('#pasos').hidden = st.paso < 1 || st.paso > 4;
   $('#paso-n').textContent = `Paso ${st.paso}/4`;
