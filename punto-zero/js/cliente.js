@@ -4,7 +4,13 @@ const esc = (t = '') => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<
 const cortes = () => PZ.db.servicios.filter((s) => s.tipo === 'corte');
 const extras = () => PZ.db.servicios.filter((s) => s.tipo === 'extra');
 
-const st = { paso: 1, corte: null, extras: [], dia: null, hora: null, datos: { nombre: '', apellido: '', tel: '', cumple: '', casamiento: '' }, acepto: false, turno: null };
+// Datos del barbero y fotos. Las fotos son de ejemplo (Pexels, uso libre): reemplazar los archivos de img/ por las reales.
+const BARBERO = { nombre: 'Punto Zero', rol: 'Barbero profesional', whatsapp: '' }; // whatsapp: '549...' muestra "Ayuda por WhatsApp"
+const FOTOS = { clasico: 'Tijera y máquina', fade: 'Degradé a máquina', barba: 'Barba con tijera', solobarba: 'Perfilado a navaja', diseno: 'Diseños y líneas' };
+const FLECHA = '<span class="flecha" aria-hidden="true">→</span>';
+const chip = (dato) => `<div class="chip"><img src="img/barbero-cara.webp" alt=""><div><small>${dato}</small><b>${esc(BARBERO.nombre)}</b></div></div>`;
+
+const st = { paso: 0, corte: null, extras: [], dia: null, hora: null, datos: { nombre: '', apellido: '', tel: '', cumple: '', casamiento: '' }, acepto: false, turno: null };
 const elegidos = () => (st.corte ? [st.corte, ...st.extras] : []);
 
 function primerDiaAbierto() {
@@ -17,18 +23,33 @@ function ir(paso) { st.paso = paso; render(); window.scrollTo({ top: 0 }); }
 function pie(boton, habilitado, accion, conTotal = true) {
   const tot = elegidos().length ? PZ.pesos(PZ.total(elegidos())) : '—';
   $('#pie').innerHTML = `<div class="dentro">
-    ${st.paso > 1 && st.paso < 5 ? '<button class="btn sec" id="atras" aria-label="Volver">‹</button>' : ''}
-    ${conTotal ? `<div class="total">Total<b>${tot}</b></div>` : ''}
-    <button class="btn" id="seguir" ${habilitado ? '' : 'disabled'}>${boton}</button></div>`;
+    ${st.paso > 0 && st.paso < 5 ? '<button class="btn sec" id="atras" aria-label="Volver">‹</button>' : ''}
+    <button class="btn" id="seguir" ${habilitado ? '' : 'disabled'}><span>${boton}${conTotal && elegidos().length ? ' · ' + tot : ''}</span>${FLECHA}</button></div>`;
   $('#seguir').onclick = accion;
   if ($('#atras')) $('#atras').onclick = () => ir(st.paso - 1);
 }
 
 const vistas = {
+  0() {
+    $('#vista').innerHTML = `<div class="portada">
+      <div class="fondo-letras" aria-hidden="true">ZERO</div>
+      <img class="barbero" src="img/barbero.webp" alt="Foto del barbero">
+      <div class="vertical">${esc(BARBERO.nombre)}</div>
+      <p class="rol">${esc(BARBERO.rol)}</p>
+      <span class="ejemplo">Foto de ejemplo</span>
+      <h1>Tu corte, sin esperas</h1></div>`;
+    $('#pie').innerHTML = `<div class="dentro columna"><button class="btn" id="seguir"><span>Agendar turno</span>${FLECHA}</button>
+      ${BARBERO.whatsapp ? `<a class="ayuda" href="https://wa.me/${BARBERO.whatsapp}">Ayuda por WhatsApp</a>` : ''}</div>`;
+    $('#seguir').onclick = () => barrer('¡Vamos!', () => ir(1));
+  },
   1() {
-    const op = (s, check) => `<button class="opcion ${check ? 'check' : ''}" data-id="${s.id}" aria-pressed="${check ? st.extras.includes(s.id) : st.corte === s.id}">
-      <i class="marca-sel"></i><div><b>${esc(s.nombre)}</b><span>${esc(s.detalle)} · ${s.min} min</span></div><div class="precio">${PZ.pesos(s.precio)}</div></button>`;
-    $('#vista').innerHTML = `<h1>¿Qué te hacés?</h1><p class="sub">Elegí el corte y, si querés, sumá extras.</p>
+    const op = (s, check) => {
+      const sel = check ? st.extras.includes(s.id) : st.corte === s.id;
+      return `<button class="opcion ${check ? 'check' : ''}" data-id="${s.id}" aria-pressed="${sel}">
+      <i class="marca-sel"></i><div><b>${esc(s.nombre)}</b><span>${esc(s.detalle)}</span></div><div class="precio">${PZ.pesos(s.precio)}<small>${s.min} min</small></div>
+      ${sel && FOTOS[s.id] ? `<figure><img src="img/fotos/${s.id}.webp" alt=""><figcaption>${FOTOS[s.id]}</figcaption></figure>` : ''}</button>`;
+    };
+    $('#vista').innerHTML = `${chip('Tu barbero')}<h1>Elegí tu servicio</h1>
       <div class="lista" id="cortes">${cortes().map((s) => op(s, false)).join('')}</div>
       <h2>Extras</h2><div class="lista" id="extras">${extras().map((s) => op(s, true)).join('')}</div>`;
     $('#cortes').onclick = (e) => { const b = e.target.closest('.opcion'); if (b) { st.corte = b.dataset.id; st.hora = null; render(); } };
@@ -36,13 +57,13 @@ const vistas = {
       const b = e.target.closest('.opcion'); if (!b) return;
       const i = st.extras.indexOf(b.dataset.id); i < 0 ? st.extras.push(b.dataset.id) : st.extras.splice(i, 1); st.hora = null; render();
     };
-    pie('Elegir día', !!st.corte, () => { st.dia = st.dia || primerDiaAbierto(); ir(2); });
+    pie('Continuar', !!st.corte, () => { st.dia = st.dia || primerDiaAbierto(); ir(2); });
   },
   2() {
     const min = PZ.duracion(elegidos());
     const dias = Array.from({ length: 14 }, (_, i) => PZ.sumarDias(PZ.dia0(), i));
     const horas = st.dia ? PZ.libres(st.dia, min) : [];
-    $('#vista').innerHTML = `<h1>¿Cuándo venís?</h1><p class="sub">Tu turno dura ${min} minutos.</p>
+    $('#vista').innerHTML = `${chip(elegidos().map((s) => esc(PZ.servicio(s).nombre)).join(' + ') + ' · ' + min + ' min')}<h1>¿Cuándo venís?</h1>
       <div class="dias" id="dias">${dias.map((d) => {
         const ok = PZ.abierto(d);
         return `<button class="dia" data-d="${d.toISOString()}" ${ok ? '' : 'disabled'} aria-pressed="${st.dia && PZ.mismoDia(d, st.dia)}">
@@ -57,7 +78,7 @@ const vistas = {
     $('#dias').onclick = (e) => { const b = e.target.closest('.dia'); if (b && !b.disabled) { st.dia = new Date(b.dataset.d); st.hora = null; render(); } };
     if ($('#horas')) $('#horas').onclick = (e) => { const b = e.target.closest('.hora'); if (b && !b.disabled) { st.hora = b.dataset.h; render(); } };
     const sel = $('.dia[aria-pressed="true"]'); if (sel) sel.scrollIntoView({ inline: 'nearest', block: 'nearest' });
-    pie('Seguir', !!st.hora, () => ir(3));
+    pie('Continuar', !!st.hora, () => ir(3));
   },
   3() {
     const d = st.datos;
@@ -78,15 +99,16 @@ const vistas = {
       }
       $('#seguir').disabled = !valido();
     };
-    pie('Seguir', valido(), () => ir(4));
+    pie('Continuar', valido(), () => ir(4));
   },
   4() {
     const ini = new Date(st.hora);
     const llegar = new Date(ini.getTime() - 5 * 60000); const limite = new Date(ini.getTime() + PZ.TOLERANCIA_MIN * 60000);
-    $('#vista').innerHTML = `<h1>Confirmá y pagá</h1><p class="sub">Se paga el 100 % ahora para reservar el horario.</p>
-      <div class="ticket"><div class="cuando">${PZ.fechaLarga(ini)}<br>a las ${PZ.hora(ini)}</div>
+    $('#vista').innerHTML = `<h1>Revisá tu turno</h1><p class="sub">Se paga el 100 % ahora para reservar el horario.</p>
+      <div class="ficha"><div class="arriba"><small>Tu barbero</small><b>${esc(BARBERO.nombre)}</b><img src="img/barbero.webp" alt=""><div class="reloj">${PZ.hora(ini)}<span>hs</span></div></div>
+        <div class="linea"><span>Día</span><span>${PZ.fechaLarga(ini)}</span></div>
         ${elegidos().map((s) => `<div class="linea"><span>${esc(PZ.servicio(s).nombre)}</span><span>${PZ.pesos(PZ.servicio(s).precio)}</span></div>`).join('')}
-        <div class="linea"><span>Total</span><span>${PZ.pesos(PZ.total(elegidos()))}</span></div></div>
+        <div class="linea total"><span>Total</span><span>${PZ.pesos(PZ.total(elegidos()))}</span></div></div>
       <h2>Reglas del turno</h2>
       <div class="reglas"><ul>
         <li>Llegá <b>5 minutos antes</b> (a las ${PZ.hora(llegar)}).</li>
@@ -98,14 +120,12 @@ const vistas = {
   },
   5() {
     const t = st.turno; const ini = new Date(t.inicio);
-    $('#vista').innerHTML = `<div class="centro"><div class="sello" aria-hidden="true">✓</div><h1>¡Turno reservado!</h1><p class="sub">Pagaste ${PZ.pesos(t.total)}. Te esperamos.</p></div>
-      <div class="ticket"><div class="cuando">${PZ.fechaLarga(ini)}<br>a las ${PZ.hora(ini)}</div>
-        ${t.servicios.map((s) => `<div class="linea"><span>${esc(PZ.servicio(s).nombre)}</span><span>${PZ.pesos(PZ.servicio(s).precio)}</span></div>`).join('')}
-        <div class="linea"><span>Pagado</span><span>${PZ.pesos(t.total)}</span></div></div>
+    $('#vista').innerHTML = `<div class="centro"><div class="sello" aria-hidden="true">✓</div><h1>¡Listo, ${esc(st.datos.nombre.trim())}!</h1><p class="sub">Tu turno quedó reservado. Pagaste ${PZ.pesos(t.total)}.</p></div>
+      <div class="mini"><img src="img/barbero-cara.webp" alt=""><div><b>${PZ.hora(ini)} hs</b><span>${PZ.fechaLarga(ini)}</span><span>${t.servicios.map((s) => esc(PZ.servicio(s).nombre)).join(' + ')}</span></div></div>
       <div class="recordatorio"><span class="ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="#1E9E5A"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8 0-1.3.7-2 .9-2.3.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg></span><div>Te mandamos un <b>WhatsApp 1 hora antes</b> para recordarte. Llegá a las ${PZ.hora(new Date(ini.getTime() - 5 * 60000))}.</div></div>`;
     $('#pie').innerHTML = `<div class="dentro"><button class="btn sec" id="cal" style="flex:1">Agendar</button><button class="btn" id="otro">Listo</button></div>`;
     $('#cal').onclick = () => agendar(t);
-    $('#otro').onclick = () => { Object.assign(st, { paso: 1, corte: null, extras: [], dia: null, hora: null, acepto: false, turno: null }); render(); };
+    $('#otro').onclick = () => { Object.assign(st, { paso: 0, corte: null, extras: [], dia: null, hora: null, acepto: false, turno: null }); render(); };
   },
 };
 
@@ -140,7 +160,7 @@ async function confirmar(metodo) {
   st.turno = PZ.crearTurno({ cliente: c, servicios: elegidos(), inicio: st.hora });
   st.turno.pago = metodo;
   if (window.parent !== window) window.parent.postMessage({ tipo: 'turno', turno: st.turno, nombre: d.nombre.trim() }, '*');
-  ir(5);
+  barrer('¡Turno reservado!', () => ir(5));
 }
 
 function agendar(t) {
@@ -150,17 +170,25 @@ function agendar(t) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'turno-punto-zero.ics'; a.click();
 }
 
+// Cortina naranja entre pantallas, como en una app.
+function barrer(texto, luego) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return luego();
+  const c = document.createElement('div'); c.className = 'cortina'; c.textContent = texto; document.body.append(c);
+  setTimeout(luego, 550); setTimeout(() => c.remove(), 1300);
+}
+
 function render() {
-  const pasos = 4;
-  $('#barra').style.width = `${Math.min(st.paso, pasos) / pasos * 100}%`;
-  document.querySelector('.cabecera').classList.toggle('hero', st.paso === 1);
+  document.body.classList.toggle('en-portada', st.paso === 0);
+  $('#pasos').hidden = st.paso < 1 || st.paso > 4;
+  $('#paso-n').textContent = `Paso ${st.paso}/4`;
+  document.querySelectorAll('#pasos i').forEach((x, i) => x.classList.toggle('on', i < st.paso));
   vistas[st.paso]();
   document.title = st.paso === 5 ? 'Turno reservado · Punto Zero' : 'Punto Zero · Reservá tu turno';
 }
 
 // ?demo=N deja la reserva armada en el paso N (para capturas y para mostrar la app).
 PZ.listo.then(function demo() {
-  const n = new URLSearchParams(location.search).get('demo'); if (!n) return render();
+  const n = new URLSearchParams(location.search).get('demo'); if (!n || n === '0') return render();
   st.corte = 'fade'; st.extras = ['cejas'];
   if (n === '1') { st.extras = ['cejas']; return render(); }
   st.dia = primerDiaAbierto();

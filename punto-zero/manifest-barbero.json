@@ -3,8 +3,8 @@
   "short_name": "PZ Panel",
   "start_url": "barbero.html",
   "display": "standalone",
-  "background_color": "#100E0C",
-  "theme_color": "#100E0C",
+  "background_color": "#141A2E",
+  "theme_color": "#141A2E",
   "icons": [
     { "src": "img/icono-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "img/icono-512.png", "sizes": "512x512", "type": "image/png" },

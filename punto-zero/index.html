@@ -5,20 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Punto Zero · Reservá tu turno</title>
   <meta name="description" content="Reservá y pagá tu turno en Punto Zero Barbería.">
-  <meta name="theme-color" content="#100E0C">
+  <meta name="theme-color" content="#141A2E">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="img/logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="img/icono-192.png">
   <link rel="stylesheet" href="css/fuentes.css">
   <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/cliente.css">
 </head>
 <body>
+  <div class="entrada" aria-hidden="true">Punto<br><span>Zero</span></div>
   <div class="app">
-    <header class="cabecera hero">
-      <img src="img/logo.png" alt="" width="58" height="58">
-      <div class="marca">Punto Zero<small>Barbería, turnos online</small></div>
+    <header class="cabecera">
+      <img src="img/logo.png" alt="" width="40" height="40">
+      <div class="marca">Punto Zero</div>
     </header>
-    <div class="progreso" aria-hidden="true"><i id="barra"></i></div>
+    <div class="pasos" id="pasos" hidden><b id="paso-n"></b><i></i><i></i><i></i><i></i></div>
     <main id="vista"></main>
   </div>
   <div class="pie" id="pie"></div>

@@ -95,7 +95,7 @@ textarea { width: 100%; min-height: 90px; padding: 14px; border-radius: 12px; bo
 .dia-cab em { font-style: normal; font-size: 15px; color: var(--hueso-2); min-width: 64px; text-align: right; }
 .interruptor { position: relative; width: 52px; height: 30px; flex: none; }
 .interruptor input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.interruptor i { position: absolute; inset: 0; border-radius: 99px; background: #4A443C; transition: background-color .15s ease; pointer-events: none; }
+.interruptor i { position: absolute; inset: 0; border-radius: 99px; background: #454E77; transition: background-color .15s ease; pointer-events: none; }
 .interruptor i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .15s ease; }
 .interruptor input:checked + i { background: var(--verde); }
 .interruptor input:checked + i::after { transform: translateX(22px); }
@@ -116,7 +116,7 @@ textarea { width: 100%; min-height: 90px; padding: 14px; border-radius: 12px; bo
 .segmentado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0 20px 16px; padding: 4px; border-radius: 14px; background: var(--cuero-2); }
 .segmentado button { border: 0; background: none; padding: 12px 0; border-radius: 10px; font-weight: 600; font-size: 16px; color: var(--hueso-2); }
 .segmentado button[aria-selected="true"] { background: var(--borde); color: var(--hueso); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
-.ganancia { margin: 0 20px; padding: 20px; border-radius: 18px; background: linear-gradient(135deg, #EFC061, #C98F2C); color: var(--sobre-primario); }
+.ganancia { margin: 0 20px; padding: 20px; border-radius: 18px; background: linear-gradient(135deg, #F8852F, #C9500F); color: var(--sobre-primario); }
 .ganancia span { font-size: 16px; opacity: .8; }
 .ganancia b { display: block; font-family: var(--display); font-weight: 800; font-size: 54px; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .ganancia small { font-size: 15px; opacity: .8; }
@@ -127,8 +127,8 @@ textarea { width: 100%; min-height: 90px; padding: 14px; border-radius: 12px; bo
 .grafico .lectura b { color: var(--hueso); font-variant-numeric: tabular-nums; }
 .grafico svg { display: block; overflow: visible; }
 .grafico .eje { font: 500 11px var(--texto); fill: var(--hueso-2); }
-.grafico .guia { stroke: #3A342C; stroke-dasharray: 2 4; }
-.grafico .base { stroke: #57503F; }
+.grafico .guia { stroke: #39426A; stroke-dasharray: 2 4; }
+.grafico .base { stroke: #545E8C; }
 .grafico .barra { cursor: pointer; outline: none; }
 .grafico .barra.activa path { fill: #F6F1E7; }
 .grafico .barra:focus-visible path { stroke: var(--azul); stroke-width: 2; }
