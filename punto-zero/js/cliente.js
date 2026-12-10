@@ -6,7 +6,8 @@ const extras = () => PZ.db.servicios.filter((s) => s.tipo === 'extra');
 
 // Fotos de cada servicio (img/fotos/<id>.webp). Son de ejemplo (Pexels, uso libre): reemplazar por las de los cortes reales.
 const FLECHA = '<span class="flecha" aria-hidden="true">→</span>';
-const foto = (id) => `img/fotos/${id}.webp`;
+const VERSION_FOTOS = '1796941226'; // cambiarlo al reemplazar fotos, así el celu no muestra las viejas
+const foto = (id) => `img/fotos/${id}.webp?v=${VERSION_FOTOS}`;
 
 const st = { paso: 1, corte: null, extras: [], dia: null, hora: null, datos: { nombre: '', apellido: '', tel: '', cumple: '', casamiento: '' }, acepto: false, turno: null };
 // Datos que ya se saben: el teléfono llega en el link (?tel=) y lo demás queda guardado en el celu del cliente.
