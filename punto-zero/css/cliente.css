@@ -31,7 +31,6 @@ h2 { font-size: 21px; }
 .opcion { position: relative; grid-template-columns: 1fr auto; gap: 12px; padding: 0 16px 14px; overflow: hidden; border-radius: 16px; background: rgba(27,24,21,.95); }
 .opcion > img { grid-column: 1 / -1; display: block; width: calc(100% + 32px); margin: 0 -16px; max-width: none; height: 150px; object-fit: cover; transition: height .35s ease, transform .6s ease; }
 #extras .opcion > img { height: 140px; }
-.opcion[data-id="diseno"] > img { object-position: 50% 70%; }
 .opcion[aria-pressed="true"] > img { height: 190px; }
 #extras .opcion[aria-pressed="true"] > img { height: 180px; }
 .opcion b { font-size: 17px; }
