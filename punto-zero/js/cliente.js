@@ -164,7 +164,7 @@ function render() {
   $('#paso-n').textContent = `Paso ${st.paso}/4`;
   document.querySelectorAll('#pasos i').forEach((x, i) => x.classList.toggle('on', i < st.paso));
   vistas[st.paso]();
-  document.title = st.paso === 5 ? 'Turno reservado · Punto Zero' : 'Punto Zero · Reservá tu turno';
+  document.title = st.paso === 5 ? 'Turno reservado · Punto Zero Barbershop' : 'Punto Zero Barbershop · Reservá tu turno';
 }
 
 // ?demo=N deja la reserva armada en el paso N (para capturas y para mostrar la app).

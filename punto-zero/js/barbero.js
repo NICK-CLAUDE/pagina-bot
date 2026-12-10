@@ -11,7 +11,7 @@ const LINK_RESERVA = location.href.replace(/barbero\.html.*$/, '');
 
 function toast(t) { $('#capa').innerHTML = `<div class="toast" role="status">${t}</div>`; setTimeout(() => { $('#capa').innerHTML = ''; }, 1800); }
 function cabecera(extra = '') {
-  return `<header class="cabecera"><img src="img/logo.png" alt="" width="58" height="58"><div class="marca">Punto Zero<small>Panel del barbero</small></div>${extra}</header>`;
+  return `<header class="cabecera"><img src="img/logo.png" alt="" width="58" height="58"><div class="marca">Punto Zero Barbershop<small>Panel del barbero</small></div>${extra}</header>`;
 }
 
 const TABS = [['hoy', '✂️', 'Turnos'], ['clientes', '👥', 'Clientes'], ['finanzas', '💰', 'Finanzas'], ['eventos', '🎁', 'Eventos'], ['horarios', '🕒', 'Horarios']];
@@ -45,7 +45,7 @@ const vistas = {
         <div><div class="quien">${esc(c.nombre)} ${esc(c.apellido)}</div><div class="que">${esc(nombreServ(t.servicios))} · ${PZ.pesos(t.total)}</div>
         ${n ? `<div class="nota">Viene por ${n + 1}.ª vez${c.notas ? '. ' + esc(c.notas) : ''}</div>` : '<div class="nota">Cliente nuevo</div>'}${estado}</div></div>
         ${pendiente ? `<div class="botones"><button class="btn ok" data-m="vino" data-id="${t.id}">Vino</button><button class="btn sec" style="flex:1" data-m="no_vino" data-id="${t.id}">No vino</button>
-        <a class="btn campana ${now >= ini.getTime() - 90 * 60000 ? 'ya' : ''}" href="${wa(c.tel, `¡Hola ${c.nombre}! 💈 Te recuerdo tu turno ${esHoy ? 'hoy' : 'el ' + ini.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric' })} a las ${PZ.hora(ini)} en Punto Zero, 12 de Octubre 815. ¡Te espero!`)}" target="_blank" rel="noopener" aria-label="Recordarle el turno a ${esc(c.nombre)}">🔔</a></div>` : ''}</article>`;
+        <a class="btn campana ${now >= ini.getTime() - 90 * 60000 ? 'ya' : ''}" href="${wa(c.tel, `¡Hola ${c.nombre}! 💈 Te recuerdo tu turno ${esHoy ? 'hoy' : 'el ' + ini.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric' })} a las ${PZ.hora(ini)} en Punto Zero Barbershop, 12 de Octubre 815. ¡Te espero!`)}" target="_blank" rel="noopener" aria-label="Recordarle el turno a ${esc(c.nombre)}">🔔</a></div>` : ''}</article>`;
     };
     $('#app').innerHTML = cabecera() + `<div class="nav-dia"><button class="redondo" id="ant" aria-label="Día anterior">‹</button><h1>${titulo}</h1><button class="redondo" id="sig" aria-label="Día siguiente">›</button></div>
       <div class="cifras"><div class="cifra"><b>${ts.length}</b><span>turnos</span></div><div class="cifra"><b>${quedan}</b><span>por atender</span></div><div class="cifra"><b>$${(cobrado / 1000).toLocaleString('es-AR')} mil</b><span>cobrados</span></div></div>
@@ -79,8 +79,8 @@ const vistas = {
   eventos() {
     const ev = PZ.eventos(30);
     const msg = (e) => e.tipo === 'Cumpleaños'
-      ? `¡Hola ${e.cliente.nombre}! Se viene tu cumpleaños 🎂 En Punto Zero te regalamos el corte para que llegues impecable. Reservá acá: ${LINK_RESERVA}`
-      : `¡Hola ${e.cliente.nombre}! Se acerca tu casamiento 💍 En Punto Zero te preparamos un servicio especial para ese día. Reservá acá: ${LINK_RESERVA}`;
+      ? `¡Hola ${e.cliente.nombre}! Se viene tu cumpleaños 🎂 En Punto Zero Barbershop te regalamos el corte para que llegues impecable. Reservá acá: ${LINK_RESERVA}`
+      : `¡Hola ${e.cliente.nombre}! Se acerca tu casamiento 💍 En Punto Zero Barbershop te preparamos un servicio especial para ese día. Reservá acá: ${LINK_RESERVA}`;
     $('#app').innerHTML = cabecera() + `<h1>Eventos</h1><p class="sub">Cumpleaños y casamientos del próximo mes. Mandá el regalo 3 días antes.</p>
       ${ev.map((e) => `<article class="evento ${e.dias <= 7 ? 'pronto' : ''}"><div class="top"><span class="em" aria-hidden="true">${e.tipo === 'Cumpleaños' ? '🎂' : '💍'}</span>
         <div><b>${esc(e.cliente.nombre)} ${esc(e.cliente.apellido)}</b><span>${e.tipo}, ${e.fecha.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</span></div>
@@ -229,14 +229,14 @@ function ficha(c) {
       <span class="${t.estado === 'no_vino' ? 'mal' : ''}">${t.estado === 'no_vino' ? 'No vino' : t.estado === 'pagado' ? 'Reservado' : PZ.pesos(t.total)}</span></div>`).join('') || '<p class="vacio">Sin turnos todavía.</p>'}</div>`;
   $('#volver').onclick = () => { st.ficha = null; render(); };
   $('#guardar').onclick = () => { PZ.editarCliente(c.id, { cumple: $('#fc').value ? $('#fc').value.slice(5) : null, casamiento: $('#fm').value || null, notas: $('#fn').value.trim() }); toast('✓ Guardado'); };
-  document.title = `${c.nombre} ${c.apellido} · Punto Zero`;
+  document.title = `${c.nombre} ${c.apellido} · Punto Zero Barbershop`;
 }
 
-function render() { tabs(); vistas[st.tab](); if (!st.ficha) document.title = 'Punto Zero · Panel'; }
+function render() { tabs(); vistas[st.tab](); if (!st.ficha) document.title = 'Punto Zero Barbershop · Panel'; }
 
 // Entrada con clave. MODO DEMO: la clave es 1234 (en producción, usuario y contraseña de Supabase).
 function entrar() {
-  $('#app').innerHTML = `<div class="pin"><img src="img/logo.png" alt="Punto Zero"><h1 style="margin:0">Panel del barbero</h1>
+  $('#app').innerHTML = `<div class="pin"><img src="img/logo.png" alt="Punto Zero Barbershop"><h1 style="margin:0">Panel del barbero</h1>
     <form id="f"><label for="clave" class="sub" style="display:block;margin:10px 0 0">Ingresá tu clave</label><input id="clave" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8">
     <button class="btn">Entrar</button><p class="sub" style="margin-top:12px">Clave de prueba: 1234</p></form></div>`;
   $('#f').onsubmit = (e) => { e.preventDefault(); if ($('#clave').value === '1234') { sessionStorage.setItem('pz-adm', '1'); render(); } else { toast('Clave incorrecta'); $('#clave').value = ''; } };
