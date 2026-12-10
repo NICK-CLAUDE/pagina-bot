@@ -171,4 +171,4 @@ PZ.listo.then(function demo() {
   if (st.paso === 5) { const c = PZ.guardarCliente({ ...st.datos, cumple: '03-15' }); st.turno = PZ.crearTurno({ cliente: c, servicios: elegidos(), inicio: st.hora }); }
   render();
   if (n === 'pago') { abrirPago(); document.querySelector('#metodos .opcion').click(); }
-})();
+});
