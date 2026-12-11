@@ -97,9 +97,12 @@ const vistas = {
     const ini = new Date(st.hora);
     const llegar = new Date(ini.getTime() - 5 * 60000); const limite = new Date(ini.getTime() + PZ.TOLERANCIA_MIN * 60000);
     $('#vista').innerHTML = `<h1>Revisá tu turno</h1>
-      <div class="mini"><img src="${foto(st.corte)}" alt=""><div><b>${PZ.hora(ini)} hs</b><span>${PZ.fechaLarga(ini)}</span><span>${elegidos().map((s) => esc(PZ.servicio(s).nombre)).join(' + ')}</span></div></div>
-      <div class="reglas"><ul><li>Llegá a las <b>${PZ.hora(llegar)}</b>.</li><li>Pasadas las ${PZ.hora(limite)} <b>perdés el turno</b>.</li><li><b>Sin devolución.</b></li></ul></div>
-      <p class="sub" style="margin-top:12px">Al pagar aceptás estas reglas.</p>`;
+      <div class="resumen">
+        <div class="mini"><img src="${foto(st.corte)}" alt=""><div><b>${PZ.hora(ini)} hs</b><span>${PZ.fechaLarga(ini)}</span><span>${elegidos().map((s) => esc(PZ.servicio(s).nombre)).join(' + ')}</span></div></div>
+        <div class="total-r"><span>Total</span><b>${PZ.pesos(PZ.total(elegidos()))}</b></div>
+        <ul class="reglas-r"><li><i>🕐</i><span>Llegá a las <b>${PZ.hora(llegar)}</b></span></li><li><i>⏱️</i><span>Tolerancia hasta las <b>${PZ.hora(limite)}</b>, después se pierde el turno</span></li><li><i>💳</i><span>El pago no tiene devolución</span></li></ul>
+      </div>
+      <p class="acepta-r">Al pagar aceptás estas condiciones.</p>`;
     pie(`Pagar ${PZ.pesos(PZ.total(elegidos()))}`, true, abrirPago, false);
   },
   5() {

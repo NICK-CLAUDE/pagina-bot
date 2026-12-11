@@ -81,3 +81,12 @@ h2 { font-size: 21px; }
 .seccion-extras h2 { font-size: 30px; margin: 20px 20px 2px; }
 .seccion-extras .sub { margin: 0 20px 12px; }
 .seccion-extras .opcion { background: #FFFFFF; }
+/* Resumen del pago (paso 4) */
+.resumen { margin: 6px 20px 0; border: 1px solid var(--borde); border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 10px 30px -18px rgba(0,0,0,.35); }
+.resumen .mini { margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+.total-r { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 18px; border-top: 1px dashed var(--borde); border-bottom: 1px dashed var(--borde); }
+.total-r b { font-family: var(--display); font-style: italic; font-size: 28px; color: #8A5E0E; }
+.reglas-r { list-style: none; padding: 12px 18px 14px; margin: 0; font-size: 16px; color: var(--hueso-2); }
+.reglas-r li { display: flex; gap: 10px; padding: 5px 0; }
+.reglas-r b { color: var(--hueso); }
+.acepta-r { margin: 12px 20px 0; text-align: center; font-size: 14px; color: var(--hueso-2); }
