@@ -44,7 +44,7 @@ const vistas = {
     };
     $('#vista').innerHTML = `<h1>Elegí tu corte</h1>
       <div class="lista" id="cortes">${cortes().map((s) => op(s, false)).join('')}</div>
-      <h2>Extras</h2><div class="lista" id="extras">${extras().map((s) => op(s, true)).join('')}</div>`;
+      <section class="seccion-extras"><h2>Sumá extras</h2><p class="sub">Opcional · podés elegir varios</p><div class="lista" id="extras">${extras().map((s) => op(s, true)).join('')}</div></section>`;
     $('#cortes').onclick = (e) => { const b = e.target.closest('.opcion'); if (b) { st.corte = b.dataset.id; st.hora = null; render(); } };
     $('#extras').onclick = (e) => {
       const b = e.target.closest('.opcion'); if (!b) return;

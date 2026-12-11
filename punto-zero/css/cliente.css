@@ -75,3 +75,9 @@ h2 { font-size: 21px; }
 @keyframes onda { from { opacity: .9; } to { opacity: 0; transform: scale(1.8); } }
 @media (prefers-reduced-motion: reduce) { *::after { animation: none !important; } }
 .pie .btn:has(.flecha) { padding: 0 16px; letter-spacing: .02em; }
+/* Extras como sección aparte (10/12) */
+.seccion-extras { margin: 30px 0 0; padding: 4px 0 14px; background: #F3EEE5; position: relative; }
+.seccion-extras::before { content: ''; display: block; height: 6px; background: var(--poste); background-size: 56px 100%; }
+.seccion-extras h2 { font-size: 30px; margin: 20px 20px 2px; }
+.seccion-extras .sub { margin: 0 20px 12px; }
+.seccion-extras .opcion { background: #FFFFFF; }
