@@ -30,3 +30,9 @@ body, html body { background: #FFFFFF; }
 .grafico .barra.activa path { fill: #1C1915; }
 .btn.campana { background: #FFFFFF; border-color: var(--borde); }
 .btn.campana.ya { background: var(--primario); border-color: var(--primario); }
+/* Carga: tarjetas grises que brillan mientras llegan los datos (en vez de pantalla en blanco) */
+.esqueleto { padding: 8px 20px; display: grid; gap: 14px; }
+.esqueleto i { display: block; border-radius: 16px; background: linear-gradient(90deg, #EFEAE2 25%, #F8F5F0 50%, #EFEAE2 75%) 0 0 / 200% 100%; animation: cargando 1.2s linear infinite; }
+.esqueleto .t { height: 34px; width: 60%; border-radius: 10px; }
+.esqueleto .c { height: 200px; }
+@keyframes cargando { to { background-position: -200% 0; } }
