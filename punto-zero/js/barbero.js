@@ -239,10 +239,10 @@ function entrar() {
   $('#app').innerHTML = `<div class="pin"><img src="img/logo.png" alt="Punto Zero Barbershop"><h1 style="margin:0">Panel del barbero</h1>
     <form id="f"><label for="clave" class="sub" style="display:block;margin:10px 0 0">Ingresá tu clave</label><input id="clave" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8">
     <button class="btn">Entrar</button><p class="sub" style="margin-top:12px">Clave de prueba: 1234</p></form></div>`;
-  $('#f').onsubmit = (e) => { e.preventDefault(); if ($('#clave').value === '1234') { sessionStorage.setItem('pz-adm', '1'); render(); } else { toast('Clave incorrecta'); $('#clave').value = ''; } };
+  $('#f').onsubmit = (e) => { e.preventDefault(); if ($('#clave').value === '1234') { localStorage.setItem('pz-adm', '1'); render(); } else { toast('Clave incorrecta'); $('#clave').value = ''; } };
   $('#clave').focus();
 }
-const logueado = () => q.has('demo') || sessionStorage.getItem('pz-adm');
+const logueado = () => q.has('demo') || localStorage.getItem('pz-adm');
 function aviso(t) {
   const c = PZ.cliente(t.clienteId); const f = new Date(t.inicio);
   const d = document.createElement('div'); d.setAttribute('role', 'alert');
