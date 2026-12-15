@@ -728,6 +728,8 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
  #v_operar .op-lst.full{position:absolute;left:0;right:0;top:0;bottom:0;height:auto!important;border-radius:0;border-width:0;z-index:20;padding-top:50px;background:#11151b;box-shadow:none}
  #v_operar .op-lst.full .op-hide{display:flex;position:absolute;left:8px;top:8px;right:auto;width:auto;height:34px;padding:0 12px 0 6px;gap:2px;color:var(--tx2);font-size:14px;font-weight:600}
  #v_operar .op-lst.full .op-hide svg{transform:rotate(90deg)}
+ .op-all{display:none}
+ #v_operar .op-lst.full .op-all:not([hidden]){display:flex;position:absolute;right:12px;top:9px;height:32px;align-items:center;padding:0 14px;border-radius:99px;border:1px solid rgba(246,70,93,.5);background:rgba(246,70,93,.1);color:#ff6b7f;font-size:13px;font-weight:700;cursor:pointer}
  #v_operar .op-lst.full .op-hide::after{content:"Chart"}
  /* panel de abajo v3: una sola barra (pestañas + total), filas sin cajas */
  #v_operar .op-lst{padding:0 14px}
@@ -918,7 +920,7 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
     <button type="button" class="op-conf" id="op_conf">Confirm</button>
     <ul class="op-resu" id="op_resu"></ul>
    </div>
-   <div class="card op-lst" id="op_lst"><div class="op-grab" id="op_grab" role="slider" aria-label="Drag to resize the panel"><i></i></div><button type="button" class="op-hide" id="op_hide" aria-label="Hide panel"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+   <div class="card op-lst" id="op_lst"><div class="op-grab" id="op_grab" role="slider" aria-label="Drag to resize the panel"><i></i></div><button type="button" class="op-all" id="op_all" hidden>Close all</button><button type="button" class="op-hide" id="op_hide" aria-label="Hide panel"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="op-lst-h"><b>Positions &amp; orders</b><button type="button" id="op_lst_x" aria-label="Close">×</button></div>
     <div class="op-tabs" id="op_tabs"><button type="button" data-t="pos">Positions <em id="op_np">0</em></button><button type="button" data-t="pend">Orders <em id="op_nq">0</em></button><button type="button" data-t="hist">History</button><b id="op_tot"></b></div>
     <div class="op-cus" id="op_cus"><button type="button" data-c="todas">All accounts</button><button type="button" data-c="fp">Funded 5K</button><button type="button" data-c="10k">Challenge 10K</button></div>
@@ -2120,6 +2122,14 @@ async function cerrarPos(key){
     ()=>ms.every(x=>S.pos.some(q=>q.key===x.key&&q.editable))?"":"The position changed. Check the list again.");
   if(ok)await Promise.all(ms.map(x=>enviarUno(x.id,"api/operar",{accion:"cerrar",sim:p.sim})));
 }
+async function cerrarTodo(){   // cierra todas las posiciones que se pueden manejar desde acá (las manuales), de la cuenta elegida en el filtro
+  const vistos=new Set(),ms=S.pos.filter(x=>(S.cu==="todas"||x.id===S.cu)&&x.editable&&listo(x.id)&&!vistos.has(x.id+"|"+x.sim)&&vistos.add(x.id+"|"+x.sim));
+  if(!ms.length){toast("No positions to close.",true);return}
+  const tot=ms.reduce((a,x)=>a+(x.ganancia||0),0);
+  const ok=await confirmar("Close all positions",[["Accounts",[...new Set(ms.map(x=>ACC[x.id]))].join(" + ")],["Positions",String(ms.length)],["P&L now",U(tot,true)]],"Close all",true,
+    ()=>ms.every(x=>S.pos.some(q=>q.key===x.key&&q.editable))?"":"The positions changed. Check the list again.");
+  if(ok)await Promise.all(ms.map(x=>enviarUno(x.id,"api/operar",{accion:"cerrar",sim:x.sim})));
+}
 async function modificarPos(key,campo,precio){
   const g=grupos.get(key),ms=(g?g.miembros:S.pos.filter(x=>x.key===key)).filter(x=>x.editable&&listo(x.id));if(!ms.length)return;
   const p=g||ms[0],body={accion:"modificar",sim:p.sim,sl:p.sl,tp:p.tp,[campo]:precio};
@@ -2149,7 +2159,7 @@ function pintarLista(){
   $("op_tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===S.tab));
   $("op_cus").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.c===S.cu));
   {const f=P.reduce((a,p)=>a+(p.ganancia||0),0);const t=$("op_tot");t.textContent=S.tab==="pos"&&P.length?cmp(f):"";t.className=f>0?"verde":f<0?"rojo":""}
-  const L=$("op_lista");
+  $("op_all").hidden=!(S.tab==="pos"&&P.some(x=>x.editable));const L=$("op_lista");
   if(S.tab==="pos"){
     setH(L,P.length?P.map(p=>{const co=p.lado==="compra",d=info(p.sim).dig;
       return `<div class="op-fila" data-sim="${E(p.sim)}"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(p.sim)}">${E(p.sim)}</button><span class="op-ch ${co?"c":"v"}">${co?"Buy":"Sell"}</span><b class="${p.ganancia>0?"verde":p.ganancia<0?"rojo":""}">${cmp(p.ganancia)}</b></div>
@@ -2401,7 +2411,7 @@ function iniciarUI(){
   {const L=$("op_lst");let oc=true;   // barra fija abajo; al tocarla se abre a pantalla completa (sin arrastrar ni deslizar)
    const aplicar=()=>{L.classList.toggle("s0",oc);L.classList.toggle("full",!oc);L.style.height="";$("op_hide").setAttribute("aria-label",oc?"Open positions":"Back to chart")};
    S.sheet=i=>{oc=i===0;aplicar()};aplicar();
-   $("op_hide").onclick=()=>S.sheet(0);$("op_tot").onclick=()=>{if(oc)S.sheet(1)};$("op_grab").onclick=()=>S.sheet(1)}
+   $("op_hide").onclick=()=>S.sheet(0);$("op_all").onclick=cerrarTodo;$("op_tot").onclick=()=>{if(oc)S.sheet(1)};$("op_grab").onclick=()=>S.sheet(1)}
   $("op_fs").onclick=()=>{const on=!document.body.classList.contains("opfull");document.body.classList.toggle("opfull",on);$("op_fs").setAttribute("aria-pressed",on);setTimeout(()=>{medir();hs();dispatchEvent(new Event("resize"))},60)};
   $("op_posb").onclick=()=>{$("op_lst").classList.toggle("abierta")};$("op_lst_x").onclick=()=>$("op_lst").classList.remove("abierta");
 }
