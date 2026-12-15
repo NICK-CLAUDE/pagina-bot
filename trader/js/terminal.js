@@ -140,8 +140,6 @@ window.V = window.V || {};
       const p = pctDe(id);
       if (!(p >= 0.1 && p <= 1)) return "El riesgo de " + ACC[id] + " debe estar entre 0,1 y 1 %.";
     }
-    if (!draft.market && (entry() - last()) * direction(draft.lado) >= 0)
-      return draft.lado === "compra" ? "Para comprar por encima del precio usá orden a mercado cuando llegue." : "Para vender por debajo del precio usá orden a mercado cuando llegue.";
     return validateLevels(draft.lado, entry(), draft.sl, draft.tp);
   }
 
@@ -249,7 +247,7 @@ window.V = window.V || {};
     }
     el("t-ico").innerHTML = V.icono(info(sim));
     el("t-sim").textContent = sim;
-    el("tipo").textContent = plan && !plan.market ? "Pendiente" : "A mercado";
+    el("tipo").textContent = plan && !plan.market ? ((plan.entrada - last()) * direction(plan.lado) > 0 ? "Pendiente stop" : "Pendiente límite") : "A mercado";
     for (const field of ["entrada", "sl", "tp"]) {
       const input = el(field); input.disabled = !plan || sending;
       if (input !== document.activeElement) input.value = plan && plan[field] > 0 ? plan[field].toFixed(precision) : "";
@@ -277,7 +275,8 @@ window.V = window.V || {};
     if (err) { toast(err, true); return; }
     const plan = snapshot(), ids = selected(), simbolo = sim;
     const base = { accion: plan.market ? "abrir" : "poner", sim: simbolo, lado: plan.lado, sl: plan.sl, tp: plan.tp };
-    if (!plan.market) base.entrada = plan.entrada;
+    // Límite: compra abajo / venta arriba del precio. Stop: compra arriba / venta abajo (entra cuando el precio llega).
+    if (!plan.market) { base.entrada = plan.entrada; base.tipo = (plan.entrada - last()) * direction(plan.lado) > 0 ? "stop" : "limite"; }
     sending = true;
     const lista = el("resultados"); lista.replaceChildren();
     const filas = {};
