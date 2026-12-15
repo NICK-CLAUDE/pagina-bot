@@ -553,6 +553,7 @@ body[data-vista=operar] .selc{display:none}
 .op-resu .ok span{color:var(--verde)}.op-resu .mal span{color:var(--rojo)}.op-resu span{text-align:right}
 /* listas */
 .op-lst{padding:12px 14px 6px}
+.op-grab{display:none}
 .op-cus{display:flex;gap:6px;align-items:center;margin:2px 0 6px;overflow-x:auto;scrollbar-width:none}.op-cus::-webkit-scrollbar{display:none}
 .op-cus button{flex:none;border:1px solid var(--ln);background:none;color:var(--mut);border-radius:99px;padding:4px 11px;font-size:12px;font-weight:600;cursor:pointer}.op-cus button.on{background:var(--raise);color:var(--tx);border-color:var(--mut2)}
 .op-cus b{margin-left:auto;flex:none;font-size:12.5px;padding-left:8px;font-variant-numeric:tabular-nums}
@@ -622,6 +623,15 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
  #v_operar .op-lst-h{display:none}
  #v_operar .op-tabs{position:sticky;top:0;z-index:2;margin-bottom:4px}
  #v_operar:has(.op-tk:not([hidden])) .op-lst{display:none}
+ #v_operar .op-lst{transition:height .24s cubic-bezier(.2,.8,.2,1);overflow:hidden;display:flex;flex-direction:column;padding:0 12px}#v_operar .op-lst.arr{transition:none}
+ #v_operar .op-lst.s1{height:34%}#v_operar .op-lst.s2{height:74%}#v_operar .op-lst.s0{height:66px}
+ #v_operar .op-lst.s0 .op-cus,#v_operar .op-lst.s0 #op_lista{display:none}
+ #v_operar #op_lista{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:8px}
+ .op-grab{display:flex!important;justify-content:center;align-items:center;height:20px;flex:none;touch-action:none;cursor:grab}.op-grab i{width:38px;height:4px;border-radius:9px;background:var(--mut2);opacity:.7}
+ #v_operar .op-tabs{background:none;border:0;border-bottom:1px solid var(--ln);border-radius:0;padding:0;gap:0;margin:0 -12px 6px;position:static;flex:none}
+ #v_operar .op-tabs button{border-radius:0;background:none;padding:9px 4px 10px;font-size:13px;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--mut)}
+ #v_operar .op-tabs button.on{background:none;color:var(--tx);border-bottom-color:var(--pri)}
+ #v_operar .op-cus{flex:none}
  .op-posb{display:none}
  .op-tk-h{position:sticky;top:-12px;background:var(--card);z-index:1;margin:-4px 0 0;padding:4px 0}
  .op-f{margin-top:8px}.op-ctas{margin-top:10px}.op-cta{padding:7px 0}.op-conf{min-height:46px;margin-top:10px}
@@ -759,19 +769,19 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
  <div class="op-wrap">
   <div class="op-izq">
    <div class="card op-main">
-    <div class="op-graf" id="op_graf"><div class="op-capa" id="op_capa"></div><div class="op-ejep" id="op_ejep"></div><div class="op-gmsg" id="op_gmsg">Cargando velas…</div>
+    <div class="op-graf" id="op_graf"><div class="op-capa" id="op_capa"></div><div class="op-ejep" id="op_ejep"></div><div class="op-gmsg" id="op_gmsg">Loading chart…</div>
      <div class="op-hud">
       <div class="op-top">
        <button type="button" class="op-sym" id="op_symb" aria-label="Elegir mercado"><span id="op_sym_n">EURUSD</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
        <div class="op-px"><b id="op_px">–</b><i id="op_chg"></i></div>
       </div>
       <div class="op-bs">
-       <button type="button" class="op-b v" id="op_vender"><small>Vender</small><b id="op_bid">–</b></button>
+       <button type="button" class="op-b v" id="op_vender"><small>Sell</small><b id="op_bid">–</b></button>
        <span class="op-spr" id="op_spr"></span>
-       <button type="button" class="op-b c" id="op_comprar"><small>Comprar</small><b id="op_ask">–</b></button>
+       <button type="button" class="op-b c" id="op_comprar"><small>Buy</small><b id="op_ask">–</b></button>
       </div>
       <div class="op-inds" id="op_inds"></div>
-      <label class="op-sw" title="Entrada PR: compra en S1 · venta en R1"><input type="checkbox" id="op_pr"><i></i><span>Entrada PR</span></label>
+      <label class="op-sw" title="Entrada PR: compra en S1 · venta en R1"><input type="checkbox" id="op_pr"><i></i><span>PR entry</span></label>
       <button type="button" class="op-posb" id="op_posb" aria-label="Posiciones y pendientes">Posiciones <em id="op_nt">0</em></button>
       <div class="op-few" id="op_few" hidden>Pocas velas: los Predictive Ranges y la EMA 200 son aproximados.</div>
      </div>
@@ -785,21 +795,21 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
   <div class="op-der">
    <div class="card op-tk" id="op_tk" hidden>
     <div class="op-tk-h"><b id="op_tk_t"></b><button type="button" id="op_tk_x" aria-label="Descartar orden">×</button></div>
-    <div class="op-f"><span class="op-l">Entrada</span>
-     <div class="op-in"><input id="op_en" type="number" step="any" inputmode="decimal" aria-label="Precio de entrada"><div class="op-seg2" id="op_tipo"><button type="button" data-t="m">Mercado</button><button type="button" data-t="p">Pendiente</button></div></div></div>
-    <div class="op-f"><span class="op-l">Stop</span><div class="op-in"><input id="op_sl" type="number" step="any" inputmode="decimal" aria-label="Stop loss"></div></div>
-    <div class="op-f"><span class="op-l">Objetivo</span>
+    <div class="op-f"><span class="op-l">Entry</span>
+     <div class="op-in"><input id="op_en" type="number" step="any" inputmode="decimal" aria-label="Precio de entrada"><div class="op-seg2" id="op_tipo"><button type="button" data-t="m">Market</button><button type="button" data-t="p">Pending</button></div></div></div>
+    <div class="op-f"><span class="op-l">Stop loss</span><div class="op-in"><input id="op_sl" type="number" step="any" inputmode="decimal" aria-label="Stop loss"></div></div>
+    <div class="op-f"><span class="op-l">Take profit</span>
      <div class="op-in"><input id="op_tp" type="number" step="any" inputmode="decimal" aria-label="Objetivo"><div class="op-seg2" id="op_rb"><button type="button" data-r="1">1 : 1</button><button type="button" data-r="1.55">1 : 1,55</button></div></div></div>
     <div class="op-ctas" id="op_ctas"></div>
     <p class="op-fr" id="op_fr" hidden>Estás cerca de una apertura o un cierre de mercado (15 min). Podés operar igual.</p>
     <p class="op-err" id="op_err" hidden></p>
-    <button type="button" class="op-conf" id="op_conf">Confirmar</button>
+    <button type="button" class="op-conf" id="op_conf">Confirm</button>
     <ul class="op-resu" id="op_resu"></ul>
    </div>
-   <div class="card op-lst" id="op_lst">
+   <div class="card op-lst" id="op_lst"><div class="op-grab" id="op_grab" role="button" aria-label="Resize panel"><i></i></div>
     <div class="op-lst-h"><b>Posiciones y pendientes</b><button type="button" id="op_lst_x" aria-label="Cerrar">×</button></div>
-    <div class="op-tabs" id="op_tabs"><button type="button" data-t="pos">Posiciones <em id="op_np">0</em></button><button type="button" data-t="pend">Pendientes <em id="op_nq">0</em></button><button type="button" data-t="hist">Historial</button></div>
-    <div class="op-cus" id="op_cus"><button type="button" data-c="todas">Todas</button><button type="button" data-c="fp">Fondeada 5K</button><button type="button" data-c="10k">Challenge 10K</button><b id="op_tot"></b></div>
+    <div class="op-tabs" id="op_tabs"><button type="button" data-t="pos">Positions <em id="op_np">0</em></button><button type="button" data-t="pend">Orders <em id="op_nq">0</em></button><button type="button" data-t="hist">History</button></div>
+    <div class="op-cus" id="op_cus"><button type="button" data-c="todas">All</button><button type="button" data-c="fp">Funded 5K</button><button type="button" data-c="10k">Challenge 10K</button><b id="op_tot"></b></div>
     <div id="op_lista"></div>
    </div>
   </div>
@@ -1594,7 +1604,7 @@ const metaReal=d=>d.total_pct;   // a pedido del usuario la meta cuenta lo flota
 // ---------- Operar (rehecho el 15/12): Fondeada 5K y Challenge 10K, ticket, Predictive Ranges, líneas arrastrables en el gráfico
 const OPX=(()=>{
 "use strict";
-const IDS=["fp","10k"],ACC={fp:"Fondeada 5K","10k":"Challenge 10K"},COR={fp:"Fondeada","10k":"Challenge"};
+const IDS=["fp","10k"],ACC={fp:"Funded 5K","10k":"Challenge 10K"},COR={fp:"Funded","10k":"Challenge"};
 const TFS=[["M1","1m"],["M3","3m"],["M5","5m"],["M15","15m"],["H1","1h"],["H4","4h"],["D1","1d"]];
 const TFSEC={M1:60,M3:180,M5:300,M15:900,M30:1800,H1:3600,H4:14400,D1:86400};
 const jl=(k,d)=>{try{const v=LS.get(k);return v?JSON.parse(v):d}catch(e){return d}},js=(k,v)=>LS.set(k,JSON.stringify(v));
@@ -1722,7 +1732,7 @@ function armar(){
 }
 function indVis(){
   if(!G)return;const v=k=>!!S.ind[k];G.ema.applyOptions({visible:v("ema")});G.fill.on=v("st");G.fill.rq&&G.fill.rq();G.ses.on=v("se");G.ses.rq&&G.ses.rq();G.prd.on=v("pr");G.prd.rq&&G.prd.rq();G.pr.forEach(x=>x.applyOptions({visible:v("pr")}));
-  const I=[["ema","EMA 200","#f5c518"],["st","Nube","#2ebd85"],["pr","Predictive Ranges","#2962FF"],["se","Sesiones","#FF9800"]];
+  const I=[["ema","EMA 200","#f5c518"],["st","Cloud","#2ebd85"],["pr","Predictive Ranges","#2962FF"],["se","Sessions","#FF9800"]];
   setH($("op_inds"),I.map(([k,n,c])=>`<button type="button" data-i="${k}" class="${v(k)?"on":""}" style="--c:${c}"><i></i>${n}</button>`).join(""));
 }
 function limpiarGraf(){if(G){G.man=null;G.prd.seg=null}S.bars=[];S.barsKey="";S.calc=null;S.ext=[];if(!G)return;G.s.setData([]);G.ema.setData([]);G.pr.forEach(x=>x.setData([]));G.fill.D=[];G.fill.rq&&G.fill.rq()}
@@ -1844,7 +1854,7 @@ function pintarTicket(foco){
   $("op_pr").checked=!!S.pr;
   const ok=vigente()&&!S.sending;$("op_comprar").disabled=$("op_vender").disabled=!ok;
   if(plan){
-    $("op_tk_t").innerHTML=`<span class="${plan.lado==="compra"?"verde":"rojo"}">${plan.lado==="compra"?"Compra":"Venta"}</span> ${E(S.sim)}`;
+    $("op_tk_t").innerHTML=`<span class="${plan.lado==="compra"?"verde":"rojo"}">${plan.lado==="compra"?"Buy":"Sell"}</span> ${E(S.sim)}`;
     for(const [id,k] of [["op_en","entrada"],["op_sl","sl"],["op_tp","tp"]]){const i=$(id);i.disabled=S.sending;if(i!==document.activeElement)i.value=plan[k]>0?Number(plan[k]).toFixed(S.prec):""}
     $("op_tipo").querySelectorAll("button").forEach(b=>{b.classList.toggle("on",(b.dataset.t==="m")===plan.market);b.disabled=S.sending});
     $("op_rb").querySelectorAll("button").forEach(b=>{b.classList.toggle("on",!!S.rbLock&&Number(b.dataset.r)===S.rbLock);b.disabled=S.sending});
@@ -1856,12 +1866,12 @@ function pintarTicket(foco){
       inp.disabled=S.sending||!on||res;if(inp!==foco&&inp!==document.activeElement)inp.value=Number.isFinite(S.rk[id])?String(S.rk[id]):"";
       row.querySelectorAll(".op-chr button").forEach(b=>{b.disabled=S.sending||!on||res;b.classList.toggle("on",Number(b.dataset.v)===S.rk[id])});
       const r=riesgoUSD(id);
-      row.querySelector(".op-cta-t").textContent=res?S.procesadas.get(id):(chk.checked&&Number.isFinite(r)?"Arriesgás "+U(r)+(Number.isFinite(ratio)?" · ganarías "+U(r*ratio):" · sin objetivo"):"");
+      row.querySelector(".op-cta-t").textContent=res?S.procesadas.get(id):(chk.checked&&Number.isFinite(r)?"Risk "+U(r)+(Number.isFinite(ratio)?" · reward "+U(r*ratio):" · no target"):"");
     });
     const err=errOrden();$("op_err").hidden=!err;$("op_err").textContent=err;
     $("op_fr").hidden=!franja();
     const n=destinos().length;
-    if(!S.sending){$("op_conf").textContent=(plan.lado==="compra"?"Confirmar compra":"Confirmar venta")+(n?" · "+n+(n>1?" cuentas":" cuenta"):"");$("op_conf").disabled=!!err}
+    if(!S.sending){$("op_conf").textContent=(plan.lado==="compra"?"Confirm buy":"Confirm sell")+(n?" · "+n+(n>1?" accounts":" account"):"");$("op_conf").disabled=!!err}
     $("op_conf").classList.toggle("v",plan.lado==="venta");
   }
   actualizarExt();solicitar();
@@ -1973,7 +1983,7 @@ function agrupar(L){
   return[...m.values()].map(g=>{if(g.miembros.length<2)return g.miembros[0];g.key="g:"+g.miembros.map(x=>x.key).join(";");grupos.set(g.key,g);return g});
 }
 const tipoPend=x=>x.tipo==="stop"||x.tipo==="limite"?x.tipo:((x.lado==="compra")===(x.entrada>last())?"stop":"limite");
-const nomPend=x=>(x.lado==="compra"?"Compra ":"Venta ")+(tipoPend(x)==="stop"?"stop":"límite");
+const nomPend=x=>(x.lado==="compra"?"Buy ":"Sell ")+(tipoPend(x)==="stop"?"stop":"limit");
 const gpend=new Map();
 function agruparPend(L){
   gpend.clear();const m=new Map();
@@ -2015,17 +2025,17 @@ function pintarLista(){
   const L=$("op_lista");
   if(S.tab==="pos"){
     setH(L,P.length?P.map(p=>{const co=p.lado==="compra",d=info(p.sim).dig;
-      return `<div class="op-fila" data-sim="${E(p.sim)}"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(p.sim)}">${E(p.sim)}</button><span class="op-ch ${co?"c":"v"}">${co?"Compra":"Venta"}</span><b class="${p.ganancia>0?"verde":p.ganancia<0?"rojo":""}">${cmp(p.ganancia)}</b></div>
-      <div class="op-f2"><span>${COR[p.id]} · ${p.manual?"Manual":E(p.bot||"Bot")} · ${fm(p.lotes)} lotes · entrada ${px(p.entrada,d==null?S.prec:d)}</span>${p.editable?`<button type="button" class="op-cerr" data-cerrar="${E(p.key)}">Cerrar</button>`:p.manual?`<em>solo lectura</em>`:`<em>la lleva un bot</em>`}</div></div>`}).join(""):'<div class="vacio">No hay operaciones abiertas.</div>');
+      return `<div class="op-fila" data-sim="${E(p.sim)}"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(p.sim)}">${E(p.sim)}</button><span class="op-ch ${co?"c":"v"}">${co?"Buy":"Sell"}</span><b class="${p.ganancia>0?"verde":p.ganancia<0?"rojo":""}">${cmp(p.ganancia)}</b></div>
+      <div class="op-f2"><span>${COR[p.id]} · ${p.manual?"Manual":E(p.bot||"Bot")} · ${fm(p.lotes)} lots · entry ${px(p.entrada,d==null?S.prec:d)}</span>${p.editable?`<button type="button" class="op-cerr" data-cerrar="${E(p.key)}">Close</button>`:p.manual?`<em>read only</em>`:`<em>bot-managed</em>`}</div></div>`}).join(""):'<div class="vacio">No open positions.</div>');
   }else if(S.tab==="hist"){
     const H=IDS.filter(id=>S.cu==="todas"||id===S.cu).flatMap(id=>((S.acc[id]&&S.acc[id].historial)||[]).map(h=>({...h,_id:id}))).sort((a,b)=>(b.ci||0)-(a.ci||0)).slice(0,60);
     const hh=t=>{if(!(t>0))return"–";const d=new Date((t-5*3600)*1000),z=n=>String(n).padStart(2,"0");return z(d.getUTCDate())+"/"+z(d.getUTCMonth()+1)+" "+z(d.getUTCHours())+":"+z(d.getUTCMinutes())};
     setH(L,H.length?H.map(h=>{const co=h.lado==="compra";
-      return `<div class="op-fila"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(h.sim)}">${E(h.sim)}</button><span class="op-ch ${co?"c":"v"}">${co?"Compra":"Venta"}</span><b class="${h.neto>0?"verde":h.neto<0?"rojo":""}">${cmp(h.neto)}</b></div>
-      <div class="op-f2"><span>${COR[h._id]} · ${E(h.bot||"Manual")} · ${hh(h.ci)} ${h.pa>0?" · "+h.pa+" → "+h.pc:""}${h.motivo?" · "+E(h.motivo):""}</span></div></div>`}).join(""):'<div class="vacio">Todavía no hay operaciones cerradas.</div>');
+      return `<div class="op-fila"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(h.sim)}">${E(h.sim)}</button><span class="op-ch ${co?"c":"v"}">${co?"Buy":"Sell"}</span><b class="${h.neto>0?"verde":h.neto<0?"rojo":""}">${cmp(h.neto)}</b></div>
+      <div class="op-f2"><span>${COR[h._id]} · ${E(h.bot||"Manual")} · ${hh(h.ci)} ${h.pa>0?" · "+h.pa+" → "+h.pc:""}${h.motivo?" · "+E(h.motivo):""}</span></div></div>`}).join(""):'<div class="vacio">No closed trades yet.</div>');
   }else{
     setH(L,Q.length?Q.map(x=>`<div class="op-fila"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(x.sim)}">${E(x.sim)}</button><span class="op-ch ${x.lado==="compra"?"c":"v"}">${nomPend(x)}</span></div>
-      <div class="op-f2"><span>${COR[x.cuenta]} · entra a ${px(Number(x.entrada),info(x.sim).dig==null?S.prec:info(x.sim).dig)} · riesgo ${fm(Number(x.riesgo),2)} %</span><button type="button" class="op-cerr" data-cancelar="${E(x.id)}|${E(x.cuenta)}">Cancelar</button></div></div>`).join(""):'<div class="vacio">No hay órdenes pendientes.</div>');
+      <div class="op-f2"><span>${COR[x.cuenta]} · enters at ${px(Number(x.entrada),info(x.sim).dig==null?S.prec:info(x.sim).dig)} · risk ${fm(Number(x.riesgo),2)} %</span><button type="button" class="op-cerr" data-cancelar="${E(x.id)}|${E(x.cuenta)}">Cancel</button></div></div>`).join(""):'<div class="vacio">No pending orders.</div>');
   }
 }
 
@@ -2064,15 +2074,15 @@ function itemsDib(){
       const pr=G.arr&&G.arr.item.pos&&G.arr.item.pos.key===p.key&&G.arr.item.campo===campo?G.arr.precio:p[campo];if(!(pr>0))continue;
       const imp=cmp(campo==="entrada"?p.ganancia:Number.isFinite(p.up)?(pr-p.entrada)*s*p.up:NaN);
       add({id:JSON.stringify([p.key,campo]),campo,precio:pr,cls:campo,pos:p,movible:p.editable&&campo!=="entrada",
-        pa:campo==="entrada"?(p.lado==="compra"?"Compra ":"Venta ")+fm(p.lotes,2):null,pb:campo==="entrada"?imp:null,sg:campo==="entrada"?Math.sign(p.ganancia)||0:0,
-        etq:campo==="entrada"?(p.lado==="compra"?"Compra ":"Venta ")+fm(p.lotes,2)+" "+imp:(campo==="sl"?"SL ":"TP ")+imp,tit:p.miembros?p.miembros.map(m=>ACC[m.id]).join(" + "):ACC[p.id]})}
+        pa:campo==="entrada"?(p.lado==="compra"?"Buy ":"Sell ")+fm(p.lotes,2):null,pb:campo==="entrada"?imp:null,sg:campo==="entrada"?Math.sign(p.ganancia)||0:0,
+        etq:campo==="entrada"?(p.lado==="compra"?"Buy ":"Sell ")+fm(p.lotes,2)+" "+imp:(campo==="sl"?"SL ":"TP ")+imp,tit:p.miembros?p.miembros.map(m=>ACC[m.id]).join(" + "):ACC[p.id]})}
   }
   if(borr){
     const s=sg(borr.lado),dist=Math.abs(borr.entrada-borr.sl),ratio=dist&&borr.tp>0?Math.abs(borr.tp-borr.entrada)/dist:NaN;
     for(const campo of ["entrada","sl","tp"]){
       const pr=G.arr&&G.arr.item.borr&&G.arr.item.campo===campo?G.arr.precio:borr[campo];if(!(pr>0))continue;
       let etq;
-      if(campo==="entrada")etq=(S.draft.market?"Entrada ":"Pend. ")+px(pr);
+      if(campo==="entrada")etq=(S.draft.market?"Entrada ":"Pending ")+px(pr);
       else{const imp=Number.isFinite(tot)&&dist?(pr-borr.entrada)*s*tot/dist:NaN;etq=(campo==="sl"?"SL ":"TP ")+cmp(imp)+(campo==="tp"&&Number.isFinite(ratio)?" · "+fm(ratio)+"R":"")}
       add({id:JSON.stringify(["b",campo]),campo,precio:pr,cls:campo,borr:true,movible:true,etq,tit:""})}
   }
@@ -2247,7 +2257,7 @@ function iniciarUI(){
   $("op_rb").onclick=e=>{const b=e.target.closest("button[data-r]");if(!b||!S.draft)return;S.rb=Number(b.dataset.r);LS.set("op_rb",String(S.rb));S.rbLock=S.rb;aplicarRb();pintarTicket()};
   for(const [id,k] of [["op_en","entrada"],["op_sl","sl"],["op_tp","tp"]])$(id).oninput=e=>{const v=e.target.valueAsNumber;mover(k,Number.isFinite(v)?v:(k==="tp"?0:NaN),k!=="entrada"||true)};
   $("op_cus").onclick=e=>{const b=e.target.closest("button[data-c]");if(b){S.cu=b.dataset.c;LS.set("op_cu",S.cu);pintarLista()}};
-  $("op_tabs").onclick=e=>{const b=e.target.closest("button[data-t]");if(b){S.tab=b.dataset.t;LS.set("op_tab",S.tab);pintarLista()}};
+  $("op_tabs").onclick=e=>{const b=e.target.closest("button[data-t]");if(b){if($("op_lst").classList.contains("s0")&&S.sheet)S.sheet(1);S.tab=b.dataset.t;LS.set("op_tab",S.tab);pintarLista()}};
   $("op_lista").onclick=e=>{
     const ir=e.target.closest("[data-ir]");if(ir){setSim(ir.dataset.ir);$("op_lst").classList.remove("abierta");if(matchMedia("(min-width:701px)").matches)$("op_graf").scrollIntoView({behavior:"smooth",block:"nearest"});return}
     const c=e.target.closest("[data-cerrar]");if(c){cerrarPos(c.dataset.cerrar);return}
@@ -2261,6 +2271,14 @@ function iniciarUI(){
   const hs=()=>{let h=0;for(const id of ["op_tk","op_lst"]){const e=$(id);if(e.offsetParent!==null&&getComputedStyle(e).position==="absolute")h=Math.max(h,e.offsetHeight+8)}$("v_operar").style.setProperty("--tkh",h+"px");solicitar()};
   medir();addEventListener("resize",()=>{medir();hs()});setTimeout(medir,400);
   if(window.ResizeObserver){const ro=new ResizeObserver(hs);ro.observe($("op_tk"));ro.observe($("op_lst"))}
+  {const L=$("op_lst"),g=$("op_grab"),W=()=>$("v_operar").clientHeight,F=[0,.34,.74],alto=i=>i===0?66:Math.round(W()*F[i]);
+   let st=parseInt(LS.get("op_sh"),10);if(![0,1,2].includes(st))st=1;let d=null;
+   const aplicar=i=>{st=i;LS.set("op_sh",i);L.classList.remove("s0","s1","s2");L.classList.add("s"+i);L.style.height=""};S.sheet=aplicar;aplicar(st);
+   g.addEventListener("pointerdown",e=>{d={y:e.clientY,h:L.offsetHeight,m:false};try{g.setPointerCapture(e.pointerId)}catch(z){}L.classList.add("arr")});
+   g.addEventListener("pointermove",e=>{if(!d)return;const dy=d.y-e.clientY;if(Math.abs(dy)>4)d.m=true;if(d.m)L.style.height=Math.max(66,Math.min(W()*.86,d.h+dy))+"px"});
+   const fin=()=>{if(!d)return;const m=d.m,h=L.offsetHeight;d=null;L.classList.remove("arr");
+     if(!m){aplicar((st+1)%3);return}let b=0,bd=1e9;[0,1,2].forEach(i=>{const x=Math.abs(alto(i)-h);if(x<bd){bd=x;b=i}});aplicar(b)};
+   g.addEventListener("pointerup",fin);g.addEventListener("pointercancel",fin)}
   $("op_posb").onclick=()=>{$("op_lst").classList.toggle("abierta")};$("op_lst_x").onclick=()=>$("op_lst").classList.remove("abierta");
 }
 function mostrar(){
