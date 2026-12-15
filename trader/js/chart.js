@@ -1,0 +1,301 @@
+/* Gráfico principal: velas, niveles de órdenes arrastrables y ganchos para indicadores, sesiones y dibujos.
+   Las barras llegan como [hora, apertura, máximo, mínimo, cierre, volumen] ya en hora de Argentina. */
+window.V = window.V || {};
+V.crearGrafico = function crearGrafico(host, callbacks) {
+  "use strict";
+  const superficie = document.createElement("div");
+  const capa = document.createElement("div");
+  superficie.className = "graf-superficie";
+  capa.className = "graf-capa";
+  host.append(superficie, capa);
+
+  const grafico = LightweightCharts.createChart(superficie, {
+    autoSize: true,
+    layout: { background: { color: "#131722" }, textColor: "#9aa3b5", fontSize: 11, fontFamily: 'Inter, "Segoe UI", system-ui, sans-serif' },
+    grid: { vertLines: { color: "#1b202d" }, horzLines: { color: "#1f2432" } },
+    rightPriceScale: { borderColor: "#2a3040", minimumWidth: 62, scaleMargins: { top: 0.1, bottom: 0.1 } },
+    timeScale: { borderColor: "#2a3040", timeVisible: true, secondsVisible: false, rightOffset: 7, minBarSpacing: 1.5 },
+    localization: { locale: "es-AR", dateFormat: "dd MMM yyyy" },
+    crosshair: {
+      mode: LightweightCharts.CrosshairMode.Normal,
+      vertLine: { color: "#677387", labelBackgroundColor: "#394256" },
+      horzLine: { color: "#677387", labelBackgroundColor: "#394256" }
+    },
+    handleScroll: { vertTouchDrag: false }
+  });
+  let extremos = [];
+  const serie = grafico.addCandlestickSeries({
+    upColor: "#089981", downColor: "#F23645", wickUpColor: "#089981", wickDownColor: "#F23645",
+    borderVisible: false, priceLineVisible: true, lastValueVisible: true,
+    priceLineStyle: LightweightCharts.LineStyle.Dashed,
+    autoscaleInfoProvider: original => {
+      const info = original();
+      if (!info || !info.priceRange || !extremos.length) return info;
+      const { minValue, maxValue } = info.priceRange;
+      return { ...info, priceRange: { minValue: Math.min(minValue, ...extremos), maxValue: Math.max(maxValue, ...extremos) } };
+    }
+  });
+  const monto = new Intl.NumberFormat("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const unidades = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 3 });
+  const dinero = valor => Number.isFinite(valor) ? (valor > 0 ? "+" : "") + monto.format(valor) + " USD" : "- USD";
+  let datos = { borrador: null, posiciones: [], riesgoUSD: null };
+  let cifras = 2, arrastre = null, frame = 0, barras = [], tiempos = [], paso = 900;
+  const lineas = new Map(), ganchosDatos = [], ganchosDibujo = [];
+  const zonas = ["sl", "tp"].map(campo => {
+    const zona = document.createElement("div");
+    zona.className = "graf-zona " + campo;
+    zona.hidden = true;
+    capa.append(zona);
+    return { campo, zona };
+  });
+  const precioTexto = precio => precio.toLocaleString("es-AR", { minimumFractionDigits: cifras, maximumFractionDigits: cifras, useGrouping: false });
+
+  function solicitarDibujo() { if (!frame) frame = requestAnimationFrame(dibujar); }
+  // La primitiva sigue también el zoom manual de la escala vertical y el redimensionado.
+  serie.attachPrimitive({ updateAllViews: solicitarDibujo, paneViews: () => [] });
+  grafico.timeScale().subscribeVisibleLogicalRangeChange(solicitarDibujo);
+  grafico.subscribeCrosshairMove(e => {
+    const v = e.seriesData.get(serie);
+    callbacks.vela?.(v && v.open != null ? [v.time, v.open, v.high, v.low, v.close] : null, e);
+  });
+
+  function ajustar() {
+    if (!barras.length) return;
+    const visibles = Math.max(30, Math.floor((host.clientWidth - 65) / 8));
+    grafico.priceScale("right").applyOptions({ autoScale: true });
+    grafico.timeScale().setVisibleLogicalRange({
+      from: Math.max(-1, barras.length - visibles), to: barras.length + (host.clientWidth < 600 ? 4 : 8)
+    });
+    solicitarDibujo();
+  }
+
+  const valida = b => b.length >= 5 && [b[0], b[1], b[2], b[3], b[4]].every(Number.isFinite);
+  const punto = b => ({ time: b[0], open: b[1], high: b[2], low: b[3], close: b[4] });
+  let previo = { n: 0, ultima: 0, anterior: 0 };
+
+  /* Si solo cambió la última vela (o se sumó una), se actualiza solo eso; si no, se cargan todas. */
+  function velas(entrada, dig, reiniciar) {
+    if (reiniciar && arrastre) terminarArrastre(false);
+    const precision = Math.min(10, Math.max(0, Number.isInteger(dig) ? dig : 2));
+    if (precision !== cifras || !barras.length) {
+      cifras = precision;
+      serie.applyOptions({ priceFormat: { type: "price", precision, minMove: 10 ** -precision } });
+    }
+    const nuevas = [];
+    for (const b of entrada) {
+      if (!valida(b) || (nuevas.length && b[0] <= nuevas[nuevas.length - 1][0])) continue;
+      nuevas.push(b);
+    }
+    const primeraVez = !barras.length;
+    let j = -1;
+    if (!reiniciar && !primeraVez && nuevas.length) {
+      for (let i = nuevas.length - 1; i >= Math.max(0, nuevas.length - 4); i--) if (nuevas[i][0] === previo.ultima) { j = i; break; }
+      if (j > 0 && previo.n > 1 && nuevas[j - 1][0] !== previo.anterior) j = -1;
+    }
+    barras = nuevas;
+    tiempos = nuevas.map(b => b[0]);
+    paso = tiempos.length > 1 ? Math.max(60, tiempos[tiempos.length - 1] - tiempos[tiempos.length - 2]) : 900;
+    const n = nuevas.length;
+    previo = { n, ultima: n ? nuevas[n - 1][0] : 0, anterior: n > 1 ? nuevas[n - 2][0] : 0 };
+    if (j >= 0) {
+      for (let i = j; i < n; i++) serie.update(punto(nuevas[i]));
+      ganchosDatos.forEach(f => f({ completo: false, desde: j }));
+    } else {
+      serie.setData(nuevas.map(punto));
+      if (reiniciar || primeraVez) ajustar();
+      ganchosDatos.forEach(f => f({ completo: true, desde: 0 }));
+    }
+    solicitarDibujo();
+  }
+
+  function actualizarExtremos() {
+    const valores = [datos.borrador, ...datos.posiciones].filter(Boolean)
+      .flatMap(p => [p.entrada, p.sl, p.tp]).filter(v => Number.isFinite(v) && v > 0);
+    const nuevos = valores.length ? [Math.min(...valores), Math.max(...valores)] : [];
+    if (nuevos.join() === extremos.join()) return;
+    extremos = nuevos;
+    grafico.priceScale("right").applyOptions({ autoScale: true });
+  }
+  function niveles(nuevos) {
+    datos = nuevos;
+    if (!arrastre) actualizarExtremos();
+    solicitarDibujo();
+  }
+
+  function nuevaLinea(id) {
+    const linea = document.createElement("div"), asidero = document.createElement("div");
+    const etiqueta = document.createElement("div"), texto = document.createElement("span");
+    const cierre = document.createElement("button");
+    linea.dataset.nivel = id;
+    asidero.className = "graf-asidero";
+    etiqueta.className = "graf-etiqueta";
+    texto.className = "graf-texto";
+    cierre.className = "graf-cerrar";
+    cierre.type = "button";
+    cierre.textContent = "×";
+    cierre.addEventListener("click", e => {
+      e.stopPropagation();
+      const item = lineas.get(id)?.item;
+      if (item?.posicion.editable) callbacks.cerrar(item.posicion.key);
+    });
+    etiqueta.append(texto, cierre);
+    linea.append(asidero, etiqueta);
+    capa.append(linea);
+    return { linea, etiqueta, texto, cierre };
+  }
+
+  function descriptores() {
+    const items = [];
+    const fuentes = datos.posiciones.map(p => ({ posicion: p, esBorrador: false }));
+    if (datos.borrador) fuentes.push({ posicion: datos.borrador, esBorrador: true });
+    for (const { posicion, esBorrador } of fuentes) {
+      const signo = posicion.lado === "compra" ? 1 : -1;
+      const distancia = Math.abs(posicion.entrada - posicion.sl);
+      const ratio = distancia ? Math.abs(posicion.tp - posicion.entrada) / distancia : null;
+      for (const campo of ["entrada", "sl", "tp"]) {
+        const id = JSON.stringify([esBorrador ? null : posicion.key, campo]);
+        const precio = arrastre?.id === id ? arrastre.precio : posicion[campo];
+        if (!(precio > 0) || !Number.isFinite(precio)) continue;
+        const y = serie.priceToCoordinate(precio);
+        if (y == null) continue;
+        let titulo, importe;
+        if (campo === "entrada") {
+          titulo = esBorrador ? "Entrada" : unidades.format(posicion.lotes) + " lotes";
+          importe = esBorrador ? precioTexto(precio) : dinero(posicion.ganancia);
+        } else {
+          titulo = campo === "sl" ? "SL" : "TP";
+          const factor = esBorrador
+            ? (Number.isFinite(datos.riesgoUSD) && distancia ? datos.riesgoUSD / distancia : null)
+            : posicion.usdPorPunto;
+          importe = dinero(Number.isFinite(factor) ? (precio - posicion.entrada) * signo * factor : null);
+          if (esBorrador && campo === "tp" && Number.isFinite(ratio)) importe += " · " + unidades.format(ratio) + ":1";
+        }
+        const movible = esBorrador || (posicion.editable && campo !== "entrada");
+        const etiqueta = titulo + (campo === "entrada" && !esBorrador ? " | " : " · ") + importe;
+        items.push({ id, esBorrador, campo, posicion, movible, etiqueta, y, precio });
+      }
+    }
+    return items;
+  }
+
+  function dibujar() {
+    frame = 0;
+    capa.style.right = grafico.priceScale("right").width() + "px";
+    capa.style.bottom = grafico.timeScale().height() + "px";
+    const alto = capa.clientHeight;
+    const items = barras.length ? descriptores() : [];
+    const visibles = items.filter(o => o.y >= 0 && o.y <= alto);
+    const ids = new Set(visibles.map(o => o.id));
+    for (const [id, ref] of lineas) if (!ids.has(id)) { ref.linea.remove(); lineas.delete(id); }
+    const entrada = items.find(o => o.esBorrador && o.campo === "entrada");
+    for (const { campo, zona } of zonas) {
+      const limite = items.find(o => o.esBorrador && o.campo === campo);
+      zona.hidden = !entrada || !limite;
+      if (!zona.hidden) {
+        zona.style.top = Math.min(entrada.y, limite.y) + "px";
+        zona.style.height = Math.abs(entrada.y - limite.y) + "px";
+      }
+    }
+    // Las etiquetas cercanas se escalonan, pero la línea queda en el precio exacto.
+    for (const borrador of [false, true]) {
+      const grupo = visibles.filter(o => o.esBorrador === borrador).sort((a, b) => a.y - b.y);
+      const sep = Math.min(22, (alto - 20) / Math.max(1, grupo.length - 1));
+      let ultimo = 10 - sep;
+      grupo.forEach((o, i) => {
+        const ref = lineas.get(o.id) || nuevaLinea(o.id);
+        lineas.set(o.id, ref);
+        ref.item = o;
+        const yEtiqueta = Math.min(alto - 10 - (grupo.length - i - 1) * sep, Math.max(o.y, ultimo + sep));
+        ultimo = yEtiqueta;
+        ref.linea.className = ["graf-nivel", o.campo, borrador ? "borrador" : "", o.movible ? "movible" : ""].join(" ");
+        ref.linea.style.top = o.y + "px";
+        ref.etiqueta.style.top = yEtiqueta - o.y + "px";
+        ref.etiqueta.tabIndex = o.movible ? 0 : -1;
+        const detalle = [o.posicion.cuentaNombre, o.etiqueta, precioTexto(o.precio)].filter(Boolean).join(" · ");
+        ref.etiqueta.title = detalle + (o.movible ? " · Arrastrá para mover" : "");
+        if (ref.texto.textContent !== o.etiqueta) ref.texto.textContent = o.etiqueta;
+        ref.cierre.hidden = borrador || !o.posicion.editable || o.campo !== "entrada";
+        ref.cierre.setAttribute("aria-label", "Cerrar posición de " + (o.posicion.cuentaNombre || "la cuenta"));
+      });
+    }
+    ganchosDibujo.forEach(f => f(alto));
+  }
+
+  function lineaDelEvento(e) {
+    if (e.target.closest(".graf-cerrar")) return null;
+    return lineas.get(e.target.closest("[data-nivel]")?.dataset.nivel)?.item;
+  }
+  capa.addEventListener("pointerdown", e => {
+    const item = lineaDelEvento(e);
+    if (!item?.movible || e.button !== 0 || arrastre) return;
+    e.preventDefault();
+    arrastre = { ...item, inicial: item.precio, yInicial: e.clientY, pointerId: e.pointerId, movido: false };
+    capa.setPointerCapture(e.pointerId);
+  });
+  window.addEventListener("pointermove", e => {
+    if (!arrastre || e.pointerId !== arrastre.pointerId) return;
+    const delta = e.clientY - arrastre.yInicial;
+    if (Math.abs(delta) < 2 && !arrastre.movido) return;
+    const y = Math.max(0, Math.min(capa.clientHeight - 1, arrastre.y + delta));
+    const valor = serie.coordinateToPrice(y);
+    if (valor == null || valor <= 0) return;
+    arrastre.precio = Number(valor.toFixed(cifras));
+    arrastre.movido = true;
+    if (arrastre.esBorrador) callbacks.moverBorrador(arrastre.campo, arrastre.precio, false);
+    solicitarDibujo();
+  }, true);
+  function terminarArrastre(guardar) {
+    if (!arrastre) return;
+    const p = arrastre;
+    arrastre = null;
+    if (capa.hasPointerCapture(p.pointerId)) capa.releasePointerCapture(p.pointerId);
+    if (p.movido) {
+      if (p.esBorrador) callbacks.moverBorrador(p.campo, guardar ? p.precio : p.inicial, true);
+      else if (guardar && p.precio !== p.inicial) callbacks.moverPosicion(p.posicion.key, p.campo, p.precio);
+    }
+    actualizarExtremos();
+    solicitarDibujo();
+  }
+  window.addEventListener("pointerup", e => { if (e.pointerId === arrastre?.pointerId) terminarArrastre(true); }, true);
+  window.addEventListener("pointercancel", e => { if (e.pointerId === arrastre?.pointerId) terminarArrastre(false); }, true);
+  capa.addEventListener("lostpointercapture", e => { if (e.pointerId === arrastre?.pointerId) terminarArrastre(false); });
+  capa.addEventListener("keydown", e => {
+    const o = lineaDelEvento(e);
+    if (!o?.movible || !["ArrowUp", "ArrowDown"].includes(e.key)) return;
+    e.preventDefault();
+    const sp = (e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 10 : 1) * 10 ** -cifras;
+    const precio = Number((o.precio + sp).toFixed(cifras));
+    if (precio <= 0) return;
+    if (o.esBorrador) callbacks.moverBorrador(o.campo, precio, true);
+    else callbacks.moverPosicion(o.posicion.key, o.campo, precio);
+  });
+
+  /* Hora -> posición horizontal (interpola entre velas y extrapola a los lados). */
+  function timeToX(t) {
+    const n = tiempos.length;
+    if (!n) return null;
+    let idx;
+    if (t <= tiempos[0]) idx = (t - tiempos[0]) / paso;
+    else if (t >= tiempos[n - 1]) idx = n - 1 + (t - tiempos[n - 1]) / paso;
+    else {
+      let lo = 0, hi = n - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tiempos[m] <= t) lo = m; else hi = m; }
+      idx = lo + (t - tiempos[lo]) / (tiempos[hi] - tiempos[lo]);
+    }
+    return grafico.timeScale().logicalToCoordinate(idx);
+  }
+  function xToTime(x) {
+    const n = tiempos.length, l = grafico.timeScale().coordinateToLogical(x);
+    if (!n || l == null) return null;
+    if (l <= 0) return tiempos[0] + l * paso;
+    if (l >= n - 1) return tiempos[n - 1] + (l - (n - 1)) * paso;
+    const i = Math.floor(l);
+    return tiempos[i] + (l - i) * (tiempos[i + 1] - tiempos[i]);
+  }
+
+  return {
+    chart: grafico, serie, host, capa, velas, niveles, ajustar, timeToX, xToTime, redibujar: solicitarDibujo,
+    get barras() { return barras; }, get paso() { return paso; }, get cifras() { return cifras; },
+    alDatos: f => ganchosDatos.push(f), alDibujar: f => ganchosDibujo.push(f)
+  };
+};

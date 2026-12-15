@@ -1,0 +1,794 @@
+/* Terminal: símbolos, velas en vivo, indicadores, dibujos, ticket rápido, posiciones y pendientes. */
+window.V = window.V || {};
+(() => {
+  "use strict";
+  const el = id => document.getElementById(id);
+  const SHIFT = -5 * 3600; // hora del servidor (MT5) -> hora de Argentina
+  const ACC = { "10k": "Challenge 10k", fp: "Fondeada 5k" };
+  const IDS = ["10k", "fp"];
+  const TFS = ["M1", "M3", "M5", "M15", "M30", "H1", "H4", "D1", "W1"];
+  const leer = (k, def) => { try { const v = localStorage.getItem(k); return v == null ? def : JSON.parse(v); } catch { return def; } };
+  const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const nf = n => new Intl.NumberFormat("es-AR", { minimumFractionDigits: n, maximumFractionDigits: n });
+  const safe = v => String(v ?? "").replaceAll(String.fromCharCode(36), "USD");
+  const usd = (v, firmado = false) => Number.isFinite(v) ? (firmado && v > 0 ? "+" : "") + nf(2).format(v) + " USD" : "-";
+  const dom = (tag, text, cls = "") => { const n = document.createElement(tag); if (text != null) n.textContent = safe(text); if (cls) n.className = cls; return n; };
+  const dormir = ms => new Promise(r => setTimeout(r, ms));
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  function toast(msg, mal = false) {
+    const t = dom("div", msg, "toast" + (mal ? " bad" : ""));
+    el("avisos").append(t);
+    setTimeout(() => t.remove(), mal ? 12000 : 6000);
+  }
+
+  /* ---------- Modales (hojas) dentro del propio documento: funcionan también en pantalla completa ---------- */
+  const pila = [];
+  function modal({ titulo, clase = "", cuerpo, pie, alCerrar }) {
+    const capa = el("capa-modal");
+    const scrim = dom("div", null, "scrim");
+    const hoja = dom("section", null, "hoja " + clase);
+    hoja.setAttribute("role", "dialog"); hoja.setAttribute("aria-modal", "true"); hoja.setAttribute("aria-label", titulo);
+    const cab = dom("header", null, "hoja-cab");
+    const x = dom("button", null, "icon"); x.setAttribute("aria-label", "Cerrar");
+    x.innerHTML = '<svg><use href="#i-close"/></svg>';
+    cab.append(dom("h2", titulo), x);
+    hoja.append(cab, cuerpo);
+    if (pie) hoja.append(pie);
+    scrim.append(hoja);
+    capa.append(scrim); capa.hidden = false;
+    const previo = document.activeElement;
+    const api = {
+      el: hoja,
+      cerrar() {
+        if (!scrim.isConnected) return;
+        scrim.remove(); pila.splice(pila.indexOf(api), 1);
+        capa.hidden = !capa.children.length;
+        alCerrar?.(); previo?.focus?.();
+      }
+    };
+    x.onclick = api.cerrar;
+    scrim.addEventListener("pointerdown", e => { if (e.target === scrim) api.cerrar(); });
+    pila.push(api);
+    return api;
+  }
+
+  function confirmar({ titulo, filas, validar, okTexto = "Confirmar", onOk }) {
+    if (pila.some(m => m.confirm)) return;
+    const cuerpo = dom("div", null, "hoja-cuerpo");
+    const lista = dom("div", null, "resumen");
+    for (const [k, v] of filas) { const r = dom("div"); r.append(dom("span", k), dom("b", v)); lista.append(r); }
+    const err = dom("p", null, "validation"); err.hidden = true;
+    cuerpo.append(lista, err);
+    const pie = dom("footer", null, "hoja-pie");
+    const volver = dom("button", "Volver", "sec"), ok = dom("button", okTexto, "primary");
+    pie.append(volver, ok);
+    const m = modal({ titulo, clase: "chica", cuerpo, pie });
+    m.confirm = async () => {
+      const e = validar?.();
+      if (e) { err.textContent = e; err.hidden = false; ok.disabled = true; return; }
+      ok.disabled = true; volver.disabled = true; ok.textContent = "Enviando…";
+      try { await onOk(); } finally { m.cerrar(); }
+    };
+    volver.onclick = m.cerrar; ok.onclick = m.confirm;
+    ok.focus();
+    return m;
+  }
+
+  V.util = { el, safe, usd, nf, dom, toast, modal, confirmar, leer, guardar, clamp, dormir, SHIFT, ACC, IDS, TFS };
+
+  /* ---------- Estado ---------- */
+  const habil = new Set(["10k"]);
+  const sel = leer("vector_cuentas", { "10k": true, fp: false });
+  const requested = new URLSearchParams(location.search).get("cuenta");
+  if (requested === "fp") { sel["10k"] = false; sel.fp = true; }
+  const rk = leer("vector_riesgo", { "10k": { modo: "pct", pct: 0.5, usd: 50 }, fp: { modo: "pct", pct: 0.5, usd: 25 } });
+  for (const id of IDS) rk[id] = { modo: "pct", pct: 0.5, usd: 50, ...rk[id] };
+  const selected = () => IDS.filter(id => sel[id] && habil.has(id));
+  const feed = () => selected()[0] || "10k";
+
+  const accounts = {}, pendings = {}, freshness = {}, pendingFresh = {};
+  let graph = null, ind = null, extras = null;
+  let simbolos = [], porSim = new Map(), quotes = {};
+  let sim = leer("vector_sim", ""), tf = leer("vector_tf", "M15");
+  if (!TFS.includes(tf)) tf = "M15";
+  let favoritos = leer("vector_fav", ["EURUSD", "XAUUSD", "BTCUSD"]);
+  let indCfg = { ...JSON.parse(JSON.stringify(V.IND_DEF)), ...leer("vector_ind", {}) };
+  let bars = [], dig = 5, precision = 5, bid = NaN, ask = NaN, hover = null;
+  let draft = null, sending = false, polling = false, marketStamp = 0, lastError = "", lastFeed = "";
+  let positions = [], tab = "posiciones", tokenV = 0, viejo = false, lastNotice = "";
+  const equity = id => Number(accounts[id]?.patrimonio ?? accounts[id]?.equity ?? accounts[id]?.saldo);
+  const ready = id => Number.isFinite(equity(id)) && equity(id) > 0 && Date.now() - freshness[id] < 12000;
+  const last = () => bars.at(-1)?.[4];
+  const rounded = n => Number(n.toFixed(precision));
+  const px = (n, d = precision) => Number.isFinite(n) ? n.toLocaleString("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false }) : "-";
+  const direction = s => s === "compra" ? 1 : -1;
+  const entry = () => draft?.market ? last() : draft?.entrada;
+  const snapshot = () => draft ? { ...draft, entrada: entry() } : null;
+  const info = s => porSim.get(s) || { sim: s, desc: s, grupo: "" };
+
+  /* ---------- Riesgo por cuenta ---------- */
+  function pctDe(id) {
+    const r = rk[id];
+    if (r.modo === "usd") {
+      const eq = equity(id);
+      return eq > 0 && r.usd > 0 ? Math.min(1, Math.round(r.usd / eq * 1e4) / 100) : NaN;
+    }
+    return r.pct;
+  }
+  const riesgoUSD = id => ready(id) && pctDe(id) > 0 ? equity(id) * pctDe(id) / 100 : NaN;
+  const totalRiesgoUSD = () => {
+    const ids = selected();
+    return ids.length && ids.every(id => Number.isFinite(riesgoUSD(id))) ? ids.reduce((v, id) => v + riesgoUSD(id), 0) : null;
+  };
+
+  /* ---------- Validación ---------- */
+  function validateLevels(side, ref, sl, tp) {
+    const s = direction(side);
+    if (!(ref > 0)) return "Ingresá un precio de entrada.";
+    if (!(sl > 0 && (ref - sl) * s > 0)) return "El stop loss debe quedar " + (s > 0 ? "debajo" : "encima") + " del precio de referencia.";
+    if (!Number.isFinite(tp) || tp < 0 || (tp > 0 && (tp - ref) * s <= 0)) return "El objetivo debe quedar " + (s > 0 ? "encima" : "debajo") + " del precio de referencia.";
+    return "";
+  }
+  function orderError() {
+    if (!draft) return "Elegí Comprar o Vender.";
+    const ids = selected();
+    if (!ids.length) return "Elegí una cuenta de destino.";
+    if (!ids.every(ready)) return "Esperá el estado actualizado de las cuentas.";
+    if (!bars.length || Date.now() - marketStamp > 16000) return "Esperá una cotización actualizada.";
+    for (const id of ids) {
+      const p = pctDe(id);
+      if (!(p >= 0.1 && p <= 1)) return "El riesgo de " + ACC[id] + " debe estar entre 0,1 y 1 %.";
+    }
+    if (!draft.market && (entry() - last()) * direction(draft.lado) >= 0)
+      return draft.lado === "compra" ? "Para comprar por encima del precio usá orden a mercado cuando llegue." : "Para vender por debajo del precio usá orden a mercado cuando llegue.";
+    return validateLevels(draft.lado, entry(), draft.sl, draft.tp);
+  }
+
+  /* ---------- Borrador / ticket ---------- */
+  function newDraft(side) {
+    if (!(last() > 0) || sending) return;
+    const sample = bars.slice(-24);
+    const extent = Math.max(...sample.map(b => b[2])) - Math.min(...sample.map(b => b[3]));
+    const distance = Math.max(extent * 0.23, 12 * 10 ** -precision);
+    const s = direction(side);
+    if (!draft) el("resultados").replaceChildren();
+    draft = { lado: side, market: true, entrada: last(), sl: rounded(last() - s * distance), tp: rounded(last() + s * distance * 2) };
+    drawTicket();
+    if (matchMedia("(min-width:900px)").matches) el("sl").focus({ preventScroll: true });
+  }
+  function cancelDraft() {
+    if (sending) return;
+    draft = null;
+    el("resultados").replaceChildren();
+    drawTicket();
+  }
+  function moveDraft(field, value, final = true, shift = false) {
+    if (!draft || sending) return;
+    if (field === "entrada") {
+      const prev = entry();
+      draft.market = final && Number.isFinite(value) && Math.abs(value - last()) < 0.51 * 10 ** -precision;
+      draft.entrada = value;
+      if (shift && value > 0 && prev > 0) {
+        const delta = value - prev;
+        if (draft.sl > 0) draft.sl = rounded(draft.sl + delta);
+        if (draft.tp > 0) draft.tp = rounded(draft.tp + delta);
+      }
+    } else draft[field] = value;
+    drawTicket();
+  }
+
+  const cu = {};
+  function construirCuentas() {
+    for (const id of IDS) {
+      const row = dom("div", null, "cta"); row.dataset.id = id;
+      row.innerHTML = '<label class="cta-sel"><input type="checkbox"><span class="cta-n"></span><small class="cta-eq">-</small></label>' +
+        '<div class="cta-r"><div class="pctbox"><input type="number" inputmode="decimal" step="any" min="0"><button type="button" class="unidad" title="Cambiar entre porcentaje del patrimonio y dólares"></button></div>' +
+        '<span class="chips-r"><button type="button" data-v="0.25">0,25</button><button type="button" data-v="0.5">0,5</button><button type="button" data-v="1">1</button></span></div>' +
+        '<p class="cta-est"></p>';
+      const o = { row, chk: row.querySelector("input[type=checkbox]"), inp: row.querySelector(".pctbox input"), unit: row.querySelector(".unidad"), eq: row.querySelector(".cta-eq"), est: row.querySelector(".cta-est") };
+      row.querySelector(".cta-n").textContent = ACC[id];
+      o.inp.setAttribute("aria-label", "Riesgo de " + ACC[id]);
+      o.chk.setAttribute("aria-label", ACC[id]);
+      o.chk.onchange = () => { sel[id] = o.chk.checked; guardar("vector_cuentas", sel); if (feed() !== lastFeed) leerVelas(true); drawAccounts(); };
+      o.inp.oninput = () => {
+        const v = o.inp.valueAsNumber;
+        if (rk[id].modo === "usd") rk[id].usd = v; else rk[id].pct = v;
+        guardar("vector_riesgo", rk); drawTicket();
+      };
+      o.unit.onclick = () => {
+        const r = rk[id], eq = equity(id);
+        if (r.modo === "pct") { r.modo = "usd"; if (eq > 0) r.usd = Math.round(eq * r.pct) / 100; }
+        else { r.modo = "pct"; if (eq > 0) r.pct = clamp(Math.round(r.usd / eq * 1e4) / 100, 0.1, 1); }
+        guardar("vector_riesgo", rk); o.inp.value = ""; drawTicket();
+      };
+      row.querySelectorAll(".chips-r button").forEach(b => b.onclick = () => {
+        rk[id].modo = "pct"; rk[id].pct = Number(b.dataset.v); guardar("vector_riesgo", rk); o.inp.value = ""; drawTicket();
+      });
+      cu[id] = o;
+      el("cuentas").append(row);
+    }
+  }
+  function drawCuentas() {
+    for (const id of IDS) {
+      const o = cu[id], r = rk[id], on = habil.has(id);
+      o.chk.checked = !!sel[id] && on; o.chk.disabled = !on || sending;
+      o.row.classList.toggle("off", !o.chk.checked);
+      o.eq.textContent = on ? (ready(id) ? usd(equity(id)) : "-") : "no habilitada";
+      o.unit.textContent = r.modo === "usd" ? "USD" : "%";
+      o.inp.step = r.modo === "usd" ? "1" : "0.05";
+      o.inp.disabled = sending || !on;
+      if (document.activeElement !== o.inp) { const v = r.modo === "usd" ? r.usd : r.pct; o.inp.value = Number.isFinite(v) ? String(v) : ""; }
+      o.row.querySelectorAll(".chips-r button").forEach(b => { b.disabled = sending; b.setAttribute("aria-pressed", String(r.modo === "pct" && r.pct === Number(b.dataset.v))); });
+      const plan = snapshot(), rUSD = riesgoUSD(id), p = pctDe(id);
+      const dist = plan ? Math.abs(plan.entrada - plan.sl) : 0;
+      const ratio = plan && plan.tp > 0 && dist ? Math.abs(plan.tp - plan.entrada) / dist : NaN;
+      let txt = "";
+      if (o.chk.checked && Number.isFinite(rUSD)) {
+        txt = "Riesgo " + usd(rUSD) + (r.modo === "usd" ? " (" + nf(2).format(p) + " %" + (r.usd / equity(id) * 100 > 1 ? ", tope 1 %" : "") + ")" : "") +
+          (Number.isFinite(ratio) ? " · Objetivo " + usd(rUSD * ratio, true) : " · sin objetivo");
+      }
+      o.est.textContent = txt;
+    }
+  }
+  function drawTicket() {
+    const plan = snapshot(), budget = totalRiesgoUSD();
+    el("ticket").hidden = !draft;
+    document.body.classList.toggle("con-orden", !!draft);
+    for (const [btn, lado] of [["comprar", "compra"], ["vender", "venta"], ["t-compra", "compra"], ["t-venta", "venta"]]) {
+      el(btn).setAttribute("aria-pressed", String(plan?.lado === lado));
+      el(btn).disabled = !bars.length || sending;
+    }
+    el("t-ico").innerHTML = V.icono(info(sim));
+    el("t-sim").textContent = sim;
+    el("tipo").textContent = plan && !plan.market ? "Pendiente" : "A mercado";
+    for (const field of ["entrada", "sl", "tp"]) {
+      const input = el(field); input.disabled = !plan || sending;
+      if (input !== document.activeElement) input.value = plan && plan[field] > 0 ? plan[field].toFixed(precision) : "";
+    }
+    el("mercado").disabled = !plan || sending;
+    const dist = plan ? Math.abs(plan.entrada - plan.sl) : 0;
+    const ratio = plan?.sl > 0 && plan.tp > 0 && dist ? Math.abs((plan.tp - plan.entrada) / (plan.entrada - plan.sl)) : NaN;
+    el("ratio").textContent = Number.isFinite(ratio) ? nf(2).format(ratio) + " : 1" : "-";
+    el("chips-r").querySelectorAll("button").forEach(b => b.disabled = !plan || sending);
+    drawCuentas();
+    const err = draft ? orderError() : "";
+    el("errororden").hidden = !err; el("errororden").textContent = err;
+    const n = selected().length;
+    if (!sending) {
+      el("confirmar").textContent = plan ? (plan.lado === "compra" ? "Confirmar compra" : "Confirmar venta") + (n ? " · " + n + (n > 1 ? " cuentas" : " cuenta") : "") : "Confirmar";
+      el("confirmar").disabled = !!err || !graph;
+    }
+    el("confirmar").classList.toggle("sell", plan?.lado === "venta");
+    graph?.niveles({ borrador: plan, posiciones: positions.filter(p => p.sim === sim), riesgoUSD: budget });
+  }
+
+  async function enviar() {
+    if (sending || !draft) return;
+    const err = orderError();
+    if (err) { toast(err, true); return; }
+    const plan = snapshot(), ids = selected(), simbolo = sim;
+    const base = { accion: plan.market ? "abrir" : "poner", sim: simbolo, lado: plan.lado, sl: plan.sl, tp: plan.tp };
+    if (!plan.market) base.entrada = plan.entrada;
+    sending = true;
+    const lista = el("resultados"); lista.replaceChildren();
+    const filas = {};
+    for (const id of ids) { filas[id] = dom("li", null, "pend"); filas[id].append(dom("b", ACC[id]), dom("span", "Enviando…")); lista.append(filas[id]); }
+    el("confirmar").textContent = "Enviando…"; el("confirmar").disabled = true;
+    drawTicket();
+    let fallas = 0;
+    await Promise.all(ids.map(async id => {
+      const body = { ...base, riesgo: pctDe(id) };
+      try {
+        const data = await panelApi.post(plan.market ? "api/operar" : "api/pendiente", id, body);
+        filas[id].className = "ok"; filas[id].lastChild.textContent = data.mensaje || "Listo";
+        toast(ACC[id] + " · " + (data.mensaje || "Listo"));
+      } catch (e) {
+        fallas++; filas[id].className = "mal"; filas[id].lastChild.textContent = e.message;
+        toast(ACC[id] + " · " + e.message, true);
+      }
+    }));
+    sending = false;
+    if (!fallas) { await dormir(900); draft = null; lista.replaceChildren(); }
+    el("confirmar").textContent = "Confirmar";
+    drawTicket(); poll();
+  }
+
+  /* ---------- Cuentas, posiciones y pendientes ---------- */
+  function normalize(id, raw) {
+    const s = String(raw.lado ?? raw.side).toLowerCase();
+    const lado = /^(compra|buy|long)$/.test(s) ? "compra" : /^(venta|sell|short)$/.test(s) ? "venta" : null;
+    const simb = raw.sim ?? raw.symbol, entrada = Number(raw.precio ?? raw.entry);
+    const sl = Number(raw.sl || 0), tp = Number(raw.tp || 0), actual = Number(raw.actual ?? raw.current);
+    const ganancia = Number(raw.gan ?? raw.profit), lotes = Number(raw.lote ?? raw.lots);
+    const manual = /^manual/i.test(raw.bot || "") || (!raw.bot && Number(raw.magic) === 0 && raw.magic != null);
+    const key = JSON.stringify([id, simb, raw.ticket ?? raw.desde ?? entrada, raw.bot || ""]);
+    let usdPorPunto = null;
+    if (Number(raw.nocional) > 0 && entrada > 0) usdPorPunto = raw.nocional / entrada;
+    else if (Number(raw.riesgo) > 0 && sl > 0 && sl !== entrada) usdPorPunto = Math.abs(raw.riesgo / (entrada - sl));
+    else if (actual > 0 && actual !== entrada && ganancia) usdPorPunto = Math.abs(ganancia / (actual - entrada));
+    return { id, key, sim: simb, entrada, sl, tp, actual, lado, ganancia, lotes, manual, usdPorPunto, cuentaNombre: ACC[id], editable: false };
+  }
+  const allPending = () => Object.entries(pendings).flatMap(([id, orders]) => orders.map(p => ({ ...p, account: id })));
+  function setSigned(node, value, prefix = "") {
+    node.textContent = prefix + usd(value, true);
+    node.classList.toggle("pos", value > 0); node.classList.toggle("neg", value < 0);
+  }
+  function drawAccounts() {
+    positions = Object.entries(accounts).flatMap(([id, d]) => (d.posiciones ?? d.positions ?? []).map(p => normalize(id, p)));
+    for (const p of positions) {
+      p.editable = p.manual && !!p.lado && ready(p.id) && habil.has(p.id) &&
+        positions.filter(q => q.id === p.id && q.sim === p.sim && q.manual).length === 1;
+    }
+    const ids = selected(), have = ids.length && ids.every(ready);
+    el("capital").textContent = usd(have ? ids.reduce((v, id) => v + equity(id), 0) : NaN);
+    setSigned(el("pnl"), have ? positions.filter(p => ids.includes(p.id)).reduce((v, p) => v + p.ganancia, 0) : NaN);
+    el("modo").hidden = !accounts[feed()];
+    el("modo").textContent = accounts[feed()]?.simulado ? "Simulador" : "Cuenta del panel";
+    const online = ready(feed()) && Date.now() - marketStamp < 16000 && !lastError;
+    el("estado").className = "status" + (online ? " on" : "");
+    el("estado").textContent = online ? "Conectado" : lastError || "Esperando datos";
+    drawActivity(); drawTicket();
+  }
+  async function poll() {
+    if (polling) return;
+    polling = true;
+    try {
+      const ids = IDS.filter(id => habil.has(id));
+      await Promise.all(ids.map(async id => {
+        await Promise.all([
+          (async () => {
+            try {
+              const d = await panelApi.get("estado.json", id);
+              if (d.sin_datos || (d.cuenta && d.cuenta !== id) || !Array.isArray(d.posiciones ?? d.positions)) throw Error("Sin estado de cuenta.");
+              accounts[id] = d; freshness[id] = Date.now();
+            } catch (e) { freshness[id] = 0; if (id === feed()) toastOnce(e.message); }
+          })(),
+          (async () => {
+            try {
+              const p = await panelApi.get("api/pendientes", id), orders = Array.isArray(p) ? p : p.pendientes;
+              if (!Array.isArray(orders)) throw Error("Pendientes sin actualizar.");
+              pendings[id] = orders.filter(o => (o.cuenta || "10k") === id); pendingFresh[id] = Date.now();
+            } catch { pendingFresh[id] = 0; }
+          })()
+        ]);
+      }));
+      drawAccounts();
+    } finally { polling = false; }
+  }
+  function toastOnce(msg) { if (lastNotice !== msg) { toast(msg, true); lastNotice = msg; } }
+
+  function drawActivity() {
+    const orders = allPending(), pending = tab === "pendientes";
+    el("actividad").dataset.view = tab;
+    el("n-pos").textContent = positions.length; el("n-pend").textContent = orders.length; el("n-pos2").textContent = positions.length;
+    const enabled = IDS.filter(id => habil.has(id));
+    setSigned(el("total"), enabled.every(ready) ? positions.reduce((v, p) => v + p.ganancia, 0) : NaN, "Total  ");
+    const headers = pending ? ["Símbolo", "Cuenta", "Lado", "Entrada", "Stop loss", "Objetivo", "Riesgo", ""] : ["Símbolo", "Cuenta", "Lado", "Lotes", "Entrada", "Resultado", ""];
+    const head = document.createElement("tr"); head.append(...headers.map(h => dom("th", h)));
+    el("thead").replaceChildren(head);
+    const rows = (pending ? orders : positions).map(p => {
+      const tr = document.createElement("tr"), action = dom("button", null, "assetbtn");
+      const icon = dom("span", null, "ico-wrap"); icon.innerHTML = V.icono(info(p.sim));
+      action.append(icon, document.createTextNode(safe(p.sim)));
+      action.onclick = () => { setSim(p.sim); setVista("terminal"); };
+      const first = dom("td"); first.append(action);
+      const cell = dom("td"), buy = p.lado === "compra"; cell.append(dom("span", buy ? "Compra" : "Venta", "chip" + (buy ? "" : " sell")));
+      tr.append(first, dom("td", ACC[p.account ?? p.id]), cell);
+      const d = porSim.get(p.sim)?.dig ?? Math.min(8, String(p.entrada).split(".")[1]?.length || 2);
+      if (pending) tr.append(dom("td", px(p.entrada, d)), dom("td", px(p.sl, d)), dom("td", p.tp ? px(p.tp, d) : "-"), dom("td", nf(2).format(p.riesgo) + " %"));
+      else { const gain = dom("td"); setSigned(gain, p.ganancia); tr.append(dom("td", nf(2).format(p.lotes)), dom("td", px(p.entrada, d)), gain); }
+      const lastCell = dom("td");
+      if (pending || p.editable) {
+        const b = dom("button", pending ? "Cancelar" : "Cerrar", "rowbtn");
+        b.setAttribute("aria-label", (pending ? "Cancelar pendiente" : "Cerrar posición") + " de " + p.sim + " en " + ACC[p.account ?? p.id]);
+        b.onclick = () => pending ? cancelOrder(p) : positionAction(p.key);
+        lastCell.append(b);
+      } else lastCell.textContent = p.manual ? "Solo lectura" : "Bot";
+      tr.append(lastCell); [...tr.children].forEach((td, i) => td.dataset.label = headers[i]);
+      return tr;
+    });
+    const pendingMissing = pending && enabled.some(id => !(Date.now() - pendingFresh[id] < 12000));
+    el("tbody").replaceChildren(...rows); el("vacio").hidden = !!rows.length && !pendingMissing;
+    el("vacio").textContent = pendingMissing ? "Pendientes sin actualizar." : enabled.every(ready) ? (pending ? "No hay órdenes pendientes." : "No hay posiciones abiertas. Tocá Comprar o Vender para empezar.") : "Esperando el estado de la cuenta.";
+  }
+
+  function positionAction(key, field, value) {
+    const p = positions.find(x => x.key === key);
+    if (!p?.editable) return;
+    const edit = !!field, body = edit ? { accion: "modificar", sim: p.sim, sl: p.sl, tp: p.tp, [field]: value } : { accion: "cerrar", sim: p.sim };
+    const validate = () => {
+      const now = positions.find(x => x.key === key);
+      if (!now?.editable || !ready(p.id)) return "La posición cambió. Revisá la actividad.";
+      if (edit && (p.sl !== now.sl || p.tp !== now.tp)) return "Los niveles cambiaron. Volvé a revisarlos.";
+      return edit ? validateLevels(p.lado, now.actual || (p.sim === sim ? last() : 0), body.sl, body.tp) : "";
+    };
+    const err = validate(); if (err) { toast(err, true); return; }
+    const filas = [["Cuenta", ACC[p.id]], ["Símbolo", p.sim], ["Lado", p.lado === "compra" ? "Compra" : "Venta"]];
+    if (edit) filas.push(["Stop loss", px(body.sl)], ["Objetivo", body.tp ? px(body.tp) : "Sin objetivo"]);
+    else filas.push(["Resultado actual", usd(p.ganancia, true)]);
+    confirmar({ titulo: edit ? "Modificar posición" : "Cerrar posición", filas, validar: validate, onOk: () => enviarUno(p.id, "api/operar", body) });
+  }
+  function cancelOrder(p) {
+    confirmar({
+      titulo: "Cancelar pendiente", filas: [["Cuenta", ACC[p.account]], ["Símbolo", p.sim], ["Entrada", String(p.entrada)]],
+      validar: () => ready(p.account) && Date.now() - pendingFresh[p.account] < 12000 && allPending().some(o => o.id === p.id && o.account === p.account) ? "" : "Revisá el estado actualizado de la pendiente.",
+      onOk: () => enviarUno(p.account, "api/pendiente", { accion: "cancelar", id: p.id })
+    });
+  }
+  async function enviarUno(id, ruta, body) {
+    try { const data = await panelApi.post(ruta, id, body); toast(ACC[id] + " · " + (data.mensaje || "Listo")); }
+    catch (e) { toast(ACC[id] + " · " + e.message, true); }
+    await poll();
+  }
+
+  /* ---------- Velas ---------- */
+  function deriveDaily() {
+    if (!bars.length) return NaN;
+    const l = bars.at(-1);
+    if (tf === "D1" || tf === "W1") return (l[4] - l[1]) / l[1] * 100;
+    const dia = Math.floor(l[0] / 86400);
+    let i = bars.length - 1;
+    while (i > 0 && Math.floor(bars[i - 1][0] / 86400) === dia) i--;
+    return (l[4] - bars[i][1]) / bars[i][1] * 100;
+  }
+  function drawOHLC() {
+    const bar = hover || bars.at(-1);
+    const box = el("ohlc"); box.replaceChildren();
+    if (!bar) return;
+    [["A", 1], ["Máx", 2], ["Mín", 3], ["C", 4]].forEach(([l, i]) => { const s = dom("span", l + " "); s.append(dom("b", px(bar[i]))); box.append(s); });
+    const dif = bar[4] - bar[1];
+    const s = dom("span", null, dif >= 0 ? "pos" : "neg"); s.textContent = (dif >= 0 ? "+" : "") + px(dif) + " (" + (dif >= 0 ? "+" : "") + nf(2).format(dif / bar[1] * 100) + " %)"; box.append(s);
+  }
+  function drawQuote() {
+    const l = last(), b = Number.isFinite(bid) ? bid : l, a = Number.isFinite(ask) ? ask : l;
+    el("px-bid").textContent = px(b); el("px-ask").textContent = px(a);
+    el("spread").textContent = Number.isFinite(a - b) && a - b >= 0 ? px(a - b) : "-";
+    const ch = deriveDaily();
+    quotes[sim] = { px: l, chg: ch };
+    el("sym-nombre").textContent = sim || "-";
+    const buy = el("comprar"), sell = el("vender");
+    buy.disabled = sell.disabled = !bars.length || sending;
+  }
+  function drawMarket(reset) {
+    const decimals = bars.slice(-40).flatMap(b => b.slice(1, 5)).map(v => String(v).split(".")[1]?.length || 0);
+    precision = Math.min(10, Math.max(Number.isInteger(dig) ? dig : 0, ...decimals));
+    if (reset) { draft = null; hover = null; el("resultados").replaceChildren(); }
+    el("chartmsg").hidden = !!bars.length;
+    if (!bars.length) el("chartmsg").textContent = lastError || "Sin velas para este intervalo.";
+    el("sym-ico").innerHTML = V.icono(info(sim));
+    drawOHLC(); drawQuote(); drawAccounts();
+  }
+  function aplicarVelas(d, reset) {
+    const f = d.v.map(r => [r[0] + SHIFT, r[1], r[2], r[3], r[4], r[5] || 0]);
+    bars = f; dig = d.dig;
+    bid = Number(d.bid); ask = Number(d.ask);
+    const decimals = bars.slice(-40).flatMap(b => b.slice(1, 5)).map(v => String(v).split(".")[1]?.length || 0);
+    precision = Math.min(10, Math.max(Number.isInteger(dig) ? dig : 0, ...decimals));
+    graph.velas(bars, precision, reset);
+  }
+  async function leerVelas(reset = false) {
+    if (!graph || !sim) return;
+    const id = feed(), token = ++tokenV, s = sim, f = tf;
+    if (reset) {
+      marketStamp = 0; draft = null; bars = []; hover = null; bid = ask = NaN;
+      graph.velas([], precision, true); drawTicket();
+      el("chartmsg").hidden = false; el("chartmsg").textContent = "Cargando velas…";
+      extras?.cargar(s);
+    }
+    try {
+      let d;
+      if (!viejo) {
+        try {
+          d = await panelApi.get("api/velas", id, { sim: s, tf: f });
+        } catch (e) {
+          if (e.status === 404 && !simbolosNuevos) { viejo = true; return leerVelas(reset); }
+          throw e;
+        }
+        if (token !== tokenV) return;
+        if (d.cargando || d.error) {
+          if (reset) el("chartmsg").textContent = d.error ? "No se pudo pedir este símbolo." : "Cargando velas…";
+          return;
+        }
+      } else {
+        const ruta = "velas_" + (["M3", "M5", "M15", "H1", "H4", "D1"].includes(f) ? f : "M15") + ".json";
+        const all = await panelApi.get(ruta, id);
+        if (token !== tokenV) return;
+        d = all[s] || Object.entries(all).find(([k]) => k.split(":")[0] === s)?.[1];
+        if (!d?.v?.length) throw Error("Este símbolo no tiene velas en el intervalo elegido.");
+      }
+      if (!Array.isArray(d.v) || !d.v.length) throw Error("Sin velas para este símbolo.");
+      lastError = ""; marketStamp = Date.now();
+      const cambio = reset || lastFeed !== id;
+      lastFeed = id;
+      aplicarVelas(d, cambio);
+      drawMarket(cambio);
+    } catch (e) {
+      if (token !== tokenV) return;
+      lastError = safe(e.message); marketStamp = 0;
+      if (reset) { bars = []; graph.velas([], precision, true); el("chartmsg").hidden = false; el("chartmsg").textContent = lastError; }
+      drawAccounts();
+    }
+  }
+  let simbolosNuevos = false;
+  async function bucleVelas() {
+    for (;;) {
+      if (!document.hidden) await leerVelas(false);
+      await dormir(viejo ? 4000 : 1000);
+    }
+  }
+
+  async function cargarSimbolos() {
+    try {
+      const l = await panelApi.get("api/simbolos", feed());
+      if (Array.isArray(l) && l.length) { simbolos = l.filter(s => s?.sim); simbolosNuevos = true; }
+    } catch {}
+    if (!simbolos.length) {
+      viejo = true;
+      try {
+        const all = await panelApi.get("velas_M15.json", feed());
+        simbolos = Object.entries(all).filter(([, v]) => v?.v?.length).map(([k, v]) => {
+          const s = k.split(":")[0];
+          const grupo = /^(BTC|ETH|SOL|XRP|LTC|ADA|DOGE)/.test(s) ? "Cripto" : /^(XAU|XAG)/.test(s) ? "Metales" : /OIL|NGAS/.test(s) ? "Energía" : /\d/.test(s) ? "Índices" : "Forex";
+          return { sim: s, desc: s, dig: v.dig, grupo, base: s.slice(0, 3), cot: s.slice(3) };
+        });
+      } catch (e) { lastError = safe(e.message); }
+    }
+    porSim = new Map(simbolos.map(s => [s.sim, s]));
+    if (!porSim.has(sim)) sim = porSim.has("EURUSD") ? "EURUSD" : simbolos[0]?.sim || "";
+  }
+
+  function setSim(s) {
+    if (!s || (porSim.size && !porSim.has(s))) return;
+    if (draft && sending) return;
+    sim = s; guardar("vector_sim", s);
+    el("sym-nombre").textContent = s; el("sym-ico").innerHTML = V.icono(info(s));
+    leerVelas(true);
+  }
+  function setTf(t) {
+    if (t === tf) return;
+    tf = t; guardar("vector_tf", t);
+    syncTf(); leerVelas(true);
+  }
+  function syncTf() {
+    for (const b of el("plazos").children) b.setAttribute("aria-pressed", String(b.dataset.tf === tf));
+    el("tfsel").value = tf;
+  }
+
+  /* ---------- Selector de símbolos ---------- */
+  function selector() {
+    const GRUPOS = ["Forex", "Cripto", "Índices", "Metales", "Energía", "Acciones", "Otros"];
+    const presentes = GRUPOS.filter(g => simbolos.some(s => (GRUPOS.includes(s.grupo) ? s.grupo : "Otros") === g));
+    let pest = favoritos.length ? "★" : "Todos", texto = "";
+    const cuerpo = dom("div", null, "hoja-cuerpo selector");
+    const caja = dom("label", null, "buscar");
+    caja.innerHTML = '<svg><use href="#i-search"/></svg>';
+    const q = dom("input"); q.type = "search"; q.placeholder = "Buscar símbolo (ej. GER40, oro, bitcoin)"; q.autocomplete = "off"; q.setAttribute("aria-label", "Buscar símbolo");
+    caja.append(q);
+    const tabs = dom("div", null, "ptabs"); tabs.setAttribute("role", "tablist");
+    const lista = dom("ul", null, "plista"); lista.setAttribute("role", "listbox");
+    cuerpo.append(caja, tabs, lista);
+    const m = modal({ titulo: "Símbolos", clase: "full selector-hoja", cuerpo });
+    const etiquetas = ["★", "Todos", ...presentes];
+    function filas() {
+      const t = texto.trim().toLowerCase();
+      let l = simbolos;
+      if (pest === "★") l = l.filter(s => favoritos.includes(s.sim));
+      else if (pest !== "Todos") l = l.filter(s => (GRUPOS.includes(s.grupo) ? s.grupo : "Otros") === pest);
+      if (t) l = l.filter(s => (s.sim + " " + (s.desc || "") + " " + (s.grupo || "")).toLowerCase().includes(t));
+      return l.slice(0, 250);
+    }
+    function pintar() {
+      tabs.replaceChildren(...etiquetas.map(e => {
+        const b = dom("button", e === "★" ? "Favoritos" : e); b.setAttribute("role", "tab"); b.setAttribute("aria-pressed", String(e === pest));
+        b.onclick = () => { pest = e; pintar(); }; return b;
+      }));
+      const l = filas();
+      lista.replaceChildren(...l.map(s => {
+        const li = dom("li"); li.setAttribute("role", "option"); li.dataset.sim = s.sim;
+        const fav = dom("button", null, "estrella"); fav.setAttribute("aria-label", (favoritos.includes(s.sim) ? "Quitar de" : "Agregar a") + " favoritos: " + s.sim);
+        fav.setAttribute("aria-pressed", String(favoritos.includes(s.sim))); fav.innerHTML = '<svg><use href="#i-star"/></svg>';
+        fav.onclick = e => { e.stopPropagation(); favoritos = favoritos.includes(s.sim) ? favoritos.filter(x => x !== s.sim) : [...favoritos, s.sim]; guardar("vector_fav", favoritos); pintar(); };
+        const ico = dom("span", null, "ico-wrap"); ico.innerHTML = V.icono(s);
+        const nom = dom("span", null, "pnom"); nom.append(dom("b", s.sim), dom("small", s.desc || s.grupo || ""));
+        const pr = dom("span", null, "pprecio"), qt = quotes[s.sim];
+        if (qt) { pr.append(dom("b", px(qt.px, s.dig ?? 2))); const c = dom("small", Number.isFinite(qt.chg) ? (qt.chg >= 0 ? "+" : "") + nf(2).format(qt.chg) + " %" : "", qt.chg >= 0 ? "pos" : "neg"); pr.append(c); }
+        li.append(fav, ico, nom, pr);
+        li.onclick = () => { m.cerrar(); setSim(s.sim); };
+        if (s.sim === sim) li.setAttribute("aria-selected", "true");
+        return li;
+      }));
+      if (!l.length) lista.append(dom("li", pest === "★" ? "Todavía no tenés favoritos. Tocá la estrella de un símbolo." : "No hay símbolos que coincidan con la búsqueda.", "vacio-li"));
+    }
+    q.oninput = () => { texto = q.value; if (texto && pest === "★") pest = "Todos"; pintar(); };
+    q.onkeydown = e => { if (e.key === "Enter") { const s = filas()[0]; if (s) { m.cerrar(); setSim(s.sim); } } };
+    pintar();
+    q.focus();
+  }
+
+  /* ---------- Indicadores ---------- */
+  function guardarInd() { guardar("vector_ind", indCfg); }
+  function leyenda() {
+    const chips = el("chips"); chips.replaceChildren();
+    for (const def of V.CATALOGO) {
+      if (!indCfg[def.id]?.on) continue;
+      const c = dom("span", null, "chip-ind");
+      const detalle = def.params.map(p => indCfg[def.id][p.k]).join(" ");
+      const ojo = dom("button", null, "mini"); ojo.setAttribute("aria-label", "Ocultar " + def.nombre); ojo.title = "Ocultar"; ojo.innerHTML = '<svg><use href="#i-eye"/></svg>';
+      ojo.onclick = () => { indCfg[def.id].on = false; guardarInd(); ind.cambio(indCfg, def.id); leyenda(); };
+      const nom = dom("button", def.nombre + (detalle ? " " + detalle : ""), "nombre"); nom.title = "Ajustar"; nom.onclick = () => panelIndicadores();
+      c.append(ojo, nom); chips.append(c);
+    }
+    const n = extras?.cantidad() || 0;
+    if (n) {
+      const c = dom("span", null, "chip-ind"); c.id = "n-dib";
+      const b = dom("button", "Dibujos " + n + " · borrar todos", "nombre"); b.onclick = () => extras.borrarTodo();
+      c.append(b); chips.append(c);
+    }
+  }
+  function panelIndicadores() {
+    if (pila.some(m => m.ind)) return;
+    const cuerpo = dom("div", null, "hoja-cuerpo ind-lista");
+    const m = modal({ titulo: "Indicadores", clase: "media", cuerpo }); m.ind = true;
+    let grupo = "";
+    function pintar() {
+      cuerpo.replaceChildren();
+      grupo = "";
+      for (const def of V.CATALOGO) {
+        if (def.grupo !== grupo) { grupo = def.grupo; cuerpo.append(dom("h3", grupo)); }
+        const c = indCfg[def.id], fila = dom("div", null, "ind-fila" + (c.on ? " on" : ""));
+        const ojo = dom("button", null, "ojo"); ojo.setAttribute("aria-pressed", String(c.on)); ojo.setAttribute("aria-label", (c.on ? "Ocultar " : "Mostrar ") + def.nombre);
+        ojo.innerHTML = '<svg><use href="#i-' + (c.on ? "eye" : "eyeoff") + '"/></svg>';
+        ojo.onclick = () => { c.on = !c.on; guardarInd(); ind.cambio(indCfg, def.id); leyenda(); pintar(); };
+        const t = dom("div", null, "ind-t"); t.append(dom("b", def.nombre), dom("small", def.ayuda));
+        fila.append(ojo, t);
+        if (c.on && def.params.length) {
+          const ps = dom("div", null, "ind-p");
+          for (const p of def.params) {
+            const l = dom("label", p.etq + " "); const i = dom("input"); i.type = "number"; i.min = p.min; i.max = p.max; i.step = p.step || 1; i.value = c[p.k]; i.inputMode = "decimal";
+            i.setAttribute("aria-label", def.nombre + " " + p.etq);
+            i.onchange = () => { const v = Number(i.value); if (!(v >= p.min && v <= p.max)) { i.value = c[p.k]; return; } c[p.k] = v; guardarInd(); ind.cambio(indCfg, def.id); leyenda(); };
+            l.append(i); ps.append(l);
+          }
+          fila.append(ps);
+        }
+        cuerpo.append(fila);
+      }
+      const reset = dom("button", "Restaurar valores iniciales", "sec"); reset.onclick = () => { indCfg = JSON.parse(JSON.stringify(V.IND_DEF)); guardarInd(); ind.aplicar(indCfg); leyenda(); pintar(); };
+      cuerpo.append(reset);
+    }
+    pintar();
+  }
+
+  /* ---------- Pantalla completa ---------- */
+  let fsActivo = false, fsApi = false;
+  function pantalla(on) {
+    if (on === fsActivo) return;
+    const g = el("grafcol");
+    if (on) {
+      const pedir = g.requestFullscreen || g.webkitRequestFullscreen;
+      if (pedir && document.fullscreenEnabled !== false) {
+        try { const p = pedir.call(g); fsApi = true; p?.catch?.(() => { fsApi = false; g.classList.add("fallback"); }); }
+        catch { fsApi = false; g.classList.add("fallback"); }
+      } else g.classList.add("fallback");
+    } else {
+      g.classList.remove("fallback");
+      if (document.fullscreenElement) document.exitFullscreen?.();
+      fsApi = false;
+    }
+    fsActivo = on;
+    // En pantalla completa solo se ve el elemento elegido: las hojas y los avisos viajan con él.
+    for (const id of ["capa-modal", "avisos"]) (on ? g : document.body).append(el(id));
+    document.body.classList.toggle("fs", on);
+    el("btn-pantalla").setAttribute("aria-pressed", String(on));
+    el("pantalla-ico").innerHTML = '<use href="#i-' + (on ? "shrink" : "expand") + '"/>';
+    el("btn-pantalla").setAttribute("aria-label", on ? "Salir de pantalla completa" : "Pantalla completa");
+    requestAnimationFrame(() => graph?.redibujar());
+  }
+  document.addEventListener("fullscreenchange", () => { if (fsActivo && fsApi && !document.fullscreenElement) pantalla(false); });
+
+  /* ---------- Navegación ---------- */
+  let vista = "terminal";
+  function setVista(v) {
+    if (v === "posiciones" && matchMedia("(min-width:900px)").matches) v = "terminal";
+    vista = v; document.body.dataset.vista = v;
+    el("vista-terminal").hidden = !(v === "terminal" || v === "posiciones");
+    el("vista-diario").hidden = v !== "diario";
+    document.querySelectorAll("[data-vista]").forEach(b => { if (b.tagName === "BUTTON") b.toggleAttribute("aria-current", b.dataset.vista === (v === "posiciones" && b.closest("#nav") ? "terminal" : v)); });
+    if (v === "diario") V.diario?.mostrar();
+    else requestAnimationFrame(() => graph?.redibujar());
+    if (fsActivo) pantalla(false);
+  }
+  V.setVista = setVista;
+
+  /* ---------- Teclado ---------- */
+  document.addEventListener("keydown", e => {
+    const t = e.target, escribe = t.matches?.("input,textarea,select,[contenteditable]");
+    if (e.key === "Escape") {
+      if (pila.length) { pila.at(-1).cerrar(); return; }
+      if (vista !== "terminal") return;
+      if (draft && !sending) { cancelDraft(); return; }
+      if (extras && extras.herr !== "cursor") { extras.herramienta("cursor"); return; }
+      if (fsActivo) pantalla(false);
+      return;
+    }
+    if (e.key === "Enter") {
+      const m = pila.at(-1);
+      if (m?.confirm) { e.preventDefault(); m.confirm(); return; }
+      if (pila.length) return;
+      if (vista === "terminal" && draft && !el("confirmar").disabled && !(t.tagName === "BUTTON" && t.id !== "confirmar") && t.tagName !== "TEXTAREA") { e.preventDefault(); enviar(); }
+      return;
+    }
+    if (escribe || e.ctrlKey || e.metaKey || e.altKey || pila.length || vista !== "terminal") return;
+    if (e.key === "b" || e.key === "B") { e.preventDefault(); newDraft("compra"); }
+    else if (e.key === "s" || e.key === "S") { e.preventDefault(); newDraft("venta"); }
+  });
+
+  /* ---------- Inicio ---------- */
+  function conectar() {
+    for (const tfx of TFS) { const b = dom("button", tfx); b.dataset.tf = tfx; b.onclick = () => setTf(tfx); el("plazos").append(b); el("tfsel").append(new Option(tfx, tfx)); }
+    el("tfsel").onchange = e => setTf(e.target.value);
+    syncTf();
+    el("btn-simbolo").onclick = selector;
+    el("btn-ind").onclick = panelIndicadores;
+    el("btn-pantalla").onclick = () => pantalla(!fsActivo);
+    el("ajustar").onclick = () => graph?.ajustar();
+    el("comprar").onclick = () => newDraft("compra"); el("vender").onclick = () => newDraft("venta");
+    el("t-compra").onclick = () => newDraft("compra"); el("t-venta").onclick = () => newDraft("venta");
+    el("t-cerrar").onclick = cancelDraft;
+    el("mercado").onclick = () => moveDraft("entrada", last());
+    el("confirmar").onclick = enviar;
+    for (const field of ["entrada", "sl", "tp"]) {
+      const update = e => moveDraft(field, e.target.valueAsNumber || (field === "tp" ? 0 : NaN));
+      if (field === "entrada") el(field).onchange = update; else el(field).oninput = update;
+      el(field).onblur = () => requestAnimationFrame(drawTicket);
+    }
+    el("chips-r").querySelectorAll("button").forEach(b => b.onclick = () => {
+      if (!draft) return;
+      const e = entry(), s = draft.sl, r = Number(b.dataset.r);
+      if (e > 0 && s > 0 && e !== s) moveDraft("tp", rounded(e + (e - s) * r));
+    });
+    for (const [id, h] of [["d-h", "h"], ["d-t", "t"], ["d-b", "borrar"]]) el(id).onclick = () => extras.herramienta(extras.herr === h ? "cursor" : h);
+    const ses = leer("vector_ses", false);
+    el("btn-ses").setAttribute("aria-pressed", String(ses));
+    el("btn-ses").onclick = () => { const on = el("btn-ses").getAttribute("aria-pressed") !== "true"; el("btn-ses").setAttribute("aria-pressed", String(on)); guardar("vector_ses", on); extras.sesiones(on); };
+    for (const b of document.querySelectorAll("[data-tab]")) b.onclick = () => {
+      tab = b.dataset.tab; document.querySelectorAll("[data-tab]").forEach(n => n.setAttribute("aria-pressed", String(n === b))); drawActivity();
+    };
+    document.querySelectorAll("#nav [data-vista],#tabbar [data-vista]").forEach(b => b.onclick = () => setVista(b.dataset.vista));
+    const clock = () => { el("hora").textContent = new Date().toLocaleTimeString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", hour12: false }); };
+    clock(); setInterval(clock, 1000);
+    construirCuentas();
+  }
+
+  async function iniciar() {
+    conectar();
+    const hacer = async () => {
+      graph = V.crearGrafico(el("chart"), {
+        moverBorrador: (f, v, fin) => moveDraft(f, v, fin, true), moverPosicion: positionAction, cerrar: positionAction,
+        vela: b => { hover = b ? [b[0], b[1], b[2], b[3], b[4]] : null; drawOHLC(); }
+      });
+      ind = V.ponerIndicadores(graph);
+      extras = V.ponerExtras(graph, {
+        onHerramienta: h => { for (const [id, k] of [["d-h", "h"], ["d-t", "t"], ["d-b", "borrar"]]) el(id).setAttribute("aria-pressed", String(h === k)); },
+        onCambio: () => leyenda()
+      });
+      ind.aplicar(indCfg);
+      extras.sesiones(leer("vector_ses", false));
+      leyenda();
+    };
+    try { await hacer(); } catch (e) { toast("No se pudo cargar el gráfico.", true); console.error(e); }
+    try {
+      const list = await panelApi.get("api/cuentas_manual");
+      if (Array.isArray(list)) for (const id of list) if (IDS.includes(id)) habil.add(id);
+    } catch (e) { if (e.status !== 404) toastOnce(e.message); }
+    await cargarSimbolos();
+    if (sim) { el("sym-nombre").textContent = sim; el("sym-ico").innerHTML = V.icono(info(sim)); }
+    drawCuentas();
+    await Promise.all([poll(), leerVelas(true)]);
+    setInterval(poll, 2000);
+    bucleVelas();
+  }
+  V.terminal = { iniciar, setSim, info, ACC, getHabil: () => habil, feed };
+  V.debug = { ind: () => ind?.diag(), barras: () => graph?.barras.length || 0, sim: () => sim, tf: () => tf };
+})();
