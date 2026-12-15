@@ -757,6 +757,11 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
  #v_operar .op-lst .op-c small{font-size:10px;letter-spacing:.06em;color:var(--mut2)}
  #v_operar .op-lst .op-c b{font-size:13.5px;font-weight:700;color:var(--tx)}
  #v_operar .op-lst .op-c em{font-size:11.5px;font-style:normal}
+ .op-dh{display:flex;justify-content:space-between;align-items:center;padding:16px 0 4px;font-size:11.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}.op-dh b{font-size:13px;letter-spacing:0;text-transform:none}
+ .op-dh+.op-fila{border-top:0!important}
+ .op-hs{display:flex;justify-content:space-between;align-items:center;padding:4px 0 0;font-size:12.5px;color:var(--mut)}.op-hs b{font-size:15px}
+ #v_operar .op-hr{padding:9px 0}#v_operar .op-hr .op-pp2{font-variant-numeric:tabular-nums;color:var(--mut2);white-space:nowrap}
+ .op-rs{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;background:#1d2530;color:var(--tx2)}.op-rs.tp{background:rgba(46,189,133,.14);color:var(--verde)}.op-rs.sl{background:rgba(246,70,93,.14);color:var(--rojo)}
 }
 </style>
 </head>
@@ -2165,11 +2170,20 @@ function pintarLista(){
       return `<div class="op-fila" data-sim="${E(p.sim)}"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(p.sim)}">${E(p.sim)}</button><span class="op-ch ${co?"c":"v"}">${co?"Buy":"Sell"}</span><b class="${p.ganancia>0?"verde":p.ganancia<0?"rojo":""}">${cmp(p.ganancia)}</b></div>
       <div class="op-f2"><span>${COR[p.id]} · ${p.manual?"Manual":E(p.bot||"Bot")} · ${fm(p.lotes)} lots</span>${p.editable?`<button type="button" class="op-cerr" data-cerrar="${E(p.key)}">Close</button>`:p.manual?`<em>read only</em>`:`<em>bot-managed</em>`}</div>${celdasPos(p,d)}</div>`}).join(""):'<div class="vacio">No open positions.</div>');
   }else if(S.tab==="hist"){
-    const H=IDS.filter(id=>S.cu==="todas"||id===S.cu).flatMap(id=>((S.acc[id]&&S.acc[id].historial)||[]).map(h=>({...h,_id:id}))).sort((a,b)=>(b.ci||0)-(a.ci||0)).slice(0,60);
-    const hh=t=>{if(!(t>0))return"–";const d=new Date((t-5*3600)*1000),z=n=>String(n).padStart(2,"0");return z(d.getUTCDate())+"/"+z(d.getUTCMonth()+1)+" "+z(d.getUTCHours())+":"+z(d.getUTCMinutes())};
-    setH(L,H.length?H.map(h=>{const co=h.lado==="compra";
-      return `<div class="op-fila"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(h.sim)}">${E(h.sim)}</button><span class="op-ch ${co?"c":"v"}">${co?"Buy":"Sell"}</span><b class="${h.neto>0?"verde":h.neto<0?"rojo":""}">${cmp(h.neto)}</b></div>
-      <div class="op-f2"><span>${COR[h._id]} · ${E(h.bot||"Manual")} · ${hh(h.ci)} ${h.pa>0?" · "+h.pa+" → "+h.pc:""}${h.motivo?" · "+E(h.motivo):""}</span></div></div>`}).join(""):'<div class="vacio">No closed trades yet.</div>');
+    const H=IDS.filter(id=>S.cu==="todas"||id===S.cu).flatMap(id=>((S.acc[id]&&S.acc[id].historial)||[]).map(h=>({...h,_id:id}))).sort((a,b)=>(b.ci||0)-(a.ci||0)).slice(0,80);
+    const z=n=>String(n).padStart(2,"0"),sh=t=>new Date((t-5*3600)*1000),dk=t=>{const d=sh(t);return d.getUTCFullYear()+"-"+z(d.getUTCMonth()+1)+"-"+z(d.getUTCDate())},
+      hoy=dk(Date.now()/1000),ayer=dk(Date.now()/1000-86400),
+      et=k=>k===hoy?"Today":k===ayer?"Yesterday":k?new Date(k+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}):"Earlier",
+      hh=t=>{const d=sh(t);return z(d.getUTCHours())+":"+z(d.getUTCMinutes())},RS={tp:["TP","tp"],sl:["SL","sl"],bot:["Bot",""]};
+    let out="",cur=null,sum=0,buf="";
+    const flush=()=>{if(buf)out+=`<div class="op-dh"><span>${et(cur)}</span><b class="${sum>0?"verde":sum<0?"rojo":""}">${cmp(sum)}</b></div>`+buf;buf="";sum=0};
+    for(const h of H){const k=h.ci>0?dk(h.ci):"";if(k!==cur){flush();cur=k}sum+=h.neto||0;
+      const co=h.lado==="compra",m=String(h.motivo||"").toLowerCase(),src=h.bot&&!/manual/i.test(h.bot)?" · "+E(h.bot):"",r=(m==="bot"&&src)?null:RS[m]||(m?[E(h.motivo),""]:null),dg=info(h.sim).dig;
+      buf+=`<div class="op-fila op-hr"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(h.sim)}">${E(h.sim)}</button><span class="op-ch ${co?"c":"v"}">${co?"Buy":"Sell"}</span><b class="${h.neto>0?"verde":h.neto<0?"rojo":""}">${cmp(h.neto)}</b></div>
+      <div class="op-f2"><span>${COR[h._id]}${h.ci>0?" · "+hh(h.ci):""}${src}${r?` · <i class="op-rs ${r[1]}">${r[0]}</i>`:""}</span>${h.pa>0?`<span class="op-pp2">${px(h.pa,dg)} → ${px(h.pc,dg)}</span>`:""}</div></div>`}
+    flush();
+    const w=H.filter(h=>h.neto>0).length,tot=H.reduce((a,h)=>a+(h.neto||0),0);
+    setH(L,H.length?`<div class="op-hs"><span>${H.length} trades · ${Math.round(w/H.length*100)}% wins</span><b class="${tot>0?"verde":tot<0?"rojo":""}">${cmp(tot)}</b></div>`+out:'<div class="vacio">No closed trades yet.</div>');
   }else{
     setH(L,Q.length?Q.map(x=>`<div class="op-fila"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(x.sim)}">${E(x.sim)}</button><span class="op-ch ${x.lado==="compra"?"c":"v"}">${nomPend(x)}</span></div>
       <div class="op-f2"><span>${COR[x.cuenta]} · enters at ${px(Number(x.entrada),info(x.sim).dig==null?S.prec:info(x.sim).dig)} · risk ${fm(Number(x.riesgo),2)} %</span><button type="button" class="op-cerr" data-cancelar="${E(x.id)}|${E(x.cuenta)}">Cancel</button></div></div>`).join(""):'<div class="vacio">No pending orders.</div>');
