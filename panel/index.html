@@ -565,7 +565,7 @@ body.opfull .op-fsb .ex{display:none}body.opfull .op-fsb .co{display:inline}
 .op-resu .ok span{color:var(--verde)}.op-resu .mal span{color:var(--rojo)}.op-resu span{text-align:right}
 /* listas */
 .op-lst{padding:12px 14px 6px}
-.op-grab{display:none}
+.op-grab{display:none}.op-hide{display:none}
 .op-cus{display:flex;gap:6px;align-items:center;margin:2px 0 6px;overflow-x:auto;scrollbar-width:none}.op-cus::-webkit-scrollbar{display:none}
 .op-cus button{flex:none;border:1px solid var(--ln);background:none;color:var(--mut);border-radius:99px;padding:4px 11px;font-size:12px;font-weight:600;cursor:pointer}.op-cus button.on{background:var(--raise);color:var(--tx);border-color:var(--mut2)}
 .op-cus b{margin-left:auto;flex:none;font-size:12.5px;padding-left:8px;font-variant-numeric:tabular-nums}
@@ -643,7 +643,7 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
  #v_operar:has(.op-tk:not([hidden])) .op-lst{display:none}
  /* cabecera mínima: solo título y Pause all */
  body[data-vista=operar] .cab{padding:calc(6px + var(--st)) 12px 6px;gap:8px}
- body[data-vista=operar] .cab .logo,body[data-vista=operar] .cab p{display:none}
+ body[data-vista=operar] .cab .logo,body[data-vista=operar] .cab p,body[data-vista=operar] .cab .panico{display:none}
  body[data-vista=operar] .cab h1{font-size:16px}
  body[data-vista=operar] .cab button{padding:5px 11px;font-size:12px;min-height:0;border-radius:99px}
  /* arriba del gráfico: símbolo y precio; Sell/Buy chicos; indicadores y PR en una sola línea */
@@ -675,7 +675,9 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
  #v_operar .op-lst.s1{height:34%}#v_operar .op-lst.s2{height:74%}#v_operar .op-lst.s0{height:66px}
  #v_operar .op-lst.s0 .op-cus,#v_operar .op-lst.s0 #op_lista{display:none}
  #v_operar #op_lista{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:8px}
- .op-grab{display:flex!important;justify-content:center;align-items:center;height:20px;flex:none;touch-action:none;cursor:grab}.op-grab i{width:38px;height:4px;border-radius:9px;background:var(--mut2);opacity:.7}
+ .op-hide{display:flex;position:absolute;right:6px;top:3px;z-index:3;width:30px;height:26px;align-items:center;justify-content:center;border:0;background:none;color:var(--mut);padding:0;cursor:pointer}.op-hide svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}.op-hide.abajo svg{transform:rotate(180deg)}
+#v_operar .op-lst{max-height:none!important}
+.op-grab{display:flex!important;justify-content:center;align-items:center;height:30px;margin:0 36px;flex:none;touch-action:none;cursor:grab}.op-grab i{width:38px;height:4px;border-radius:9px;background:var(--mut2);opacity:.7}
  #v_operar .op-tabs{background:none;border:0;border-bottom:1px solid var(--ln);border-radius:0;padding:0;gap:0;margin:0 -12px 6px;position:static;flex:none}
  #v_operar .op-tabs button{border-radius:0;background:none;padding:9px 4px 10px;font-size:13px;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--mut)}
  #v_operar .op-tabs button.on{background:none;color:var(--tx);border-bottom-color:var(--pri)}
@@ -856,7 +858,7 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
     <button type="button" class="op-conf" id="op_conf">Confirm</button>
     <ul class="op-resu" id="op_resu"></ul>
    </div>
-   <div class="card op-lst" id="op_lst"><div class="op-grab" id="op_grab" role="button" aria-label="Resize panel"><i></i></div>
+   <div class="card op-lst" id="op_lst"><div class="op-grab" id="op_grab" role="slider" aria-label="Drag to resize the panel"><i></i></div><button type="button" class="op-hide" id="op_hide" aria-label="Hide panel"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="op-lst-h"><b>Posiciones y pendientes</b><button type="button" id="op_lst_x" aria-label="Cerrar">×</button></div>
     <div class="op-tabs" id="op_tabs"><button type="button" data-t="pos">Positions <em id="op_np">0</em></button><button type="button" data-t="pend">Orders <em id="op_nq">0</em></button><button type="button" data-t="hist">History</button></div>
     <div class="op-cus" id="op_cus"><button type="button" data-c="todas">All</button><button type="button" data-c="fp">Funded 5K</button><button type="button" data-c="10k">Challenge 10K</button><b id="op_tot"></b></div>
@@ -2326,13 +2328,18 @@ function iniciarUI(){
   const hs=()=>{let h=0;for(const id of ["op_tk","op_lst"]){const e=$(id);if(e.offsetParent!==null&&getComputedStyle(e).position==="absolute")h=Math.max(h,e.offsetHeight+8)}$("v_operar").style.setProperty("--tkh",h+"px");solicitar()};
   medir();addEventListener("resize",()=>{medir();hs()});setTimeout(medir,400);
   if(window.ResizeObserver){const ro=new ResizeObserver(hs);ro.observe($("op_tk"));ro.observe($("op_lst"))}
-  {const L=$("op_lst"),g=$("op_grab"),W=()=>$("v_operar").clientHeight,F=[0,.34,.74],alto=i=>i===0?66:Math.round(W()*F[i]);
-   let st=parseInt(LS.get("op_sh"),10);if(![0,1,2].includes(st))st=1;let d=null;
-   const aplicar=i=>{st=i;LS.set("op_sh",i);L.classList.remove("s0","s1","s2");L.classList.add("s"+i);L.style.height=""};S.sheet=aplicar;aplicar(st);
+  {const L=$("op_lst"),g=$("op_grab"),W=()=>$("v_operar").clientHeight,MIN=66;
+   let f=parseFloat(LS.get("op_shf"));if(!(f>=.2&&f<=.92))f=.34;let oc=LS.get("op_shc")==="1",d=null;
+   const aplicar=()=>{L.classList.remove("s1","s2");L.classList.toggle("s0",oc);L.style.height=oc?"":Math.round(W()*f)+"px";$("op_hide").classList.toggle("abajo",oc);$("op_hide").setAttribute("aria-label",oc?"Show panel":"Hide panel")};
+   const guardar=()=>{LS.set("op_shf",String(f));LS.set("op_shc",oc?"1":"0")};
+   S.sheet=i=>{oc=i===0;guardar();aplicar()};aplicar();addEventListener("resize",aplicar);
+   $("op_hide").onclick=()=>{oc=!oc;guardar();aplicar()};
    g.addEventListener("pointerdown",e=>{d={y:e.clientY,h:L.offsetHeight,m:false};try{g.setPointerCapture(e.pointerId)}catch(z){}L.classList.add("arr")});
-   g.addEventListener("pointermove",e=>{if(!d)return;const dy=d.y-e.clientY;if(Math.abs(dy)>4)d.m=true;if(d.m)L.style.height=Math.max(66,Math.min(W()*.86,d.h+dy))+"px"});
+   g.addEventListener("pointermove",e=>{if(!d)return;const dy=d.y-e.clientY;if(!d.m&&Math.abs(dy)>4){d.m=true;L.classList.remove("s0")}
+     if(d.m)L.style.height=Math.max(MIN,Math.min(W()*.92,d.h+dy))+"px"});
    const fin=()=>{if(!d)return;const m=d.m,h=L.offsetHeight;d=null;L.classList.remove("arr");
-     if(!m){aplicar((st+1)%3);return}let b=0,bd=1e9;[0,1,2].forEach(i=>{const x=Math.abs(alto(i)-h);if(x<bd){bd=x;b=i}});aplicar(b)};
+     if(!m){oc=!oc;guardar();aplicar();return}
+     if(h<MIN+36)oc=true;else{oc=false;f=Math.min(.92,h/W())}guardar();aplicar()};
    g.addEventListener("pointerup",fin);g.addEventListener("pointercancel",fin)}
   $("op_fs").onclick=()=>{const on=!document.body.classList.contains("opfull");document.body.classList.toggle("opfull",on);$("op_fs").setAttribute("aria-pressed",on);setTimeout(()=>{medir();hs();dispatchEvent(new Event("resize"))},60)};
   $("op_posb").onclick=()=>{$("op_lst").classList.toggle("abierta")};$("op_lst_x").onclick=()=>$("op_lst").classList.remove("abierta");
