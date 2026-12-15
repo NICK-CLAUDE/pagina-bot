@@ -2086,6 +2086,11 @@ function dibujar(){
   c.style.right=G.ch.priceScale("right").width()+"px";c.style.bottom=G.ch.timeScale().height()+"px";
   const todos=S.bars.length?itemsDib():[],vis=todos.filter(o=>(o.y>=0&&o.y<=alto)||(G.arr&&G.arr.id===o.id)),ids=new Set(vis.map(o=>o.id));   // la que se está arrastrando no desaparece
   for(const [id,r] of G.lineas)if(!ids.has(id)){r.nv.remove();G.lineas.delete(id)}
+  // etiquetas de precio pintadas en el eje (como TradingView): TP verde, SL rojo, entrada azul, pendientes
+  {const A=G.eje||(G.eje=new Map()),vivos=new Set(),col=o=>o.cls.startsWith("sl")?"#f6465d":o.cls.startsWith("tp")?"#2ebd85":o.cls.startsWith("pend")?(o.pend.lado==="compra"?"#2ebd85":"#f6465d"):"#2962ff";
+   for(const o of todos){vivos.add(o.id);const px=G.arr&&G.arr.id===o.id?G.arr.precio:o.precio,c=col(o),a=A.get(o.id);
+     if(!a)A.set(o.id,{c,l:G.s.createPriceLine({price:px,color:c,lineVisible:false,axisLabelVisible:true,title:""})});else{a.l.applyOptions({price:px,color:c})}}
+   for(const [id,a] of A)if(!vivos.has(id)){try{G.s.removePriceLine(a.l)}catch(e){}A.delete(id)}}
   // zonas verde (hasta el objetivo) y roja (hasta el stop) de la orden que se arma y de las operaciones abiertas
   const Z=[],ent=todos.find(o=>o.borr&&o.campo==="entrada");
   if(ent)for(const k of ["sl","tp"]){const o=todos.find(q=>q.borr&&q.campo===k);if(o)Z.push({a:ent.y,b:o.y,cls:k,x:0})}
