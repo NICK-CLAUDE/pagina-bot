@@ -526,3 +526,5 @@ body[data-vista="posiciones"] .dock{display:flex;flex:1;min-height:0;height:auto
   .chips-r button,.unidad,.cal-nav .icon{min-width:44px}
   .pr-toggle{margin-top:0}.tk-pr{padding:4px 8px}
 }
+
+.orden-fav{display:flex;gap:2px;margin-left:6px;flex:none}.orden-fav button{width:40px;height:44px;border-radius:8px;color:var(--sub);font-size:13px}.orden-fav button:active:enabled{background:#252d3f;color:var(--text)}.orden-fav button:disabled{opacity:.25}

@@ -756,7 +756,7 @@ window.V = window.V || {};
     function filas() {
       const t = texto.trim().toLowerCase();
       let l = simbolos;
-      if (pest === "★") l = l.filter(s => favoritos.includes(s.sim));
+      if (pest === "★") l = l.filter(s => favoritos.includes(s.sim)).sort((a, b) => favoritos.indexOf(a.sim) - favoritos.indexOf(b.sim));
       else if (pest !== "Todos") l = l.filter(s => (GRUPOS.includes(s.grupo) ? s.grupo : "Otros") === pest);
       if (t) l = l.filter(s => (s.sim + " " + (s.desc || "") + " " + (s.grupo || "")).toLowerCase().includes(t));
       return l.slice(0, 250);
@@ -777,6 +777,15 @@ window.V = window.V || {};
         const pr = dom("span", null, "pprecio"), qt = quotes[s.sim];
         if (qt) { pr.append(dom("b", px(qt.px, s.dig ?? 2))); const c = dom("small", Number.isFinite(qt.chg) ? (qt.chg >= 0 ? "+" : "") + nf(2).format(qt.chg) + " %" : "", qt.chg >= 0 ? "pos" : "neg"); pr.append(c); }
         li.append(fav, ico, nom, pr);
+        if (pest === "★" && !texto.trim() && favoritos.length > 1) {   // 15/12: mover de lugar los favoritos (flechas)
+          const orden = dom("span", null, "orden-fav"), mover = (d, txt, etq) => {
+            const b = dom("button", txt); b.type = "button"; b.setAttribute("aria-label", etq + ": " + s.sim);
+            const i = favoritos.indexOf(s.sim); b.disabled = i + d < 0 || i + d >= favoritos.length;
+            b.onclick = e => { e.stopPropagation(); const j = i + d; if (j < 0 || j >= favoritos.length) return; const f = [...favoritos]; [f[i], f[j]] = [f[j], f[i]]; favoritos = f; guardar("vector_fav", favoritos); pintar(); };
+            return b;
+          };
+          orden.append(mover(-1, "▲", "Subir"), mover(1, "▼", "Bajar")); li.append(orden);
+        }
         li.onclick = () => { m.cerrar(); setSim(s.sim); };
         if (s.sim === sim) li.setAttribute("aria-selected", "true");
         return li;
