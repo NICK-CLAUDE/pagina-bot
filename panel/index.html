@@ -1082,6 +1082,15 @@ let CUENTA=LS.get("panel_cuenta")==="10k"?"10k":"fp";const CNOM={fp:"Funded · $
 let GEN=0;   // sube en cada cambio de cuenta: una respuesta pedida antes del cambio se descarta (si no, se vería la otra cuenta bajo el botón nuevo)
 const conCuenta=r=>CUENTA==="10k"&&!/[?&]cuenta=/.test(r)&&/^(estado\.json|velas|control|salud|bots|api\/(operar|pendiente))/.test(r)?r+(r.includes("?")?"&":"?")+"cuenta=10k":r;
 {const m=location.hash.match(/k=([^&]+)/);if(m){try{CLAVE=decodeURIComponent(m[1])}catch(e){CLAVE=m[1]}LS.set("panel_clave",CLAVE);history.replaceState(null,"",location.pathname+location.hash.replace(/k=[^&]+&?/,""))}}   // 15/12: la clave puede traer símbolos: se acepta cualquier cosa y se decodifica
+// 16/12: la página fija (GitHub Pages) salta sola al panel que sirve la PC por el túnel: cada cambio se ve al instante, sin esperar a GitHub.
+// Si el túnel no contesta (PC apagada, túnel caído) queda esta copia, igual que antes. Para forzar esta copia: abrir con #pages.
+if(FIJA&&!SOLO&&CLAVE&&!/(^|[#&])pages\b/.test(location.hash)&&!/[#&]t=/.test(location.hash)){(async()=>{
+  try{if(!BASE)await buscarTunel();
+    for(let i=0;i<2&&BASE;i++){
+      try{const c=new AbortController(),t=setTimeout(()=>c.abort(),3500);
+        await fetch(BASE+"manifest.json?x="+Date.now(),{mode:"no-cors",cache:"no-store",signal:c.signal});clearTimeout(t);
+        location.replace(BASE+"#k="+encodeURIComponent(CLAVE));return}
+      catch(e){if(i||!(await buscarTunel()))break}}}catch(e){}})()}
 // 30/11: link de un solo uso (#t=...) que manda tools/link_panel.py: la PC entrega la clave una vez y queda guardada
 {const m=location.hash.match(/t=([\w-]+)/);if(m){history.replaceState(null,"",location.pathname);(async()=>{
   const pedir=async()=>{const r=await fetch(BASE+"canje?t="+m[1],{cache:"no-store"});if(!r.ok)throw 0;CLAVE=(await r.json()).clave;LS.set("panel_clave",CLAVE);location.reload()};
