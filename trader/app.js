@@ -155,7 +155,7 @@ window.crearGrafico = function crearGrafico(host, callbacks) {
   const monto = new Intl.NumberFormat("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const unidades = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 3 });
   const dinero = valor => Number.isFinite(valor)
-    ? (valor > 0 ? "+" : "") + monto.format(valor) + " USD" : "— USD";
+    ? (valor > 0 ? "+" : "") + monto.format(valor) + " USD" : "- USD";
   let datos = { borrador: null, posiciones: [], riesgoUSD: null };
   let cifras = 2, cantidad = 0, arrastre = null, frame = 0;
   const lineas = new Map();
@@ -391,7 +391,7 @@ window.crearGrafico = function crearGrafico(host, callbacks) {
   const frames = ["M3", "M5", "M15", "H1", "H4", "D1"];
   const accounts = {}, pendings = {}, freshness = {}, pendingFresh = {};
   const digits = n => new Intl.NumberFormat("es-AR", {minimumFractionDigits:n, maximumFractionDigits:n});
-  const usd = (v, signed = false) => Number.isFinite(v) ? (signed && v > 0 ? "+" : "") + digits(2).format(v) + " USD" : "—";
+  const usd = (v, signed = false) => Number.isFinite(v) ? (signed && v > 0 ? "+" : "") + digits(2).format(v) + " USD" : "-";
   const safe = value => String(value ?? "").replaceAll(String.fromCharCode(36), "USD");
   const equity = id => Number(accounts[id]?.patrimonio ?? accounts[id]?.equity ?? accounts[id]?.saldo);
   const ready = id => Number.isFinite(equity(id)) && equity(id) > 0 && Date.now() - freshness[id] < 12000;
@@ -409,7 +409,7 @@ window.crearGrafico = function crearGrafico(host, callbacks) {
   let positions = [], tab = "posiciones", intent = null, sending = false, polling = false;
   const last = () => bars.at(-1)?.[4];
   const rounded = n => Number(n.toFixed(precision));
-  const px = (n, d = precision) => Number.isFinite(n) ? n.toLocaleString("es-AR", {minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:false}) : "—";
+  const px = (n, d = precision) => Number.isFinite(n) ? n.toLocaleString("es-AR", {minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:false}) : "-";
   const risk = () => el("riesgo").valueAsNumber;
   const riskUsd = () => {
     const ids = selected();
@@ -441,7 +441,7 @@ window.crearGrafico = function crearGrafico(host, callbacks) {
     if (!bars.length || Date.now()-marketStamp > 16000) return "Esperá una cotización actualizada.";
     if (!(risk() >= .1 && risk() <= 1)) return "Ingresá un riesgo entre 0,1 y 1 %.";
     if (!draft.market && (entry()-last())*direction(draft.lado) >= 0)
-      return draft.lado === "compra" ? "Para una compra pendiente, poné la entrada debajo del precio actual." : "Para una venta pendiente, poné la entrada encima del precio actual.";
+      return draft.lado === "compra" ? "Para comprar por encima del precio usá orden a mercado cuando llegue." : "Para vender por debajo del precio usá orden a mercado cuando llegue.";
     return validateLevels(draft.lado,entry(),draft.sl,draft.tp);
   }
   function newDraft(side) {
@@ -454,13 +454,13 @@ window.crearGrafico = function crearGrafico(host, callbacks) {
     autoDraft = false;
     drawTicket();
   }
-  function moveDraft(field, value, final = true) {
+  function moveDraft(field, value, final = true, shift = false) {
     if (!draft || sending) return;
     if (field === "entrada") {
       const prev = entry();
       draft.market = final && Number.isFinite(value) && Math.abs(value-last()) < .51 * 10 ** -precision;
       draft.entrada = value;
-      if (value > 0 && prev > 0) {
+      if (shift && value > 0 && prev > 0) {
         const delta = value-prev;
         if (draft.sl > 0) draft.sl = rounded(draft.sl+delta);
         if (draft.tp > 0) draft.tp = rounded(draft.tp+delta);
@@ -482,7 +482,7 @@ window.crearGrafico = function crearGrafico(host, callbacks) {
     el("mercado").disabled = !plan || sending;
     el("riesgousd").textContent = usd(budget);
     const ratio = plan?.sl > 0 && plan.tp > 0 && plan.entrada !== plan.sl ? Math.abs((plan.tp-plan.entrada)/(plan.entrada-plan.sl)) : NaN;
-    el("ratio").textContent = Number.isFinite(ratio) ? digits(2).format(ratio) + " : 1" : "—";
+    el("ratio").textContent = Number.isFinite(ratio) ? digits(2).format(ratio) + " : 1" : "-";
     const err = orderError();
     el("errororden").hidden = !err || !plan; el("errororden").textContent = err;
     el("revisar").disabled = !!err || sending || !graph;
@@ -541,7 +541,7 @@ window.crearGrafico = function crearGrafico(host, callbacks) {
             try {
               const p=await panelApi.get("api/pendientes",id), orders=Array.isArray(p)?p:p.pendientes;
               if(!Array.isArray(orders)) throw Error("Pendientes sin actualizar.");
-              pendings[id]=orders;pendingFresh[id]=Date.now();
+              pendings[id]=orders.filter(o=>(o.cuenta||"10k")===id);pendingFresh[id]=Date.now();
             } catch {pendingFresh[id]=0;}
           })()
         ]);
@@ -574,7 +574,7 @@ window.crearGrafico = function crearGrafico(host, callbacks) {
     el("coin").textContent=mark; el("instrumento").textContent=symbol ? name : "Mercado";
     el("precio").textContent=px(last());
     const bar=bars.at(-1), change=bar ? (bar[4]-bar[1])/bar[1]*100 : NaN;
-    el("variacion").textContent=Number.isFinite(change) ? (change>=0?"+":"") + digits(2).format(change) + " % · última vela" : "—";
+    el("variacion").textContent=Number.isFinite(change) ? (change>=0?"+":"") + digits(2).format(change) + " % · última vela" : "-";
     el("variacion").className=change>=0 ? "pos" : "neg";
     drawOHLC(); drawAccounts();
   }
@@ -622,7 +622,7 @@ window.crearGrafico = function crearGrafico(host, callbacks) {
       const cell=dom("td",""), buy=p.lado==="compra";cell.append(dom("span",buy?"Compra":"Venta","chip"+(buy?"":" sell")));
       tr.append(first,dom("td",names[p.account ?? p.id]),cell);
       const d=candles[p.sim]?.dig ?? Math.min(8,String(p.entrada).split(".")[1]?.length || 2);
-      if(pending) tr.append(dom("td",px(p.entrada,d)),dom("td",px(p.sl,d)),dom("td",p.tp?px(p.tp,d):"—"),dom("td",digits(2).format(p.riesgo)+" %"));
+      if(pending) tr.append(dom("td",px(p.entrada,d)),dom("td",px(p.sl,d)),dom("td",p.tp?px(p.tp,d):"-"),dom("td",digits(2).format(p.riesgo)+" %"));
       else {const gain=dom("td","");setSigned(gain,p.ganancia);tr.append(dom("td",digits(2).format(p.lotes)),dom("td",px(p.entrada,d)),gain);}
       const lastCell=dom("td","");
       if(pending || p.editable) {
@@ -724,7 +724,7 @@ window.crearGrafico = function crearGrafico(host, callbacks) {
     const load=url=>new Promise((resolve,reject)=>{const s=document.createElement("script");s.onload=resolve;s.onerror=reject;s.src=url;document.head.append(s);});
     if(["localhost","127.0.0.1","[::1]"].includes(location.hostname)) cargarGraficosLocales();
     else await load("https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js").catch(cargarGraficosLocales);
-    graph=crearGrafico(el("chart"),{moverBorrador:moveDraft,moverPosicion:positionAction,cerrar:positionAction,vela:b=>{hover=b;drawOHLC();}});
+    graph=crearGrafico(el("chart"),{moverBorrador:(f,v,fin)=>moveDraft(f,v,fin,true),moverPosicion:positionAction,cerrar:positionAction,vela:b=>{hover=b;drawOHLC();}});
   }
   async function start() {
     await Promise.all([loadChart().catch(()=>toast("No se pudo cargar el gráfico.",true)),(async()=>{

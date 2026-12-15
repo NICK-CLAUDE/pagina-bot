@@ -23,16 +23,13 @@
 <header class="topbar"><div class="shell topinner">
   <a class="brand" href="#terminal" aria-label="Vector, terminal"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#78dfcb"/><path d="m5 10 9 17h5l-9-17zm10 0 6 12L30 6h-6l-3 7-1-3z" fill="#102324"/></svg><b>Vector</b></a>
   <nav aria-label="Secciones"><a class="navsel" href="#terminal"><svg><use href="#i-chart"/></svg>Terminal</a><a href="#actividad"><svg><use href="#i-activity"/></svg>Actividad</a></nav>
-  <div class="headright"><span id="modo" hidden>Simulador</span><span class="clock"><svg><use href="#i-clock"/></svg><time id="hora">—</time> <small>UTC−3</small></span></div>
+  <div class="headright"><div class="stats"><div><span>Patrimonio seleccionado</span><strong id="capital">-</strong></div><div><span>Resultado abierto</span><strong id="pnl">-</strong></div></div><span id="modo" hidden>Simulador</span><span class="clock"><svg><use href="#i-clock"/></svg><time id="hora">-</time> <small>UTC−3</small></span></div>
 </div></header>
 <main class="shell" id="terminal">
-  <section class="intro"><div><div class="eyebrow"><span class="shortline"></span> OPERATIVA MANUAL</div><h1>Terminal de trading</h1></div>
-    <div class="stats"><div><span>Patrimonio seleccionado</span><strong id="capital">—</strong></div><div><span>Resultado abierto</span><strong id="pnl">—</strong></div></div>
-  </section>
   <div class="workspace">
     <section class="card market" aria-label="Gráfico de mercado">
       <div class="instrument"><div class="inst-main"><span class="coin" id="coin" aria-hidden="true">€</span><div><div class="chooser"><select id="simbolo" aria-label="Símbolo"><option>Cargando</option></select><svg><use href="#i-chevron"/></svg></div><span id="instrumento">Mercado</span></div></div>
-        <div class="quote"><strong id="precio">—</strong><span id="variacion">—</span></div></div>
+        <div class="quote"><strong id="precio">-</strong><span id="variacion">-</span></div></div>
       <div class="charttools"><div id="plazos" aria-label="Intervalo de velas"></div><button id="ajustar" class="subtle" title="Ajustar gráfico" aria-label="Ajustar gráfico"><svg><use href="#i-fit"/></svg></button></div>
       <div class="chartbody"><div class="ohlc" id="ohlc" aria-label="Valores de la vela"></div><div id="chart"></div><p id="chartmsg" class="chartmsg">Cargando velas…</p></div>
       <div class="chartfoot"><span class="status" id="estado" role="status">Conectando</span><a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener">TradingView Lightweight Charts ↗</a></div>
@@ -44,12 +41,12 @@
         <label><span><i class="dot red"></i>Stop loss</span><input id="sl" aria-label="Stop loss" type="number" min="0" step="any" inputmode="decimal"></label>
         <label><span><i class="dot green"></i>Objetivo</span><input id="tp" aria-label="Objetivo" type="number" min="0" step="any" inputmode="decimal"></label></div>
         <div class="riskhead"><label for="riesgo">Riesgo por cuenta</label><div class="pct"><input id="riesgo" type="number" min="0.1" max="1" step="0.1" value="0.5" inputmode="decimal"><span>%</span></div></div>
-        <div class="estimate"><span>Riesgo estimado <b id="riesgousd">—</b></span><span>Beneficio / riesgo <b id="ratio">—</b></span></div>
-        <fieldset><legend>Cuentas de destino</legend><label class="account"><input type="checkbox" id="c10" checked><span>Challenge 10k</span><small id="equity10">—</small></label><label class="account"><input type="checkbox" id="cfp" disabled><span>Fondeada 5k</span><small id="equityfp">falta habilitar</small></label></fieldset>
+        <div class="estimate"><span>Riesgo estimado <b id="riesgousd">-</b></span><span>Beneficio / riesgo <b id="ratio">-</b></span></div>
+        <fieldset><legend>Cuentas de destino</legend><label class="account"><input type="checkbox" id="c10" checked><span>Challenge 10k</span><small id="equity10">-</small></label><label class="account"><input type="checkbox" id="cfp" disabled><span>Fondeada 5k</span><small id="equityfp">falta habilitar</small></label></fieldset>
         <div id="errororden" class="validation" role="status" hidden></div><button id="revisar" class="primary" disabled>Revisar orden <svg><use href="#i-next"/></svg></button>
       </div></aside>
   </div>
-  <section class="card activity" id="actividad"><div class="activityhead"><span class="iconbox"><svg><use href="#i-layers"/></svg></span><h2>Actividad</h2><span class="total" id="total">—</span></div>
+  <section class="card activity" id="actividad"><div class="activityhead"><span class="iconbox"><svg><use href="#i-layers"/></svg></span><h2>Actividad</h2><span class="total" id="total">-</span></div>
     <div class="tabs"><button data-tab="posiciones" aria-pressed="true">Posiciones abiertas <b id="n-pos">0</b></button><button data-tab="pendientes" aria-pressed="false">Pendientes <b id="n-pend">0</b></button></div>
     <div class="tablewrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div><p id="vacio" class="empty">Cargando actividad…</p></section>
 </main>
