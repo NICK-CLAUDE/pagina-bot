@@ -370,7 +370,7 @@ window.V = window.V || {};
     if (Number(raw.riesgo) > 0 && sl > 0 && sl !== entrada) usdPorPunto = Math.abs(raw.riesgo / (entrada - sl));
     else if (Number(raw.nocional) > 0 && entrada > 0 && !/JPY$/.test(simb)) usdPorPunto = raw.nocional / entrada;
     else if (actual > 0 && actual !== entrada && ganancia) usdPorPunto = Math.abs(ganancia / (actual - entrada));
-    return { id, key, sim: simb, entrada, sl, tp, actual, lado, ganancia, lotes, manual, usdPorPunto, cuentaNombre: ACC[id], editable: false };
+    return { id, key, sim: simb, entrada, sl, tp, actual, lado, ganancia, lotes, manual, bot: raw.bot, usdPorPunto, cuentaNombre: ACC[id], editable: false };
   }
   const allPending = () => Object.entries(pendings).flatMap(([id, orders]) => orders.map(p => ({ ...p, account: id })));
   function setSigned(node, value, prefix = "") {
@@ -421,11 +421,12 @@ window.V = window.V || {};
     el("modo").textContent = !cuenta ? "" : cuenta.simulado === true && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) ? "Simulador" : "Cuenta del panel";
     drawStatus();
     drawActivity(); drawTicket();
+    if (vista === "inicio") V.inicio.pintar(accounts, ready);
   }
   function drawStatus() {
-    const online = ready(feed()) && cotizacionVigente();
+    const online = vista === "terminal" ? ready(feed()) && cotizacionVigente() : IDS.every(id => ready(id) && accounts[id]?.conectado !== false);
     el("estado").className = "status" + (online ? " on" : "");
-    el("estado").textContent = online ? "Conectado" : lastError || "Esperando datos";
+    el("estado").textContent = online ? "Conectado" : vista === "terminal" && lastError || "Sin actualizar";
   }
   async function leerCuentas() {
     let list;
@@ -439,7 +440,7 @@ window.V = window.V || {};
     habil.clear();
     for (const id of IDS) {
       if (list.includes(id)) habil.add(id);
-      else { delete accounts[id]; delete pendings[id]; delete freshness[id]; delete pendingFresh[id]; }
+      else { delete pendings[id]; delete pendingFresh[id]; }
     }
     proximaListaCuentas = Date.now() + 30000;
     if (!habil.size) {
@@ -447,13 +448,9 @@ window.V = window.V || {};
       limpiarMercado("No hay cuentas habilitadas.", true);
     } else if (feed() !== lastFeed && vista === "terminal") actualizarMercado();
   }
-  async function poll() {
-    if (polling || document.hidden) return;
-    polling = true;
-    try {
+  async function leerActividad() {
       if (Date.now() >= proximaListaCuentas) await leerCuentas();
-      const ids = IDS.filter(id => habil.has(id));
-      await Promise.all(ids.map(async id => {
+      await Promise.all(IDS.map(async id => {
         await Promise.all([
           (async () => {
             try {
@@ -463,6 +460,7 @@ window.V = window.V || {};
             } catch (e) { freshness[id] = 0; if (e.status === 403) proximaListaCuentas = 0; if (id === feed()) toastOnce(e.message); }
           })(),
           (async () => {
+            if (!habil.has(id)) return;
             try {
               const p = await panelApi.get("api/pendientes", id), orders = Array.isArray(p) ? p : p.pendientes;
               if (!Array.isArray(orders)) throw Error("Pendientes sin actualizar.");
@@ -472,17 +470,25 @@ window.V = window.V || {};
         ]);
       }));
       drawAccounts();
-    } finally { polling = false; }
+  }
+  function poll() {
+    if (document.hidden) return;
+    if (!polling) polling = leerActividad().finally(() => { polling = null; });
+    return polling;
+  }
+  async function actualizarCuentas() {
+    await polling;
+    return poll();
   }
   function toastOnce(msg) { if (lastNotice !== msg) { toast(msg, true); lastNotice = msg; } }
 
   function drawActivity() {
     const orders = allPending(), pending = tab === "pendientes";
     el("actividad").dataset.view = tab;
-    el("n-pos").textContent = positions.length; el("n-pend").textContent = orders.length; el("n-pos2").textContent = positions.length;
+    el("n-pos").textContent = positions.length; el("n-pend").textContent = orders.length;
     const enabled = IDS.filter(id => habil.has(id));
-    setSigned(el("total"), enabled.length && enabled.every(ready) ? positions.reduce((v, p) => v + p.ganancia, 0) : NaN, "Total  ");
-    const headers = pending ? ["Símbolo", "Cuenta", "Lado", "Entrada", "Stop loss", "Objetivo", "Riesgo", ""] : ["Símbolo", "Cuenta", "Lado", "Lotes", "Entrada", "Resultado", ""];
+    setSigned(el("total"), IDS.every(ready) ? positions.reduce((v, p) => v + p.ganancia, 0) : NaN);
+    const headers = pending ? ["Símbolo", "Cuenta", "Lado", "Entrada", "Salida por pérdida", "Objetivo", "Riesgo", ""] : ["Símbolo", "Cuenta", "Lado", "Lotes", "Entrada", "Resultado", ""];
     const head = document.createElement("tr"); head.append(...headers.map(h => dom("th", h)));
     el("thead").replaceChildren(head);
     const rows = (pending ? orders : positions).map(p => {
@@ -492,7 +498,9 @@ window.V = window.V || {};
       action.onclick = () => { setVista("terminal"); setSim(p.sim); };
       const first = dom("td"); first.append(action);
       const cell = dom("td"), buy = p.lado === "compra"; cell.append(dom("span", buy ? "Compra" : "Venta", "chip" + (buy ? "" : " sell")));
-      tr.append(first, dom("td", ACC[p.account ?? p.id]), cell);
+      const accountCell = dom("td", ACC[p.account ?? p.id]);
+      if (!pending) accountCell.append(dom("small", p.manual ? "Manual" : p.bot || "Origen desconocido", "pos-origen"));
+      tr.append(first, accountCell, cell);
       const d = porSim.get(p.sim)?.dig ?? Math.min(8, String(p.entrada).split(".")[1]?.length || 2);
       if (pending) tr.append(dom("td", px(p.entrada, d)), dom("td", px(p.sl, d)), dom("td", p.tp ? px(p.tp, d) : "-"), dom("td", nf(2).format(p.riesgo) + " %"));
       else { const gain = dom("td"); setSigned(gain, p.ganancia); tr.append(dom("td", nf(2).format(p.lotes)), dom("td", px(p.entrada, d)), gain); }
@@ -502,13 +510,13 @@ window.V = window.V || {};
         b.setAttribute("aria-label", (pending ? "Cancelar pendiente" : "Cerrar posición") + " de " + p.sim + " en " + ACC[p.account ?? p.id]);
         b.onclick = () => pending ? cancelOrder(p) : positionAction(p.key);
         lastCell.append(b);
-      } else lastCell.textContent = p.manual ? "Solo lectura" : "Bot";
+      } else if (p.manual) lastCell.textContent = "Solo lectura";
       tr.append(lastCell); [...tr.children].forEach((td, i) => td.dataset.label = headers[i]);
       return tr;
     });
     const pendingMissing = pending && enabled.some(id => !(Date.now() - pendingFresh[id] < 12000));
     el("tbody").replaceChildren(...rows); el("vacio").hidden = !!rows.length && !pendingMissing;
-    el("vacio").textContent = pendingMissing ? "Pendientes sin actualizar." : enabled.every(ready) ? (pending ? "No hay órdenes pendientes." : "No hay posiciones abiertas. Tocá Comprar o Vender para empezar.") : "Esperando el estado de la cuenta.";
+    el("vacio").textContent = pendingMissing ? "Pendientes sin actualizar." : (pending ? enabled : IDS).every(ready) ? (pending ? "No hay órdenes pendientes." : "No hay posiciones abiertas.") : "Esperando el estado de la cuenta.";
   }
 
   // La misma operación en varias cuentas (mismo lado, stop y objetivo) se dibuja como UNA sola línea, como en TradingView.
@@ -863,13 +871,18 @@ window.V = window.V || {};
   document.addEventListener("fullscreenchange", () => { if (fsActivo && fsApi && !document.fullscreenElement) pantalla(false); });
 
   /* ---------- Navegación ---------- */
-  let vista = "terminal";
+  let vista = "inicio";
   function setVista(v) {
-    if (v === "posiciones" && matchMedia("(min-width:900px)").matches) v = "terminal";
     vista = v; document.body.dataset.vista = v;
+    el("vista-inicio").hidden = v !== "inicio";
     el("vista-terminal").hidden = !(v === "terminal" || v === "posiciones");
     el("vista-diario").hidden = v !== "diario";
-    document.querySelectorAll("[data-vista]").forEach(b => { if (b.tagName === "BUTTON") b.toggleAttribute("aria-current", b.dataset.vista === (v === "posiciones" && b.closest("#nav") ? "terminal" : v)); });
+    for (const b of el("tabbar").children) {
+      if (b.dataset.vista === v) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    }
+    drawStatus();
+    if (v === "inicio") V.inicio.pintar(accounts, ready);
     if (v === "diario") V.diario?.mostrar();
     else {
       requestAnimationFrame(() => graph?.redibujar());
@@ -934,7 +947,7 @@ window.V = window.V || {};
     for (const b of document.querySelectorAll("[data-tab]")) b.onclick = () => {
       tab = b.dataset.tab; document.querySelectorAll("[data-tab]").forEach(n => n.setAttribute("aria-pressed", String(n === b))); drawActivity();
     };
-    document.querySelectorAll("#nav [data-vista],#tabbar [data-vista]").forEach(b => b.onclick = () => setVista(b.dataset.vista));
+    el("tabbar").querySelectorAll("[data-vista]").forEach(b => b.onclick = () => setVista(b.dataset.vista));
     const clock = () => { el("hora").textContent = new Date().toLocaleTimeString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", hour12: false }); };
     clock(); setInterval(clock, 1000);
     construirCuentas();
@@ -964,6 +977,6 @@ window.V = window.V || {};
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { poll(); actualizarMercado(); } });
     bucleVelas();
   }
-  V.terminal = { iniciar, setSim, info, ACC, getHabil: () => habil, feed };
+  V.terminal = { iniciar, setSim, info, ACC, getHabil: () => habil, feed, actualizarCuentas };
   V.debug = { ind: () => ind?.diag(), barras: () => graph?.barras.length || 0, sim: () => sim, tf: () => tf, rango: () => graph?.chart.timeScale().getVisibleLogicalRange(), auto: () => graph?.chart.priceScale("right").options().autoScale };
 })();

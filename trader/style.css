@@ -2,15 +2,15 @@
 :root{
   color-scheme:dark;
   --bg:#0f131c;--panel:#161b26;--panel2:#1a2030;--bar:#131824;--field:#10151f;--line:#2a3141;--line2:#222939;
-  --sub:#a3acbf;--text:#e9eef7;--accent:#78dfcb;--accent-d:#1f3a38;--green:#089981;--red:#f23645;--gold:#f5c542;--orange:#ff9800;
-  --pos:#4fd3b0;--neg:#ff8590;--mono:"Cascadia Code",ui-monospace,Consolas,"Liberation Mono",monospace;
+  --sub:#a3acbf;--text:#e9eef7;--accent:#b2bfff;--accent-d:#272e44;--green:#089981;--red:#f23645;--gold:#f5c542;--orange:#ff9800;
+  --pos:#4fd3b0;--neg:#ff8590;--mono:var(--sans);
   --sans:-apple-system,"Segoe UI",system-ui,sans-serif;
   --ease:cubic-bezier(.22,1,.36,1);
   font:14px/1.4 var(--sans);color:var(--text);background:var(--bg);
 }
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);-webkit-text-size-adjust:100%}
+body{margin:0;display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);-webkit-text-size-adjust:100%;font-variant-numeric:tabular-nums}
 ::selection{background:rgba(120,223,203,.28)}
 input,textarea{caret-color:var(--accent)}
 input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
@@ -457,3 +457,72 @@ td:first-child,th:first-child{padding-left:16px}
 .graf-nivel.borrador .graf-etiqueta{z-index:4}
 .graf-nivel.borrador .graf-asidero{z-index:1}
 @media(pointer:coarse){.graf-nivel.entrada.borrador .graf-asidero{pointer-events:none}}
+
+/* Las cuatro secciones comparten la navegación y el estado de conexión. */
+.topbar{background:var(--bg);height:calc(52px + env(safe-area-inset-top));padding-inline:16px}
+.brand{min-height:44px}.brand b{display:inline}
+.badge{background:var(--panel2);border:0;color:var(--sub);padding:4px 8px}
+body:not([data-vista="terminal"]) .stats{display:none}
+.status.on:before{background:var(--accent);box-shadow:none}
+.tabbar button{min-height:48px}.tabbar button svg{width:20px;height:20px}
+.dock{display:none}
+body[data-vista="posiciones"] .grafcol{display:none}
+body[data-vista="posiciones"] .dock{display:flex;flex:1;min-height:0;height:auto;border:0;background:var(--bg);width:100%;max-width:1184px;margin-inline:auto;padding:24px}
+.pos-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}
+.pos-head h1,.diario>h1{font-size:clamp(24px,3vw,32px);line-height:1.15;letter-spacing:-.04em}
+.pos-head>div{text-align:right}.pos-head span,.pos-origen{display:block;color:var(--sub);font-size:12px}
+.pos-head strong{display:block;font-size:20px;font-weight:650;letter-spacing:-.03em}
+.dockhead{padding:0;background:transparent}.tabs button{min-height:44px}
+.tabs b,.chip,.chip.sell{background:var(--panel2);color:var(--sub)}
+.dock td,.dock th{font-size:14px}.dock td{height:64px}
+.pos-origen{margin-top:2px}
+.dock td:first-child,.dock th:first-child{padding-left:0}
+.assetbtn,.rowbtn{min-height:44px}
+.rowbtn{padding-inline:12px}
+.tablewrap:has(tbody:empty){flex:0 0 auto}
+.diario{max-width:1184px;padding:24px}.diario>h1{margin:0 0 20px}
+.op-totales>div,.op-fila,.filtros{border-color:transparent}
+.op-totales>div{background:var(--panel)}
+.op-fila{background:transparent;border:0;border-bottom:1px solid var(--line2);border-radius:0}
+.op-dia h3{color:var(--text)}
+.op-lista{gap:0}
+.fast-btn.sell,#t-venta[aria-pressed=true]{background:#c23a4a;border-color:#c23a4a;color:#fff}
+.fast-btn.buy,#t-compra[aria-pressed=true]{background:#0f9d83;border-color:#0f9d83;color:#fff}.primary.sell{background:#c23a4a;border-color:#c23a4a;color:#fff}
+.primary:hover:enabled,.primary.sell:hover:enabled{background:#c7d0ff}
+.chip-ind .nombre{overflow-wrap:anywhere}
+@media (min-width:900px){
+  body{--rail:152px;padding-left:var(--rail)}
+  .brand{position:fixed;top:0;left:0;padding:16px;width:var(--rail);height:72px;z-index:7;background:var(--bar)}
+  .tabbar{display:flex;position:fixed;inset:72px auto 0 0;width:var(--rail);gap:4px;padding:8px;flex-direction:column;background:var(--bar)}
+  .tabbar button{flex:none;justify-content:flex-start;padding:0 12px;gap:12px;font-size:14px}
+  body.fs .tabbar,body.fs .topbar{display:none}
+}
+@media (max-width:899px){
+  .tabbar{gap:0;padding-inline:4px}
+  .tabbar button{height:56px;border-radius:0;gap:4px;font-size:12px}
+  .tabbar button[aria-current]{background:transparent}
+  .brand svg{width:24px;height:24px}.brand b{font-size:18px}.clock{display:none}
+  .headright{gap:12px}
+  body[data-vista="terminal"] .stats{display:none}
+  body[data-vista="posiciones"] .dock,.diario{padding:20px 16px 8px}
+  .dock .tablewrap{overflow-x:hidden}
+  .dock table,.dock tbody{display:block;white-space:normal}
+  .dock thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .dock tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:"asset asset result" "account account side" "lots price action";align-items:center;gap:4px 8px;padding:8px 0 12px;border-bottom:1px solid var(--line)}
+  .dock td{height:auto;padding:0;border:0;min-width:0;overflow-wrap:anywhere;font-size:14px}
+  .dock td:nth-child(1){grid-area:asset}.assetbtn{font-size:16px;font-weight:650}
+  .dock td:nth-child(2){grid-area:account}.dock td:nth-child(3){grid-area:side;text-align:right}
+  .dock td:nth-child(4){grid-area:lots}.dock td:nth-child(5){grid-area:price}
+  .dock td:nth-child(6){grid-area:result;text-align:right;font-size:18px;font-weight:650}
+  .dock td:last-child{grid-area:action;text-align:right}
+  .pos-origen{display:inline;font-size:13px}.pos-origen:before{content:" · "}
+  .dock td:is(:nth-child(4),:nth-child(5)):before,.dock[data-view="pendientes"] td:is(:nth-child(6),:nth-child(7)):before{content:attr(data-label);display:block;color:var(--sub);font-size:12px;font-weight:400}
+  .dock[data-view="pendientes"] tr{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"asset asset side" "account account account" "lots price result" "risk action action"}
+  .dock[data-view="pendientes"] td:nth-child(6){font-size:14px;font-weight:400;text-align:left}
+  .dock[data-view="pendientes"] td:nth-child(7){grid-area:risk}
+  .op-fila{padding-inline:0}.op-totales dd{font-size:21px}
+  .legend .chip-ind:not(#n-dib){display:none}
+  #n-dib,#n-dib button,.pr-toggle,.chips-r button,.campo.entrada button,.campo input,.unidad,.lado button,.cal-nav .icon,.ind-lista .sec{min-height:44px}
+  .chips-r button,.unidad,.cal-nav .icon{min-width:44px}
+  .pr-toggle{margin-top:0}.tk-pr{padding:4px 8px}
+}

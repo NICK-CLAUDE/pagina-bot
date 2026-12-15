@@ -11,11 +11,11 @@
   let ver = null, avisado = false;
   const actualizar = async () => {
     try {
-      const urls = ["./", "index.html", "style.css", "manifest.json", "sw.js", ...[...document.scripts].map(s => s.src).filter(Boolean)];
+      const urls = ["./", "index.html", "style.css", "inicio.css", "manifest.json", "sw.js", ...[...document.scripts].map(s => s.src).filter(Boolean)];
       await Promise.all(urls.map(u => fetch(u, { cache: "reload" }).catch(() => {})));
       const reg = await navigator.serviceWorker?.getRegistration();
       if (reg) await reg.unregister();
-      if (window.caches && reg) await caches.delete("vector-shell-v3:" + reg.scope);
+      if (window.caches && reg) await caches.delete("vector-shell-v4:" + reg.scope);
     } finally { location.reload(); }
   };
   const revisar = async () => {

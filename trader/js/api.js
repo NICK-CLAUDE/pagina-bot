@@ -6,7 +6,7 @@
   const copia = "https://nick-claude.github.io/pagina-bot/panel/tunel.txt";
   const leer = nombre => { try { return localStorage.getItem(nombre) || ""; } catch { return ""; } };
   const guardar = (nombre, valor) => { try { localStorage.setItem(nombre, valor); } catch {} };
-  const RUTAS = /^(?:estado\.json|velas_(?:M3|M5|M15|H1|H4|D1)\.json|api\/(?:cuentas_manual|pendientes|operar|pendiente|simbolos|velas|journal|journal_nota)|api\/journal_img\/[^/?#]+)$/;
+  const RUTAS = /^(?:control|estado\.json|velas_(?:M3|M5|M15|H1|H4|D1)\.json|api\/(?:cuentas_manual|pendientes|operar|pendiente|simbolos|velas|journal|journal_nota)|api\/journal_img\/[^/?#]+)$/;
 
   function tunelValido(valor) {
     const url = valor.trim().replace(/\/$/, "");
@@ -78,7 +78,7 @@
       await buscarTunel();
       if (base !== anterior) { try { res = await consultar(); } catch { res = null; } }
     }
-    const sinRespuesta = escribe
+    const sinRespuesta = ruta === "control" ? "Sin confirmación. Revisá el estado del bot antes de repetir." : escribe
       ? "Sin confirmación del servidor. Revisá las posiciones y pendientes antes de repetir."
       : "No se pudo comunicar con la PC.";
     if (!res) throw error(sinRespuesta, 0, escribe);

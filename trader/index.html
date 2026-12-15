@@ -8,14 +8,16 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Vector">
-  <title>Vector · Terminal de trading</title>
+  <title>Vector · Cuentas y operaciones</title>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="inicio.css">
 </head>
-<body data-vista="terminal">
+<body data-vista="inicio">
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H4V10m5 10v-7h6v7"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 3v4m0 8v6m7-18v10m0 6v2m7-18v2m0 8v8"/><rect x="3" y="7" width="4" height="8" rx="1"/><rect x="10" y="13" width="4" height="6" rx="1"/><rect x="17" y="5" width="4" height="8" rx="1"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
@@ -50,10 +52,6 @@
 
 <header class="topbar">
   <a class="brand" href="./" aria-label="Vector"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#78dfcb"/><path d="m5 10 9 17h5l-9-17zm10 0 6 12L30 6h-6l-3 7-1-3z" fill="#102324"/></svg><b>Vector</b></a>
-  <nav id="nav" aria-label="Secciones">
-    <button data-vista="terminal" aria-current="page"><svg><use href="#i-chart"/></svg>Terminal</button>
-    <button data-vista="diario"><svg><use href="#i-book"/></svg>Diario</button>
-  </nav>
   <div class="headright">
     <div class="stats"><div><span>Patrimonio</span><strong id="capital">-</strong></div><div><span>Resultado abierto</span><strong id="pnl">-</strong></div></div>
     <span id="modo" class="badge" hidden></span>
@@ -62,7 +60,8 @@
   </div>
 </header>
 
-<main id="vista-terminal" class="terminal">
+<main id="vista-inicio" class="inicio" aria-label="Inicio"><p class="empty">Cargando cuentas…</p></main>
+<main id="vista-terminal" class="terminal" hidden>
   <section class="grafcol" id="grafcol" aria-label="Gráfico de mercado">
     <div class="toolbar" id="toolbar">
       <button id="btn-simbolo" class="symbtn" aria-haspopup="dialog" aria-label="Elegir símbolo"><span id="sym-ico"></span><b id="sym-nombre">-</b><svg><use href="#i-chevron"/></svg></button>
@@ -103,7 +102,7 @@
         <div class="tk-sim"><span id="t-ico"></span><b id="t-sim">-</b><span class="tipo" id="tipo">A mercado</span></div>
         <div class="niveles">
           <label class="campo entrada"><span>Entrada</span><input id="entrada" inputmode="decimal" type="number" min="0" step="any" aria-label="Precio de entrada"><button type="button" id="mercado" title="Usar precio actual">Mercado</button></label>
-          <label class="campo"><span><i class="dot red"></i>Stop loss</span><input id="sl" type="number" min="0" step="any" inputmode="decimal" aria-label="Stop loss"></label>
+          <label class="campo"><span>Salida por pérdida</span><input id="sl" type="number" min="0" step="any" inputmode="decimal" aria-label="Salida por pérdida"></label>
           <label class="campo"><span><i class="dot green"></i>Objetivo</span><input id="tp" type="number" min="0" step="any" inputmode="decimal" aria-label="Objetivo"></label>
         </div>
         <div class="razon"><span>Beneficio / riesgo <b id="ratio">-</b></span><span class="chips-r" id="chips-r"><button data-r="1">1:1</button><button data-r="1.55">1:1,55</button></span></div>
@@ -116,7 +115,8 @@
   </section>
 
   <section class="dock" id="actividad" aria-label="Actividad">
-    <div class="dockhead"><div class="tabs" role="tablist"><button data-tab="posiciones" aria-pressed="true">Posiciones <b id="n-pos">0</b></button><button data-tab="pendientes" aria-pressed="false">Pendientes <b id="n-pend">0</b></button></div><span class="total" id="total">-</span></div>
+    <header class="pos-head"><h1>Posiciones</h1><div><span>Resultado abierto</span><strong class="total" id="total">—</strong></div></header>
+    <div class="dockhead"><div class="tabs" role="group" aria-label="Tipo de actividad"><button data-tab="posiciones" aria-pressed="true">Abiertas <b id="n-pos">0</b></button><button data-tab="pendientes" aria-pressed="false">Pendientes <b id="n-pend">0</b></button></div></div>
     <div class="tablewrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
     <p id="vacio" class="empty">Cargando actividad…</p>
   </section>
@@ -125,8 +125,9 @@
 <main id="vista-diario" class="diario" aria-label="Diario de operaciones" hidden></main>
 
 <nav class="tabbar" id="tabbar" aria-label="Navegación">
-  <button data-vista="terminal" aria-current="page"><svg><use href="#i-chart"/></svg>Gráfico</button>
-  <button data-vista="posiciones"><svg><use href="#i-layers"/></svg>Posiciones <b id="n-pos2">0</b></button>
+  <button data-vista="inicio" aria-current="page"><svg><use href="#i-home"/></svg>Inicio</button>
+  <button data-vista="terminal"><svg><use href="#i-chart"/></svg>Gráfico</button>
+  <button data-vista="posiciones"><svg><use href="#i-layers"/></svg>Posiciones</button>
   <button data-vista="diario"><svg><use href="#i-book"/></svg>Diario</button>
 </nav>
 
@@ -140,6 +141,7 @@
 <script src="js/chart-ind.js"></script>
 <script src="js/chart-extra.js"></script>
 <script src="js/terminal.js"></script>
+<script src="js/inicio.js"></script>
 <script src="js/journal.js"></script>
 <script src="js/main.js"></script>
 </body>
