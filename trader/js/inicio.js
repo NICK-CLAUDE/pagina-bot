@@ -100,7 +100,7 @@
       if (-resultado >= freno) mensajes.push("La pérdida alcanzó el freno " + plazo + " de los bots.");
       else if (-resultado >= freno * .6) mensajes.push("La pérdida superó el 60 % del freno " + plazo + " de los bots.");
     }
-    for (const item of [...(d.advertencias || []), ...(d.extra_avisos || [])]) {
+    for (const item of [d.advertencias, d.extra_avisos].flatMap(x => Array.isArray(x) ? x : [])) {
       const texto = Array.isArray(item) ? item.slice(1).filter(Boolean).join(" · ") : typeof item === "string" ? item : item?.texto || item?.mensaje;
       if (texto) mensajes.push(texto);
     }
