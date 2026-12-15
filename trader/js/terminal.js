@@ -158,6 +158,12 @@ window.V = window.V || {};
     const s = direction(side);
     if (!draft) el("resultados").replaceChildren();
     draft = { lado: side, market: true, entrada: last(), sl: rounded(last() - s * distance), tp: rounded(last() + s * distance * 2) };
+    // Stop automático estilo Valentín: pasado R2 (venta) o S2 (compra) de Predictive Ranges 200/6; el objetivo lo pone el 1:1 / 1:1,55.
+    try {
+      const pr = V.ind.predictivos(bars, 200, 6), i = bars.length - 1, r2 = pr.r2[i], r1 = pr.r1[i], s2 = pr.s2[i];
+      const extra = Math.abs(r2 - r1) * 0.1, sl = side === "venta" ? r2 + extra : s2 - extra;
+      if (Number.isFinite(sl) && (last() - sl) * s > 0) draft.sl = rounded(sl);
+    } catch {}
     rbLock = rb; aplicarRb();
     drawTicket();
     if (matchMedia("(min-width:900px)").matches) el("sl").focus({ preventScroll: true });
