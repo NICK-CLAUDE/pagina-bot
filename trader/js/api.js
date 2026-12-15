@@ -47,8 +47,8 @@
     return busqueda;
   }
 
-  function error(mensaje, status = 0) {
-    return Object.assign(new Error(mensaje), { status });
+  function error(mensaje, status = 0, sinConfirmar = false) {
+    return Object.assign(new Error(mensaje), { status, sinConfirmar });
   }
 
   async function pedir(ruta, cuenta, cuerpo, params, blob) {
@@ -81,7 +81,7 @@
     const sinRespuesta = escribe
       ? "Sin confirmación del servidor. Revisá las posiciones y pendientes antes de repetir."
       : "No se pudo comunicar con la PC.";
-    if (!res) throw error(sinRespuesta);
+    if (!res) throw error(sinRespuesta, 0, escribe);
     if (blob) {
       if (!res.ok) throw error("El servidor respondió " + res.status + ".", res.status);
       return res.blob();
@@ -91,10 +91,11 @@
     if (!res.ok || datos?.ok === false) {
       const motivo = res.status === 401 ? "Abrí el enlace del panel con acceso."
         : res.status === 404 ? "El servidor todavía no tiene esta función." : "El servidor respondió " + res.status + ".";
-      throw error(datos?.mensaje || (escribe && res.status >= 500 ? sinRespuesta : motivo), res.status);
+      const incierta = escribe && res.status >= 500;
+      throw error(incierta ? sinRespuesta : datos?.mensaje || motivo, res.status, incierta);
     }
     if (datos == null || (escribe && datos.ok !== true)) {
-      throw error(escribe ? sinRespuesta : "La respuesta del panel es inválida.", res.status);
+      throw error(escribe ? sinRespuesta : "La respuesta del panel es inválida.", res.status, escribe);
     }
     return datos;
   }

@@ -3,9 +3,9 @@ window.V = window.V || {};
 (() => {
   "use strict";
   const SESIONES = [
-    { n: "Asia", ini: 21 * 60, dur: 9 * 60, color: "126,87,194", fila: 0 },
-    { n: "Londres", ini: 5 * 60, dur: 8.5 * 60, color: "46,123,214", fila: 1 },
-    { n: "Nueva York", ini: 11.5 * 60, dur: 6.5 * 60, color: "0,172,193", fila: 2 }
+    { n: "Asia", ini: 21 * 60, dur: 9 * 60, color: "126,87,194", texto: "#c2abee" },
+    { n: "Londres", ini: 5 * 60, dur: 8.5 * 60, color: "46,123,214", texto: "#9bc5fa" },
+    { n: "Nueva York", ini: 11.5 * 60, dur: 6.5 * 60, color: "0,172,193", texto: "#80d2dd" }
   ];
   const BANDA = 15 * 60;
 
@@ -23,16 +23,25 @@ window.V = window.V || {};
   V.ponerExtras = function (g, op = {}) {
     let sesionesOn = false, sim = "", lista = [], herr = "cursor", pendiente = null, cursor = null;
     const clave = () => "vector_dib_" + sim;
+    const cabecera = document.createElement("div");
+    cabecera.className = "graf-sesiones";
+    cabecera.hidden = true;
+    cabecera.setAttribute("aria-label", "Sesiones de mercado");
+    g.host.append(cabecera);
+    function mostrarCabecera() {
+      const mostrar = sesionesOn && g.barras.length > 0 && g.paso < 86400;
+      cabecera.hidden = !mostrar;
+      g.host.toggleAttribute("data-sesiones", mostrar);
+    }
+    g.alDatos(mostrarCabecera);
     const sesPrim = new Primitiva(g, target => {
-      if (!sesionesOn || !g.barras.length) return;
-      const w = g.host.clientWidth;
-      const tmin = g.xToTime(0), tmax = g.xToTime(w);
-      if (tmin == null || tmax == null) return;
-      const d0 = Math.floor(tmin / 86400) - 1, d1 = Math.floor(tmax / 86400) + 1;
-      const base = g.paneles?.length ? g.paneles[0].y0 : 1;
+      if (cabecera.hidden) return;
       target.useMediaCoordinateSpace(({ context: c, mediaSize }) => {
-        const alto = mediaSize.height, fondo = alto * base;
-        c.font = "600 11px Inter, 'Segoe UI', sans-serif";
+        const w = mediaSize.width, alto = mediaSize.height * (g.paneles?.[0]?.y0 ?? 1);
+        const tmin = g.xToTime(0), tmax = g.xToTime(w);
+        if (tmin == null || tmax == null) return;
+        const d0 = Math.floor(tmin / 86400) - 1, d1 = Math.floor(tmax / 86400);
+        const nombres = [];
         for (let d = d0; d <= d1; d++) for (const s of SESIONES) {
           const a = d * 86400 + s.ini * 60, b = a + s.dur * 60;
           const xa = g.timeToX(a), xb = g.timeToX(b);
@@ -40,16 +49,32 @@ window.V = window.V || {};
           const x0 = Math.max(0, xa), x1 = Math.min(w, xb);
           c.fillStyle = `rgba(${s.color},.085)`;
           c.fillRect(x0, 0, x1 - x0, alto);
-          c.fillStyle = `rgba(${s.color},.95)`;
-          c.fillText(s.n, Math.max(x0, 0) + 6, fondo - 8 - s.fila * 14);
+          nombres.push({ x0, x1, s });
         }
         for (let d = d0; d <= d1; d++) for (const s of SESIONES) for (const t of [d * 86400 + s.ini * 60, d * 86400 + s.ini * 60 + s.dur * 60]) {
           const xa = g.timeToX(t - BANDA), xb = g.timeToX(t + BANDA);
           if (xa == null || xb == null || xb < 0 || xa > w) continue;
           c.fillStyle = "rgba(255,152,0,.17)";
           c.fillRect(xa, 0, Math.max(1, xb - xa), alto);
-          if (xb - xa > 56) { c.fillStyle = "rgba(255,170,60,.95)"; c.fillText("no operar", xa + 4, 12); }
         }
+        // La cabecera queda fuera del lienzo: nunca tapa velas, incluso con escala manual.
+        let derecha = 0, i = 0;
+        c.font = "600 11px 'Segoe UI', system-ui, sans-serif";
+        for (const { x0, x1, s } of nombres.sort((a, b) => a.x0 - b.x0 || a.x1 - b.x1)) {
+          const x = Math.ceil(Math.max(x0, derecha) + 5);
+          const fin = x + Math.ceil(c.measureText(s.n).width);
+          if (fin + 4 > x1) continue;
+          let et = cabecera.children[i++];
+          if (!et) { et = document.createElement("span"); cabecera.append(et); }
+          if (et.textContent !== s.n) {
+            et.textContent = s.n;
+            et.style.color = s.texto;
+            et.title = s.n + " · Las franjas naranjas indican cuándo evitar operar.";
+          }
+          et.style.left = x + "px";
+          derecha = fin + 4;
+        }
+        while (cabecera.children.length > i) cabecera.lastChild.remove();
       });
     });
     g.serie.attachPrimitive(sesPrim);
@@ -122,7 +147,7 @@ window.V = window.V || {};
     return {
       herramienta,
       get herr() { return herr; },
-      sesiones(on) { sesionesOn = on; sesPrim.req?.(); },
+      sesiones(on) { sesionesOn = on; mostrarCabecera(); sesPrim.req?.(); },
       cargar(s) {
         sim = s; pendiente = null;
         try { lista = JSON.parse(localStorage.getItem(clave()) || "[]").filter(l => l && (l.tipo === "h" || l.tipo === "t")); } catch { lista = []; }

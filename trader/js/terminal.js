@@ -9,7 +9,11 @@ window.V = window.V || {};
   const TFS = ["M1", "M3", "M5", "M15", "M30", "H1", "H4", "D1", "W1"];
   const leer = (k, def) => { try { const v = localStorage.getItem(k); return v == null ? def : JSON.parse(v); } catch { return def; } };
   const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-  const nf = n => new Intl.NumberFormat("es-AR", { minimumFractionDigits: n, maximumFractionDigits: n });
+  const formatos = new Map();
+  const nf = n => {
+    if (!formatos.has(n)) formatos.set(n, new Intl.NumberFormat("es-AR", { minimumFractionDigits: n, maximumFractionDigits: n }));
+    return formatos.get(n);
+  };
   const safe = v => String(v ?? "").replaceAll(String.fromCharCode(36), "USD");
   const usd = (v, firmado = false) => Number.isFinite(v) ? (firmado && v > 0 ? "+" : "") + nf(2).format(v) + " USD" : "-";
   const dom = (tag, text, cls = "") => { const n = document.createElement(tag); if (text != null) n.textContent = safe(text); if (cls) n.className = cls; return n; };
@@ -18,8 +22,10 @@ window.V = window.V || {};
 
   function toast(msg, mal = false) {
     const t = dom("div", msg, "toast" + (mal ? " bad" : ""));
-    el("avisos").append(t);
-    setTimeout(() => t.remove(), mal ? 12000 : 6000);
+    const avisos = el("avisos");
+    if (avisos.children.length >= 2) avisos.firstElementChild.remove();
+    avisos.append(t);
+    setTimeout(() => t.remove(), mal ? 6500 : 3500);
   }
 
   /* ---------- Modales (hojas) dentro del propio documento: funcionan también en pantalla completa ---------- */
@@ -41,15 +47,26 @@ window.V = window.V || {};
     const api = {
       el: hoja,
       cerrar() {
-        if (!scrim.isConnected) return;
+        if (!scrim.isConnected || api.enviando) return;
         scrim.remove(); pila.splice(pila.indexOf(api), 1);
         capa.hidden = !capa.children.length;
         alCerrar?.(); previo?.focus?.();
       }
     };
     x.onclick = api.cerrar;
+    hoja.addEventListener("keydown", e => {
+      if (e.key !== "Tab" || pila.at(-1) !== api) return;
+      const controles = [...hoja.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')]
+        .filter(n => n.getClientRects().length);
+      const borde = e.shiftKey ? controles[0] : controles.at(-1);
+      if (document.activeElement === borde) {
+        e.preventDefault();
+        (e.shiftKey ? controles.at(-1) : controles[0])?.focus();
+      }
+    });
     scrim.addEventListener("pointerdown", e => { if (e.target === scrim) api.cerrar(); });
     pila.push(api);
+    x.focus({ preventScroll: true });
     return api;
   }
 
@@ -65,10 +82,11 @@ window.V = window.V || {};
     pie.append(volver, ok);
     const m = modal({ titulo, clase: "chica", cuerpo, pie });
     m.confirm = async () => {
+      if (ok.disabled) return;
       const e = validar?.();
       if (e) { err.textContent = e; err.hidden = false; ok.disabled = true; return; }
-      ok.disabled = true; volver.disabled = true; ok.textContent = "Enviando…";
-      try { await onOk(); } finally { m.cerrar(); }
+      m.enviando = true; ok.disabled = true; volver.disabled = true; ok.textContent = "Enviando…";
+      try { await onOk(); } finally { m.enviando = false; m.cerrar(); }
     };
     volver.onclick = m.cerrar; ok.onclick = m.confirm;
     ok.focus();
@@ -78,14 +96,17 @@ window.V = window.V || {};
   V.util = { el, safe, usd, nf, dom, toast, modal, confirmar, leer, guardar, clamp, dormir, SHIFT, ACC, IDS, TFS };
 
   /* ---------- Estado ---------- */
-  const habil = new Set(["10k"]);
-  const sel = leer("vector_cuentas", { "10k": true, fp: false });
+  const habil = new Set();
+  const sel = { "10k": true, fp: false, ...leer("vector_cuentas", {}) };
   const requested = new URLSearchParams(location.search).get("cuenta");
   if (requested === "fp") { sel["10k"] = false; sel.fp = true; }
+  if (requested === "10k") { sel["10k"] = true; sel.fp = false; }
   const rk = leer("vector_riesgo", { "10k": { modo: "pct", pct: 0.5, usd: 50 }, fp: { modo: "pct", pct: 0.5, usd: 25 } });
   for (const id of IDS) rk[id] = { modo: "pct", pct: 0.5, usd: 50, ...rk[id] };
   const selected = () => IDS.filter(id => sel[id] && habil.has(id));
-  const feed = () => selected()[0] || "10k";
+  const procesadas = new Map();
+  const destinos = () => selected().filter(id => !procesadas.has(id));
+  const feed = () => selected()[0] || IDS.find(id => habil.has(id));
 
   const accounts = {}, pendings = {}, freshness = {}, pendingFresh = {};
   let graph = null, ind = null, extras = null;
@@ -99,6 +120,9 @@ window.V = window.V || {};
   let bars = [], dig = 5, precision = 5, bid = NaN, ask = NaN, hover = null;
   let draft = null, sending = false, polling = false, marketStamp = 0, lastError = "", lastFeed = "";
   let positions = [], tab = "posiciones", tokenV = 0, viejo = false, lastNotice = "";
+  let lectura = null, catalogoCuenta = "", proximaListaCuentas = 0;
+  const plazosViejos = ["M3", "M5", "M15", "H1", "H4", "D1"];
+  const cotizacionVigente = () => bars.length > 0 && !lastError && Date.now() - marketStamp < 16000;
   const equity = id => Number(accounts[id]?.patrimonio ?? accounts[id]?.equity ?? accounts[id]?.saldo);
   const ready = id => Number.isFinite(equity(id)) && equity(id) > 0 && Date.now() - freshness[id] < 12000;
   const last = () => bars.at(-1)?.[4];
@@ -120,7 +144,7 @@ window.V = window.V || {};
   }
   const riesgoUSD = id => ready(id) && pctDe(id) > 0 ? equity(id) * pctDe(id) / 100 : NaN;
   const totalRiesgoUSD = () => {
-    const ids = selected();
+    const ids = destinos();
     return ids.length && ids.every(id => Number.isFinite(riesgoUSD(id))) ? ids.reduce((v, id) => v + riesgoUSD(id), 0) : null;
   };
 
@@ -134,10 +158,15 @@ window.V = window.V || {};
   }
   function orderError() {
     if (!draft) return "Elegí Comprar o Vender.";
-    const ids = selected();
+    const ids = destinos();
+    if (!ids.length && procesadas.size) return "Revisá el resultado por cuenta antes de abrir otra orden.";
     if (!ids.length) return "Elegí una cuenta de destino.";
     if (!ids.every(ready)) return "Esperá el estado actualizado de las cuentas.";
-    if (!bars.length || Date.now() - marketStamp > 16000) return "Esperá una cotización actualizada.";
+    if (!cotizacionVigente()) return "Esperá una cotización actualizada.";
+    if (!draft.market && (draft.entrada - last()) * direction(draft.lado) > 0) {
+      return draft.lado === "compra" ? "Para comprar por encima del precio actual, usá una orden a mercado."
+        : "Para vender por debajo del precio actual, usá una orden a mercado.";
+    }
     for (const id of ids) {
       const p = pctDe(id);
       if (!(p >= 0.1 && p <= 1)) return "El riesgo de " + ACC[id] + " debe estar entre 0,1 y 1 %.";
@@ -153,12 +182,12 @@ window.V = window.V || {};
     const e = entry(); if (e > 0 && e !== draft.sl) draft.tp = rounded(e + (e - draft.sl) * rbLock);
   }
   function newDraft(side) {
-    if (!(last() > 0) || sending) return;
+    if (!cotizacionVigente() || sending) return;
     const sample = bars.slice(-24);
     const extent = Math.max(...sample.map(b => b[2])) - Math.min(...sample.map(b => b[3]));
     const distance = Math.max(extent * 0.23, 12 * 10 ** -precision);
     const s = direction(side);
-    if (!draft) el("resultados").replaceChildren();
+    procesadas.clear(); el("resultados").replaceChildren();
     draft = { lado: side, market: true, entrada: last(), sl: rounded(last() - s * distance), tp: rounded(last() + s * distance * 2) };
     // Stop automático estilo Valentín (pedido 15/12): un poco por encima de la zona roja R1-R2 (venta) o por debajo de la verde S1-S2 (compra)
     // de Predictive Ranges 200/6, margen = 10 % del tramo R1-R2 (en TradingView 15/12: R2 1,07373 -> stop ~1,07378). El objetivo lo pone 1:1 / 1:1,55.
@@ -173,7 +202,7 @@ window.V = window.V || {};
   }
   function cancelDraft() {
     if (sending) return;
-    draft = null;
+    draft = null; procesadas.clear();
     el("resultados").replaceChildren();
     drawTicket();
   }
@@ -189,7 +218,8 @@ window.V = window.V || {};
         if (draft.tp > 0) draft.tp = rounded(draft.tp + delta);
       }
     } else draft[field] = value;
-    if (field === "tp") rbLock = null; else aplicarRb();
+    if (field === "tp") rbLock = null;
+    if (field === "sl") aplicarRb();
     drawTicket();
   }
 
@@ -205,7 +235,12 @@ window.V = window.V || {};
       row.querySelector(".cta-n").textContent = ACC[id];
       o.inp.setAttribute("aria-label", "Riesgo de " + ACC[id]);
       o.chk.setAttribute("aria-label", ACC[id]);
-      o.chk.onchange = () => { sel[id] = o.chk.checked; guardar("vector_cuentas", sel); if (feed() !== lastFeed) leerVelas(true); drawAccounts(); };
+      o.chk.onchange = () => {
+        const antes = feed();
+        sel[id] = o.chk.checked; guardar("vector_cuentas", sel);
+        if (feed() !== antes) actualizarMercado();
+        drawAccounts();
+      };
       o.inp.oninput = () => {
         const v = o.inp.valueAsNumber;
         if (rk[id].modo === "usd") rk[id].usd = v; else rk[id].pct = v;
@@ -227,14 +262,16 @@ window.V = window.V || {};
   function drawCuentas() {
     for (const id of IDS) {
       const o = cu[id], r = rk[id], on = habil.has(id);
-      o.chk.checked = !!sel[id] && on; o.chk.disabled = !on || sending;
+      const resuelta = !!draft && procesadas.has(id);
+      o.chk.checked = !!sel[id] && on && !resuelta; o.chk.disabled = !on || sending || resuelta;
       o.row.classList.toggle("off", !o.chk.checked);
       o.eq.textContent = on ? (ready(id) ? usd(equity(id)) : "-") : "no habilitada";
       o.unit.textContent = r.modo === "usd" ? "USD" : "%";
       o.inp.step = r.modo === "usd" ? "1" : "0.05";
-      o.inp.disabled = sending || !on;
+      o.inp.disabled = sending || !on || resuelta;
+      o.unit.disabled = sending || !on || resuelta;
       if (document.activeElement !== o.inp) { const v = r.modo === "usd" ? r.usd : r.pct; o.inp.value = Number.isFinite(v) ? String(v) : ""; }
-      o.row.querySelectorAll(".chips-r button").forEach(b => { b.disabled = sending; b.setAttribute("aria-pressed", String(r.modo === "pct" && r.pct === Number(b.dataset.v))); });
+      o.row.querySelectorAll(".chips-r button").forEach(b => { b.disabled = sending || !on || resuelta; b.setAttribute("aria-pressed", String(r.modo === "pct" && r.pct === Number(b.dataset.v))); });
       const plan = snapshot(), rUSD = riesgoUSD(id), p = pctDe(id);
       const dist = plan ? Math.abs(plan.entrada - plan.sl) : 0;
       const ratio = plan && plan.tp > 0 && dist ? Math.abs(plan.tp - plan.entrada) / dist : NaN;
@@ -243,7 +280,7 @@ window.V = window.V || {};
         txt = "Riesgo " + usd(rUSD) + (r.modo === "usd" ? " (" + nf(2).format(p) + " %" + (r.usd / equity(id) * 100 > 1 ? ", tope 1 %" : "") + ")" : "") +
           (Number.isFinite(ratio) ? " · Objetivo " + usd(rUSD * ratio, true) : " · sin objetivo");
       }
-      o.est.textContent = txt;
+      o.est.textContent = resuelta ? procesadas.get(id) : txt;
     }
   }
   function drawTicket() {
@@ -252,11 +289,11 @@ window.V = window.V || {};
     document.body.classList.toggle("con-orden", !!draft);
     for (const [btn, lado] of [["comprar", "compra"], ["vender", "venta"], ["t-compra", "compra"], ["t-venta", "venta"]]) {
       el(btn).setAttribute("aria-pressed", String(plan?.lado === lado));
-      el(btn).disabled = !bars.length || sending;
+      el(btn).disabled = !cotizacionVigente() || sending;
     }
     el("t-ico").innerHTML = V.icono(info(sim));
     el("t-sim").textContent = sim;
-    el("tipo").textContent = plan && !plan.market ? ((plan.entrada - last()) * direction(plan.lado) > 0 ? "Pendiente stop" : "Pendiente límite") : "A mercado";
+    el("tipo").textContent = plan && !plan.market ? "Pendiente" : "A mercado";
     for (const field of ["entrada", "sl", "tp"]) {
       const input = el(field); input.disabled = !plan || sending;
       if (input !== document.activeElement) input.value = plan && plan[field] > 0 ? plan[field].toFixed(precision) : "";
@@ -269,7 +306,7 @@ window.V = window.V || {};
     drawCuentas();
     const err = draft ? orderError() : "";
     el("errororden").hidden = !err; el("errororden").textContent = err;
-    const n = selected().length;
+    const n = destinos().length;
     if (!sending) {
       el("confirmar").textContent = plan ? (plan.lado === "compra" ? "Confirmar compra" : "Confirmar venta") + (n ? " · " + n + (n > 1 ? " cuentas" : " cuenta") : "") : "Confirmar";
       el("confirmar").disabled = !!err || !graph;
@@ -282,10 +319,9 @@ window.V = window.V || {};
     if (sending || !draft) return;
     const err = orderError();
     if (err) { toast(err, true); return; }
-    const plan = snapshot(), ids = selected(), simbolo = sim;
+    const plan = snapshot(), ids = destinos(), simbolo = sim;
     const base = { accion: plan.market ? "abrir" : "poner", sim: simbolo, lado: plan.lado, sl: plan.sl, tp: plan.tp };
-    // Límite: compra abajo / venta arriba del precio. Stop: compra arriba / venta abajo (entra cuando el precio llega).
-    if (!plan.market) { base.entrada = plan.entrada; base.tipo = (plan.entrada - last()) * direction(plan.lado) > 0 ? "stop" : "limite"; }
+    if (!plan.market) { base.entrada = plan.entrada; base.tipo = "limite"; }
     sending = true;
     const lista = el("resultados"); lista.replaceChildren();
     const filas = {};
@@ -297,15 +333,17 @@ window.V = window.V || {};
       const body = { ...base, riesgo: pctDe(id) };
       try {
         const data = await panelApi.post(plan.market ? "api/operar" : "api/pendiente", id, body);
+        procesadas.set(id, "Enviada");
         filas[id].className = "ok"; filas[id].lastChild.textContent = data.mensaje || "Listo";
         toast(ACC[id] + " · " + (data.mensaje || "Listo"));
       } catch (e) {
+        if (e.sinConfirmar) procesadas.set(id, "Sin confirmación. Revisá la actividad.");
         fallas++; filas[id].className = "mal"; filas[id].lastChild.textContent = e.message;
         toast(ACC[id] + " · " + e.message, true);
       }
     }));
+    if (!fallas) { await dormir(900); draft = null; procesadas.clear(); lista.replaceChildren(); }
     sending = false;
-    if (!fallas) { await dormir(900); draft = null; lista.replaceChildren(); }
     el("confirmar").textContent = "Confirmar";
     drawTicket(); poll();
   }
@@ -340,17 +378,42 @@ window.V = window.V || {};
     const ids = selected(), have = ids.length && ids.every(ready);
     el("capital").textContent = usd(have ? ids.reduce((v, id) => v + equity(id), 0) : NaN);
     setSigned(el("pnl"), have ? positions.filter(p => ids.includes(p.id)).reduce((v, p) => v + p.ganancia, 0) : NaN);
-    el("modo").hidden = !accounts[feed()];
-    el("modo").textContent = accounts[feed()]?.simulado ? "Simulador" : "Cuenta del panel";
-    const online = ready(feed()) && Date.now() - marketStamp < 16000 && !lastError;
-    el("estado").className = "status" + (online ? " on" : "");
-    el("estado").textContent = online ? "Conectado" : lastError || "Esperando datos";
+    const cuenta = accounts[feed()];
+    el("modo").hidden = !cuenta;
+    el("modo").textContent = !cuenta ? "" : cuenta.simulado === true && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) ? "Simulador" : "Cuenta del panel";
+    drawStatus();
     drawActivity(); drawTicket();
   }
+  function drawStatus() {
+    const online = ready(feed()) && cotizacionVigente();
+    el("estado").className = "status" + (online ? " on" : "");
+    el("estado").textContent = online ? "Conectado" : lastError || "Esperando datos";
+  }
+  async function leerCuentas() {
+    let list;
+    try {
+      list = await panelApi.get("api/cuentas_manual");
+      if (!Array.isArray(list)) throw Error("No se pudo leer la lista de cuentas.");
+    } catch (e) {
+      if (e.status === 404) list = ["10k"];
+      else { proximaListaCuentas = Date.now() + 2000; toastOnce(e.message); return; }
+    }
+    habil.clear();
+    for (const id of IDS) {
+      if (list.includes(id)) habil.add(id);
+      else { delete accounts[id]; delete pendings[id]; delete freshness[id]; delete pendingFresh[id]; }
+    }
+    proximaListaCuentas = Date.now() + 30000;
+    if (!habil.size) {
+      ++tokenV; lectura = null; catalogoCuenta = ""; lastFeed = ""; simbolos = []; porSim.clear();
+      limpiarMercado("No hay cuentas habilitadas.", true);
+    } else if (feed() !== lastFeed && vista === "terminal") actualizarMercado();
+  }
   async function poll() {
-    if (polling) return;
+    if (polling || document.hidden) return;
     polling = true;
     try {
+      if (Date.now() >= proximaListaCuentas) await leerCuentas();
       const ids = IDS.filter(id => habil.has(id));
       await Promise.all(ids.map(async id => {
         await Promise.all([
@@ -359,7 +422,7 @@ window.V = window.V || {};
               const d = await panelApi.get("estado.json", id);
               if (d.sin_datos || (d.cuenta && d.cuenta !== id) || !Array.isArray(d.posiciones ?? d.positions)) throw Error("Sin estado de cuenta.");
               accounts[id] = d; freshness[id] = Date.now();
-            } catch (e) { freshness[id] = 0; if (id === feed()) toastOnce(e.message); }
+            } catch (e) { freshness[id] = 0; if (e.status === 403) proximaListaCuentas = 0; if (id === feed()) toastOnce(e.message); }
           })(),
           (async () => {
             try {
@@ -380,7 +443,7 @@ window.V = window.V || {};
     el("actividad").dataset.view = tab;
     el("n-pos").textContent = positions.length; el("n-pend").textContent = orders.length; el("n-pos2").textContent = positions.length;
     const enabled = IDS.filter(id => habil.has(id));
-    setSigned(el("total"), enabled.every(ready) ? positions.reduce((v, p) => v + p.ganancia, 0) : NaN, "Total  ");
+    setSigned(el("total"), enabled.length && enabled.every(ready) ? positions.reduce((v, p) => v + p.ganancia, 0) : NaN, "Total  ");
     const headers = pending ? ["Símbolo", "Cuenta", "Lado", "Entrada", "Stop loss", "Objetivo", "Riesgo", ""] : ["Símbolo", "Cuenta", "Lado", "Lotes", "Entrada", "Resultado", ""];
     const head = document.createElement("tr"); head.append(...headers.map(h => dom("th", h)));
     el("thead").replaceChildren(head);
@@ -388,7 +451,7 @@ window.V = window.V || {};
       const tr = document.createElement("tr"), action = dom("button", null, "assetbtn");
       const icon = dom("span", null, "ico-wrap"); icon.innerHTML = V.icono(info(p.sim));
       action.append(icon, document.createTextNode(safe(p.sim)));
-      action.onclick = () => { setSim(p.sim); setVista("terminal"); };
+      action.onclick = () => { setVista("terminal"); setSim(p.sim); };
       const first = dom("td"); first.append(action);
       const cell = dom("td"), buy = p.lado === "compra"; cell.append(dom("span", buy ? "Compra" : "Venta", "chip" + (buy ? "" : " sell")));
       tr.append(first, dom("td", ACC[p.account ?? p.id]), cell);
@@ -472,7 +535,8 @@ window.V = window.V || {};
   function deriveDaily() {
     if (!bars.length) return NaN;
     const l = bars.at(-1);
-    if (tf === "D1" || tf === "W1") return (l[4] - l[1]) / l[1] * 100;
+    if (tf === "W1") return NaN;
+    if (tf === "D1") return (l[4] - l[1]) / l[1] * 100;
     const dia = Math.floor(l[0] / 86400);
     let i = bars.length - 1;
     while (i > 0 && Math.floor(bars[i - 1][0] / 86400) === dia) i--;
@@ -491,103 +555,121 @@ window.V = window.V || {};
     el("px-bid").textContent = px(b); el("px-ask").textContent = px(a);
     el("spread").textContent = Number.isFinite(a - b) && a - b >= 0 ? px(a - b) : "-";
     const ch = deriveDaily();
-    quotes[sim] = { px: l, chg: ch };
+    if (Number.isFinite(l)) quotes[sim] = { px: l, chg: ch };
     el("sym-nombre").textContent = sim || "-";
     const buy = el("comprar"), sell = el("vender");
-    buy.disabled = sell.disabled = !bars.length || sending;
+    buy.disabled = sell.disabled = !cotizacionVigente() || sending;
   }
-  function drawMarket(reset) {
-    const decimals = bars.slice(-40).flatMap(b => b.slice(1, 5)).map(v => String(v).split(".")[1]?.length || 0);
-    precision = Math.min(10, Math.max(Number.isInteger(dig) ? dig : 0, ...decimals));
-    if (reset) { draft = null; hover = null; el("resultados").replaceChildren(); }
-    el("chartmsg").hidden = !!bars.length;
-    if (!bars.length) el("chartmsg").textContent = lastError || "Sin velas para este intervalo.";
-    el("sym-ico").innerHTML = V.icono(info(sim));
-    drawOHLC(); drawQuote(); drawAccounts();
+  function estadoMercado(mensaje) {
+    lastError = mensaje; marketStamp = 0;
+    el("chartmsg").hidden = false; el("chartmsg").textContent = mensaje;
+    for (const id of ["px-bid", "px-ask", "spread"]) el(id).textContent = "-";
+    drawStatus(); drawTicket();
+  }
+  function limpiarMercado(mensaje, descartar) {
+    if (descartar) { draft = null; el("resultados").replaceChildren(); }
+    bars = []; hover = null; bid = ask = NaN;
+    graph?.velas(bars, precision, true); drawOHLC();
+    estadoMercado(mensaje);
   }
   function aplicarVelas(d, reset) {
-    const f = d.v.map(r => [r[0] + SHIFT, r[1], r[2], r[3], r[4], r[5] || 0]);
-    // Parcial (?desde=): reemplaza desde la primera vela nueva y agrega; si no encaja, se usa tal cual.
-    if (d.parcial && !reset && bars.length && f.length && f[0][0] >= bars[0][0] && f[0][0] <= bars.at(-1)[0] + 86400 * 7) {
-      const k = bars.findIndex(b => b[0] >= f[0][0]);
-      bars = (k < 0 ? bars : bars.slice(0, k)).concat(f).slice(-6000);
-    } else if (!d.parcial) bars = f;
+    const f = [];
+    for (const r of d.v) {
+      if (!Array.isArray(r) || !Number.isFinite(r[0]) || r[0] <= 0 ||
+          ![r[1], r[2], r[3], r[4]].every(v => Number.isFinite(v) && v > 0)) continue;
+      const t = r[0] + SHIFT;
+      if (f.length && t <= f.at(-1)[0]) continue;
+      f.push([t, r[1], r[2], r[3], r[4], Number.isFinite(r[5]) ? r[5] : 0]);
+    }
+    if (!f.length) throw Error("Sin velas para este símbolo.");
+    if (d.parcial && !reset && bars.length) {
+      let k = bars.length;
+      while (k > 0 && bars[k - 1][0] >= f[0][0]) k--;
+      bars = bars.slice(0, k).concat(f).slice(-6000);
+    } else bars = f;
     dig = d.dig;
-    bid = Number(d.bid); ask = Number(d.ask);
+    bid = d.bid > 0 ? Number(d.bid) : NaN; ask = d.ask > 0 ? Number(d.ask) : NaN;
     const decimals = bars.slice(-40).flatMap(b => b.slice(1, 5)).map(v => String(v).split(".")[1]?.length || 0);
     precision = Math.min(10, Math.max(Number.isInteger(dig) ? dig : 0, ...decimals));
     graph.velas(bars, precision, reset);
   }
-  async function leerVelas(reset = false) {
-    if (!graph || !sim) return;
-    const id = feed(), token = ++tokenV, s = sim, f = tf;
+  async function actualizarMercado(reiniciar = false) {
+    const id = feed();
+    if (!graph || !id || document.hidden || vista !== "terminal") return;
+    if (!reiniciar && lectura?.id === id && lectura.s === sim && lectura.f === tf) return;
+    const token = ++tokenV, reset = reiniciar || lastFeed !== id;
+    lectura = { id, s: sim, f: tf };
     if (reset) {
-      marketStamp = 0; draft = null; bars = []; hover = null; bid = ask = NaN;
-      graph.velas([], precision, true); drawTicket();
-      el("chartmsg").hidden = false; el("chartmsg").textContent = "Cargando velas…";
-      extras?.cargar(s);
+      lastFeed = id;
+      limpiarMercado("Cargando velas…", reiniciar);
     }
     try {
+      if (catalogoCuenta !== id) {
+        const lista = await cargarSimbolos(id);
+        if (token !== tokenV) return;
+        if (!lista.length) throw Error("Sin símbolos disponibles. Reintentando…");
+        simbolos = lista; porSim = new Map(lista.map(s => [s.sim, s])); catalogoCuenta = id;
+        if (!porSim.has(sim)) { sim = porSim.has("EURUSD") ? "EURUSD" : lista[0].sim; draft = null; }
+        lectura.s = sim;
+      }
+      const s = sim;
+      if (reset || !bars.length) {
+        el("sym-nombre").textContent = s; el("sym-ico").innerHTML = V.icono(info(s));
+        if (reset) extras?.cargar(s);
+      }
       let d;
       if (!viejo) {
         try {
-          const parcial = !reset && lastFeed === id && bars.length > 300;
-          d = await panelApi.get("api/velas", id, parcial ? { sim: s, tf: f, desde: bars.at(-1)[0] - SHIFT } : { sim: s, tf: f });
+          const params = { sim: s, tf };
+          if (!reset && bars.length > 300) params.desde = bars.at(-1)[0] - SHIFT;
+          d = await panelApi.get("api/velas", id, params);
         } catch (e) {
-          if (e.status === 404 && !simbolosNuevos) { viejo = true; return leerVelas(reset); }
-          throw e;
+          if (token !== tokenV) return;
+          if (e.status !== 404) throw e;
+          viejo = true;
+          if (!plazosViejos.includes(tf)) tf = "M15";
+          syncTf();
         }
         if (token !== tokenV) return;
-        if (d.cargando || d.error) {
-          if (reset) el("chartmsg").textContent = d.error ? "No se pudo pedir este símbolo." : "Cargando velas…";
-          return;
-        }
-      } else {
-        const ruta = "velas_" + (["M3", "M5", "M15", "H1", "H4", "D1"].includes(f) ? f : "M15") + ".json";
-        const all = await panelApi.get(ruta, id);
+        if (d?.cargando) { estadoMercado("Cargando velas…"); return; }
+        if (d?.error) throw Error("No se pudo pedir este símbolo.");
+      }
+      if (viejo) {
+        const all = await panelApi.get("velas_" + tf + ".json", id);
         if (token !== tokenV) return;
         d = all[s] || Object.entries(all).find(([k]) => k.split(":")[0] === s)?.[1];
         if (!d?.v?.length) throw Error("Este símbolo no tiene velas en el intervalo elegido.");
       }
-      if (!Array.isArray(d.v) || !d.v.length) throw Error("Sin velas para este símbolo.");
+      if (d.sim && d.sim !== s || d.tf && d.tf !== tf) throw Error("La cotización no corresponde al gráfico.");
+      if (!Array.isArray(d.v) || !d.v.length) { limpiarMercado("Sin velas para este símbolo.", false); return; }
+      aplicarVelas(d, reset);
       lastError = ""; marketStamp = Date.now();
-      const cambio = reset || lastFeed !== id;
-      lastFeed = id;
-      aplicarVelas(d, cambio);
-      drawMarket(cambio);
+      el("chartmsg").hidden = true;
+      drawOHLC(); drawQuote(); drawStatus(); drawTicket();
     } catch (e) {
       if (token !== tokenV) return;
-      lastError = safe(e.message); marketStamp = 0;
-      if (reset) { bars = []; graph.velas([], precision, true); el("chartmsg").hidden = false; el("chartmsg").textContent = lastError; }
-      drawAccounts();
-    }
+      estadoMercado(safe(e.message));
+    } finally { if (token === tokenV) lectura = null; }
   }
-  let simbolosNuevos = false;
   async function bucleVelas() {
     for (;;) {
-      if (!document.hidden) await leerVelas(false);
+      await actualizarMercado();
       await dormir(viejo ? 4000 : 1000);
     }
   }
 
-  async function cargarSimbolos() {
+  async function cargarSimbolos(id) {
     try {
-      const l = await panelApi.get("api/simbolos", feed());
-      if (Array.isArray(l) && l.length) { simbolos = l.filter(s => s?.sim); simbolosNuevos = true; }
-    } catch {}
-    if (!simbolos.length) {
-      viejo = true;
-      try {
-        const all = await panelApi.get("velas_M15.json", feed());
-        simbolos = Object.entries(all).filter(([, v]) => v?.v?.length).map(([k, v]) => {
+      const l = await panelApi.get("api/simbolos", id);
+      const lista = Array.isArray(l) && l.filter(s => s?.sim);
+      if (lista.length) return lista;
+    } catch (e) { if (e.status !== 404) throw e; }
+    const all = await panelApi.get("velas_M15.json", id);
+    return Object.entries(all).filter(([, v]) => v?.v?.length).map(([k, v]) => {
           const s = k.split(":")[0];
           const grupo = /^(BTC|ETH|SOL|XRP|LTC|ADA|DOGE)/.test(s) ? "Cripto" : /^(XAU|XAG)/.test(s) ? "Metales" : /OIL|NGAS/.test(s) ? "Energía" : /\d/.test(s) ? "Índices" : "Forex";
           return { sim: s, desc: s, dig: v.dig, grupo, base: s.slice(0, 3), cot: s.slice(3) };
-        });
-      } catch (e) { lastError = safe(e.message); }
-    }
-    porSim = new Map(simbolos.map(s => [s.sim, s]));
-    if (!porSim.has(sim)) sim = porSim.has("EURUSD") ? "EURUSD" : simbolos[0]?.sim || "";
+    });
   }
 
   function setSim(s) {
@@ -595,15 +677,18 @@ window.V = window.V || {};
     if (draft && sending) return;
     sim = s; guardar("vector_sim", s);
     el("sym-nombre").textContent = s; el("sym-ico").innerHTML = V.icono(info(s));
-    leerVelas(true);
+    actualizarMercado(true);
   }
   function setTf(t) {
-    if (t === tf) return;
+    if (sending || t === tf || (viejo && !plazosViejos.includes(t))) { syncTf(); return; }
     tf = t; guardar("vector_tf", t);
-    syncTf(); leerVelas(true);
+    syncTf(); actualizarMercado(true);
   }
   function syncTf() {
-    for (const b of el("plazos").children) b.setAttribute("aria-pressed", String(b.dataset.tf === tf));
+    for (const b of el("plazos").children) {
+      b.setAttribute("aria-pressed", String(b.dataset.tf === tf)); b.disabled = viejo && !plazosViejos.includes(b.dataset.tf);
+    }
+    for (const o of el("tfsel").options) o.disabled = viejo && !plazosViejos.includes(o.value);
     el("tfsel").value = tf;
   }
 
@@ -748,7 +833,10 @@ window.V = window.V || {};
     el("vista-diario").hidden = v !== "diario";
     document.querySelectorAll("[data-vista]").forEach(b => { if (b.tagName === "BUTTON") b.toggleAttribute("aria-current", b.dataset.vista === (v === "posiciones" && b.closest("#nav") ? "terminal" : v)); });
     if (v === "diario") V.diario?.mostrar();
-    else requestAnimationFrame(() => graph?.redibujar());
+    else {
+      requestAnimationFrame(() => graph?.redibujar());
+      if (v === "terminal") actualizarMercado();
+    }
     if (fsActivo) pantalla(false);
   }
   V.setVista = setVista;
@@ -766,7 +854,7 @@ window.V = window.V || {};
     }
     if (e.key === "Enter") {
       const m = pila.at(-1);
-      if (m?.confirm) { e.preventDefault(); m.confirm(); return; }
+      if (m?.confirm && (t.tagName !== "BUTTON" || t.classList.contains("primary"))) { e.preventDefault(); m.confirm(); return; }
       if (pila.length) return;
       if (vista === "terminal" && draft && !el("confirmar").disabled && !(t.tagName === "BUTTON" && t.id !== "confirmar") && t.tagName !== "TEXTAREA") { e.preventDefault(); enviar(); }
       return;
@@ -829,15 +917,11 @@ window.V = window.V || {};
       leyenda();
     };
     try { await hacer(); } catch (e) { toast("No se pudo cargar el gráfico.", true); console.error(e); }
-    try {
-      const list = await panelApi.get("api/cuentas_manual");
-      if (Array.isArray(list)) for (const id of list) if (IDS.includes(id)) habil.add(id);
-    } catch (e) { if (e.status !== 404) toastOnce(e.message); }
-    await cargarSimbolos();
-    if (sim) { el("sym-nombre").textContent = sim; el("sym-ico").innerHTML = V.icono(info(sim)); }
     drawCuentas();
-    await Promise.all([poll(), leerVelas(true)]);
+    drawTicket();
+    poll();
     setInterval(poll, 2000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { poll(); actualizarMercado(); } });
     bucleVelas();
   }
   V.terminal = { iniciar, setSim, info, ACC, getHabil: () => habil, feed };

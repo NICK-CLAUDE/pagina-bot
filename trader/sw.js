@@ -1,20 +1,24 @@
 /* Service worker mínimo: guarda solo la cáscara de la app (archivos estáticos) para abrirla rápido y sin red.
    Nunca guarda datos de la API: esas rutas pasan siempre directo a la red. */
-const CACHE = "vector-shell-v2";
+const CACHE = "vector-shell-v3:" + self.registration.scope;
 const SHELL = ["./", "index.html", "style.css", "manifest.json", "lib/lightweight-charts.js", "js/api.js", "js/icons.js", "js/indicators.js",
-  "js/chart.js", "js/chart-ind.js", "js/chart-extra.js", "js/terminal.js", "js/journal.js", "js/main.js", "icons/icon.svg", "icons/icon-192.png", "icons/apple-touch-icon.png"];
-const esShell = url => url.origin === self.location.origin && !/\/(api\/|estado\.json|velas_)/.test(url.pathname);
+  "js/chart.js", "js/chart-ind.js", "js/chart-extra.js", "js/terminal.js", "js/journal.js", "js/main.js", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
+const archivos = new Set(SHELL.map(p => new URL(p, self.registration.scope).href));
 
-self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting())); });
+self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.delete("vector-shell-v2").then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
   const req = e.request, url = new URL(req.url);
-  if (req.method !== "GET" || !esShell(url)) return;
-  // Primero la red (así siempre ves la última versión); sin red, la copia guardada.
-  e.respondWith(fetch(req.mode === "navigate" ? req.url : req, { cache: "no-cache" }).then(res => {
-    if (res.ok) { const copia = res.clone(); caches.open(CACHE).then(c => c.put(req, copia)); }
+  url.search = "";
+  if (req.method !== "GET" || !archivos.has(url.href)) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    let res;
+    try { res = await fetch(req); }
+    catch (err) { return await cache.match(url.href) || Promise.reject(err); }
+    if (res.ok && !res.redirected) e.waitUntil(cache.put(url.href, res.clone()));
     return res;
-  }).catch(() => caches.match(req).then(r => r || caches.match("index.html"))));
+  })());
 });

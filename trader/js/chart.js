@@ -80,10 +80,8 @@ V.crearGrafico = function crearGrafico(host, callbacks) {
     solicitarDibujo();
   }
 
-  const valida = b => b.length >= 5 && [b[0], b[1], b[2], b[3], b[4]].every(Number.isFinite);
+  const valida = b => Array.isArray(b) && b.length >= 5 && b.slice(0, 5).every(Number.isFinite);
   const punto = b => ({ time: b[0], open: b[1], high: b[2], low: b[3], close: b[4] });
-  let previo = { n: 0, ultima: 0, anterior: 0 };
-
   /* Si solo cambió la última vela (o se sumó una), se actualiza solo eso; si no, se cargan todas. */
   function velas(entrada, dig, reiniciar) {
     if (reiniciar && arrastre) terminarArrastre(false);
@@ -92,30 +90,31 @@ V.crearGrafico = function crearGrafico(host, callbacks) {
       cifras = precision;
       serie.applyOptions({ priceFormat: { type: "price", precision, minMove: 10 ** -precision } });
     }
-    const nuevas = [];
-    for (const b of entrada) {
-      if (!valida(b) || (nuevas.length && b[0] <= nuevas[nuevas.length - 1][0])) continue;
-      nuevas.push(b);
-    }
     const primeraVez = !barras.length;
-    let j = -1;
-    if (!reiniciar && !primeraVez && nuevas.length) {
-      for (let i = nuevas.length - 1; i >= Math.max(0, nuevas.length - 4); i--) if (nuevas[i][0] === previo.ultima) { j = i; break; }
-      if (j > 0 && previo.n > 1 && nuevas[j - 1][0] !== previo.anterior) j = -1;
-    }
-    barras = nuevas;
-    tiempos = nuevas.map(b => b[0]);
-    paso = tiempos.length > 1 ? Math.max(60, tiempos[tiempos.length - 1] - tiempos[tiempos.length - 2]) : 900;
-    const n = nuevas.length;
-    previo = { n, ultima: n ? nuevas[n - 1][0] : 0, anterior: n > 1 ? nuevas[n - 2][0] : 0 };
-    if (j >= 0) {
-      for (let i = j; i < n; i++) serie.update(punto(nuevas[i]));
-      ganchosDatos.forEach(f => f({ completo: false, desde: j }));
+    const j = barras.length - 1;
+    if (!reiniciar && !primeraVez && entrada[0]?.[0] === tiempos[0] &&
+        entrada[j]?.[0] === tiempos[j] && (j === 0 || entrada[j - 1]?.[0] === tiempos[j - 1])) {
+      let desde = Infinity;
+      for (let i = j; i < entrada.length; i++) {
+        const b = entrada[i];
+        if (!valida(b) || (i > j && b[0] <= tiempos.at(-1))) continue;
+        if (i === j && b.every((v, k) => v === barras[j][k])) continue;
+        const indice = i === j ? j : barras.length;
+        barras[indice] = b;
+        tiempos[indice] = b[0];
+        desde = Math.min(desde, indice);
+        serie.update(punto(b));
+      }
+      if (desde < barras.length) ganchosDatos.forEach(f => f({ completo: false, desde }));
     } else {
-      serie.setData(nuevas.map(punto));
+      barras = [];
+      for (const b of entrada) if (valida(b) && (!barras.length || b[0] > barras.at(-1)[0])) barras.push(b);
+      tiempos = barras.map(b => b[0]);
+      serie.setData(barras.map(punto));
       if (reiniciar || primeraVez) ajustar();
       ganchosDatos.forEach(f => f({ completo: true, desde: 0 }));
     }
+    paso = tiempos.length > 1 ? Math.max(60, tiempos.at(-1) - tiempos.at(-2)) : 900;
     solicitarDibujo();
   }
 
@@ -182,7 +181,7 @@ V.crearGrafico = function crearGrafico(host, callbacks) {
           importe = dinero(Number.isFinite(factor) ? (precio - posicion.entrada) * signo * factor : null);
           if (esBorrador && campo === "tp" && Number.isFinite(ratio)) importe += " · " + unidades.format(ratio) + ":1";
         }
-        const movible = esBorrador ? !(campo === "entrada" && dedo()) : (posicion.editable && campo !== "entrada");
+        const movible = esBorrador || (posicion.editable && campo !== "entrada");
         const etiqueta = titulo + (campo === "entrada" && !esBorrador ? " | " : " · ") + importe;
         items.push({ id, esBorrador, campo, posicion, movible, etiqueta, y, precio });
       }
@@ -192,9 +191,9 @@ V.crearGrafico = function crearGrafico(host, callbacks) {
 
   function dibujar() {
     frame = 0;
+    const alto = grafico.paneSize().height;
     capa.style.right = grafico.priceScale("right").width() + "px";
     capa.style.bottom = grafico.timeScale().height() + "px";
-    const alto = capa.clientHeight;
     const items = barras.length ? descriptores() : [];
     const visibles = items.filter(o => o.y >= 0 && o.y <= alto);
     const ids = new Set(visibles.map(o => o.id));
@@ -241,14 +240,17 @@ V.crearGrafico = function crearGrafico(host, callbacks) {
     const item = lineaDelEvento(e);
     if (!item?.movible || e.button !== 0 || arrastre) return;
     e.preventDefault();
-    arrastre = { ...item, inicial: item.precio, yInicial: e.clientY, pointerId: e.pointerId, movido: false };
+    // Al abrir con B/S, el campo Stop conserva el foco. Dárselo al nivel permite
+    // que el ticket muestre el precio que se arrastra sin pisar texto en edición.
+    lineas.get(item.id).etiqueta.focus({ preventScroll: true });
+    arrastre = { ...item, inicial: item.precio, yInicial: e.clientY, alto: capa.clientHeight, pointerId: e.pointerId, movido: false };
     capa.setPointerCapture(e.pointerId);
   });
   window.addEventListener("pointermove", e => {
     if (!arrastre || e.pointerId !== arrastre.pointerId) return;
     const delta = e.clientY - arrastre.yInicial;
     if (Math.abs(delta) < 2 && !arrastre.movido) return;
-    const y = Math.max(0, Math.min(capa.clientHeight - 1, arrastre.y + delta));
+    const y = Math.max(0, Math.min(arrastre.alto - 1, arrastre.y + delta));
     const valor = serie.coordinateToPrice(y);
     if (valor == null || valor <= 0) return;
     arrastre.precio = Number(valor.toFixed(cifras));

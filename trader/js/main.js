@@ -15,7 +15,7 @@
       await Promise.all(urls.map(u => fetch(u, { cache: "reload" }).catch(() => {})));
       const reg = await navigator.serviceWorker?.getRegistration();
       if (reg) await reg.unregister();
-      if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+      if (window.caches && reg) await caches.delete("vector-shell-v3:" + reg.scope);
     } finally { location.reload(); }
   };
   const revisar = async () => {

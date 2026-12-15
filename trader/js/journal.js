@@ -10,9 +10,9 @@ window.V = window.V || {};
   const SUB = [["calendario", "Calendario", "i-cal"], ["stats", "Estadísticas", "i-bars"], ["lista", "Operaciones", "i-list"]];
   const CUENTAS = [["todas", "Ambas"], ["10k", "Challenge 10k"], ["fp", "Fondeada 5k"]];
 
-  let raiz, datos = { trades: [], abiertas: [] }, cargado = false, errorCarga = "", visible = false;
+  let raiz, datos = { trades: [] }, cargado = false, errorCarga = "", cargando = false, ultimaLectura = null;
   let sub = "calendario", filtro = { cuenta: "todas", sim: "", res: "", setup: "", tag: "", desde: "", hasta: "" };
-  let mes = null, diaSel = "", timer = 0;
+  let mes = null, diaSel = "", timer = 0, revisionNotas = 0;
   const hoy = () => new Date(Date.now() - 3 * 3600 * 1000); // hoy en Argentina (UTC-3), leer con getUTC*
   const activo = () => document.body.dataset.vista === "diario";
 
@@ -20,7 +20,6 @@ window.V = window.V || {};
   const art = ts => new Date((ts + U().SHIFT) * 1000);
   const pad = n => String(n).padStart(2, "0");
   const clave = d => d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate());
-  const dia = ts => clave(art(ts));
   function preparar(t) {
     const lado = /^(compra|buy|long)$/i.test(t.lado) ? 1 : -1;
     const slI = t.sli > 0 ? t.sli : t.sl, riesgo = slI > 0 ? Math.abs(t.pa - slI) : 0;
@@ -28,24 +27,40 @@ window.V = window.V || {};
     const d = art(t.ci);
     return { ...t, _lado: lado, _R: r, _dia: clave(d), _dow: (d.getUTCDay() + 6) % 7, _hora: d.getUTCHours(), _ab: art(t.ab), _setup: t.nota?.setup || "", _tags: t.nota?.etiquetas || [], _emo: t.nota?.emocion || "" };
   }
-  async function cargar(manual) {
+  async function cargar() {
+    if (cargando) return;
+    cargando = true;
+    const revision = revisionNotas;
     try {
       const d = await panelApi.get("api/journal");
-      datos = { trades: (d.trades || []).map(preparar).sort((a, b) => b.ci - a.ci), abiertas: d.abiertas || [] };
+      if (revision !== revisionNotas) return;
+      if (!Array.isArray(d?.trades)) throw Error("El diario todavía no está disponible.");
+      const lectura = JSON.stringify(d.trades);
+      if (ultimaLectura === lectura && !errorCarga) return;
+      ultimaLectura = lectura;
+      datos = { trades: d.trades.map(preparar).sort((a, b) => b.ci - a.ci) };
       errorCarga = ""; cargado = true;
-    } catch (e) { errorCarga = e.message; if (manual) U().toast(e.message, true); }
+    } catch (e) { errorCarga = e.message; }
+    finally { cargando = false; }
     if (activo()) pintar();
   }
-  const filtrar = (ignorarFechas = false) => datos.trades.filter(t =>
-    (filtro.cuenta === "todas" || t.cuenta === filtro.cuenta) && (!filtro.sim || t.sim === filtro.sim) &&
-    (!filtro.res || (filtro.res === "g" ? t.neto > 0 : t.neto <= 0)) && (!filtro.setup || t._setup === filtro.setup) &&
+  const deCuenta = t => filtro.cuenta === "todas" || t.cuenta === filtro.cuenta;
+  const filtrar = () => datos.trades.filter(t =>
+    deCuenta(t) && (!filtro.sim || t.sim === filtro.sim) &&
+    (!filtro.res || (filtro.res === "g" ? t.neto > 0 : filtro.res === "p" ? t.neto < 0 : t.neto === 0)) && (!filtro.setup || t._setup === filtro.setup) &&
     (!filtro.tag || t._tags.includes(filtro.tag)) &&
-    (ignorarFechas || ((!filtro.desde || t._dia >= filtro.desde) && (!filtro.hasta || t._dia <= filtro.hasta))));
+    (!filtro.desde || t._dia >= filtro.desde) && (!filtro.hasta || t._dia <= filtro.hasta));
   const suma = l => l.reduce((v, t) => v + t.neto, 0);
   const usd = (v, f = true) => U().usd(v, f);
   const cls = v => v > 0 ? "pos" : v < 0 ? "neg" : "";
-  const nf2 = U().nf(2);
-  const corto = v => Math.abs(v) >= 1000 ? (v > 0 ? "+" : "") + U().nf(0).format(v) : (v > 0 ? "+" : "") + nf2.format(v);
+  const nf2 = U().nf(2), nf0 = U().nf(0);
+  const corto = v => (v > 0 ? "+" : "") + (Math.abs(v) >= 1000 ? nf0 : nf2).format(v);
+  const pantallaChica = matchMedia("(max-width:899px)");
+  function importeCalendario(v) {
+    if (!pantallaChica.matches) return corto(v);
+    const n = Math.sign(v) * Math.round(Math.abs(v));
+    return (n > 0 ? "+" : "") + n;
+  }
 
   /* ---------- Utilidades de interfaz ---------- */
   const dom = (...a) => U().dom(...a);
@@ -81,6 +96,7 @@ window.V = window.V || {};
   function init() {
     raiz = document.getElementById("vista-diario");
     ponerTips(raiz);
+    pantallaChica.addEventListener("change", () => { if (activo() && sub === "calendario") pintar(); });
     let ancho = 0;
     new ResizeObserver(() => {
       const w = raiz.clientWidth;
@@ -90,16 +106,22 @@ window.V = window.V || {};
   function mostrar() {
     if (!mes) { const h = hoy(); mes = { y: h.getUTCFullYear(), m: h.getUTCMonth() }; }
     pintar();
-    cargar(false);
-    clearInterval(timer); timer = setInterval(() => { if (activo() && !document.hidden) cargar(false); }, 30000);
+    cargar();
+    clearInterval(timer); timer = setInterval(() => { if (activo() && !document.hidden) cargar(); }, 30000);
   }
   function pintar() {
     const cab = dom("div", null, "d-cab");
     cab.append(segmentado(SUB.map(([v, t]) => [v, t]), sub, v => { sub = v; pintar(); }, "Vista del diario"), segmentado(CUENTAS, filtro.cuenta, v => { filtro.cuenta = v; pintar(); }, "Cuenta"));
     const cuerpo = dom("div", null, "d-cuerpo");
-    const filtros = barraFiltros();
-    raiz.replaceChildren(cab, ...(sub === "calendario" ? [] : [filtros]), cuerpo);
-    if (!cargado) { cuerpo.append(dom("p", errorCarga || "Cargando diario…", "empty")); return; }
+    raiz.replaceChildren(cab, ...(sub === "calendario" ? [] : [barraFiltros()]), cuerpo);
+    if (errorCarga) {
+      const aviso = dom("div", null, "diario-aviso"), boton = dom("button", "Reintentar", "sec");
+      aviso.setAttribute("role", "status");
+      aviso.append(dom("span", (cargado ? "Últimos datos guardados en pantalla. " : "") + errorCarga), boton);
+      boton.onclick = () => { boton.disabled = true; boton.textContent = "Cargando…"; cargar(); };
+      raiz.insertBefore(aviso, cuerpo);
+    }
+    if (!cargado) { if (!errorCarga) cuerpo.append(dom("p", "Cargando diario…", "empty")); return; }
     if (!datos.trades.length) {
       cuerpo.append(vacioDiario()); return;
     }
@@ -109,12 +131,12 @@ window.V = window.V || {};
   }
   function vacioDiario() {
     const v = dom("div", null, "empty grande");
-    v.append(dom("b", "Todavía no hay operaciones en el diario."), dom("p", errorCarga || "Cuando cierres operaciones manuales desde el terminal, aparecen acá con su resultado, y podés anotar qué pensaste y qué aprendiste."));
+    v.append(dom("b", "Todavía no hay operaciones en el diario."), dom("p", "Cuando cierres una operación manual, vas a ver el resultado y vas a poder agregar tus notas."));
     return v;
   }
   function barraFiltros() {
     const d = dom("details", null, "filtros"); d.open = matchMedia("(min-width:900px)").matches;
-    const cuentaLista = datos.trades.filter(t => filtro.cuenta === "todas" || t.cuenta === filtro.cuenta);
+    const cuentaLista = datos.trades.filter(deCuenta);
     const uniq = f => [...new Set(cuentaLista.flatMap(f).filter(Boolean))].sort();
     const activos = Object.entries(filtro).filter(([k, v]) => k !== "cuenta" && v).length;
     d.append(dom("summary", "Filtros" + (activos ? " (" + activos + ")" : "")));
@@ -126,7 +148,7 @@ window.V = window.V || {};
       s.value = filtro[k]; s.onchange = () => { filtro[k] = s.value; pintar(); document.querySelector(".filtros")?.setAttribute("open", ""); };
       l.append(s); return l;
     };
-    fila.append(sel("sim", "Símbolo", uniq(t => [t.sim])), sel("res", "Resultado", [["g", "Ganadas"], ["p", "Perdidas"]]), sel("setup", "Setup", uniq(t => [t._setup])), sel("tag", "Etiqueta", uniq(t => t._tags)));
+    fila.append(sel("sim", "Símbolo", uniq(t => [t.sim])), sel("res", "Resultado", [["g", "Ganadas"], ["p", "Perdidas"], ["e", "Sin cambio"]]), sel("setup", "Setup", uniq(t => [t._setup])), sel("tag", "Etiqueta", uniq(t => t._tags)));
     for (const [k, etq] of [["desde", "Desde"], ["hasta", "Hasta"]]) {
       const l = dom("label", etq + " "), i = document.createElement("input"); i.type = "date"; i.value = filtro[k];
       i.onchange = () => { filtro[k] = i.value; pintar(); document.querySelector(".filtros")?.setAttribute("open", ""); };
@@ -139,7 +161,7 @@ window.V = window.V || {};
 
   /* ---------- Calendario ---------- */
   function pintarCalendario(host) {
-    const lista = filtrar(true).filter(t => !filtro.sim || true);
+    const lista = datos.trades.filter(deCuenta);
     const porDia = new Map();
     for (const t of lista) { if (!porDia.has(t._dia)) porDia.set(t._dia, []); porDia.get(t._dia).push(t); }
     const { y, m } = mes;
@@ -154,14 +176,14 @@ window.V = window.V || {};
     const tit = dom("h2", MESES[m][0].toUpperCase() + MESES[m].slice(1) + " " + y);
     const resumen = dom("p", null, "cal-res");
     resumen.append(dom("b", usd(total), cls(total)), document.createTextNode(` · ${delMes.length} operaciones · ${diasOp ? ganDias + " de " + diasOp + " días en verde" : "sin operaciones este mes"}`));
-    const hoyBtn = dom("button", "Hoy", "sec"); hoyBtn.onclick = () => { const h = hoy(); mes = { y: h.getUTCFullYear(), m: h.getUTCMonth() }; pintar(); };
+    const hoyBtn = dom("button", "Hoy", "sec"); hoyBtn.onclick = () => { const h = hoy(); mes = { y: h.getUTCFullYear(), m: h.getUTCMonth() }; diaSel = clave(h); pintar(); };
     nav.append(ant, tit, sig, resumen, hoyBtn);
 
     const primero = new Date(Date.UTC(y, m, 1)), off = (primero.getUTCDay() + 6) % 7, nd = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
     const semanas = Math.ceil((off + nd) / 7);
     const totalesDia = new Map([...porDia].map(([k, l]) => [k, suma(l)]));
     const max = Math.max(1, ...[...totalesDia].filter(([k]) => k.startsWith(y + "-" + pad(m + 1))).map(([, v]) => Math.abs(v)));
-    const grid = dom("div", null, "cal-grid"); grid.setAttribute("role", "grid");
+    const grid = dom("div", null, "cal-grid"); grid.setAttribute("role", "group"); grid.setAttribute("aria-label", tit.textContent);
     for (const n of DIAS) grid.append(dom("div", n, "cal-dn"));
     grid.append(dom("div", "Semana", "cal-dn sem"));
     const hk = clave(hoy());
@@ -173,14 +195,15 @@ window.V = window.V || {};
         const k = y + "-" + pad(m + 1) + "-" + pad(n), ls = porDia.get(k) || [], v = totalesDia.get(k) || 0;
         tsem += v; nsem += ls.length;
         const c = dom("button", null, "cal-c" + (k === hk ? " hoy" : "") + (k === diaSel ? " sel" : "") + (ls.length ? "" : " sin"));
-        c.setAttribute("role", "gridcell");
+        c.setAttribute("aria-pressed", String(k === diaSel));
+        if (k === hk) c.setAttribute("aria-current", "date");
         c.append(dom("span", String(n), "n"));
         if (ls.length) {
           const a = 0.16 + 0.42 * Math.sqrt(Math.min(1, Math.abs(v) / max));
           c.style.background = v === 0 ? "rgba(120,130,150,.2)" : v > 0 ? `rgba(8,153,129,${a})` : `rgba(242,54,69,${a})`;
-          c.append(dom("b", corto(v), "p"), dom("small", ls.length + (ls.length === 1 ? " op." : " ops."), "o"));
+          c.append(dom("b", importeCalendario(v), "p"), dom("small", ls.length + (ls.length === 1 ? " op." : " ops."), "o"));
           const g = ls.filter(t => t.neto > 0).length;
-          c.dataset.tip = `${n} de ${MESES[m]}: ${usd(v)} · ${ls.length} operaciones · ${g} ganadas, ${ls.length - g} perdidas`;
+          c.dataset.tip = `${n} de ${MESES[m]}: ${usd(v)} · ${ls.length} operaciones · ${g} ganadas, ${ls.filter(t => t.neto < 0).length} perdidas`;
         }
         c.setAttribute("aria-label", `${n} de ${MESES[m]}` + (ls.length ? `: ${usd(v)}, ${ls.length} operaciones` : ": sin operaciones"));
         c.onclick = () => { diaSel = diaSel === k ? "" : k; pintar(); document.querySelector(".d-dia")?.scrollIntoView({ block: "nearest" }); };
@@ -188,10 +211,10 @@ window.V = window.V || {};
       }
       const w = dom("div", null, "cal-c semana" + (nsem ? "" : " sin"));
       w.append(dom("span", "Sem. " + (s + 1), "n"));
-      if (nsem) { w.append(dom("b", corto(tsem), "p " + cls(tsem)), dom("small", nsem + " ops.", "o")); w.dataset.tip = `Semana ${s + 1}: ${usd(tsem)} · ${nsem} operaciones`; }
+      if (nsem) { w.append(dom("b", importeCalendario(tsem), "p " + cls(tsem)), dom("small", nsem + (nsem === 1 ? " op." : " ops."), "o")); w.dataset.tip = `Semana ${s + 1}: ${usd(tsem)} · ${nsem} operaciones`; }
       grid.append(w);
     }
-    const leyenda = dom("p", "Verde: día con ganancia. Rojo: día con pérdida. Más intenso = resultado más grande. Resultados en USD, por día de cierre (hora de Argentina).", "leyenda");
+    const leyenda = dom("p", "USD por día de cierre, en hora argentina. El verde indica ganancia y el rojo, pérdida. La intensidad refleja el importe.", "leyenda");
     host.append(nav, grid, leyenda);
     const detalle = dom("section", null, "d-dia");
     if (diaSel && porDia.has(diaSel)) {
@@ -236,7 +259,11 @@ window.V = window.V || {};
   /* ---------- Estadísticas ---------- */
   function rachas(l) {
     const o = [...l].sort((a, b) => a.ci - b.ci); let g = 0, p = 0, mg = 0, mp = 0;
-    for (const t of o) { if (t.neto > 0) { g++; p = 0; } else { p++; g = 0; } mg = Math.max(mg, g); mp = Math.max(mp, p); }
+    for (const t of o) {
+      g = t.neto > 0 ? g + 1 : 0;
+      p = t.neto < 0 ? p + 1 : 0;
+      mg = Math.max(mg, g); mp = Math.max(mp, p);
+    }
     return [mg, mp];
   }
   function grupos(l, f, orden) {
@@ -271,22 +298,22 @@ window.V = window.V || {};
     host.replaceChildren();
     const l = filtrar();
     if (!l.length) { host.append(dom("p", "Ninguna operación coincide con los filtros.", "empty")); return; }
-    const gan = l.filter(t => t.neto > 0), per = l.filter(t => t.neto <= 0);
+    const gan = l.filter(t => t.neto > 0), per = l.filter(t => t.neto < 0), empates = l.length - gan.length - per.length;
     const bruto = suma(gan), perdida = -suma(per);
     const wr = gan.length / l.length, avgG = gan.length ? bruto / gan.length : 0, avgP = per.length ? perdida / per.length : 0;
     const esp = l.length ? suma(l) / l.length : 0, conR = l.filter(t => t._R != null), rProm = conR.length ? conR.reduce((v, t) => v + t._R, 0) / conR.length : null;
     const [rg, rp] = rachas(l), mejor = l.reduce((a, b) => b.neto > a.neto ? b : a), peor = l.reduce((a, b) => b.neto < a.neto ? b : a);
     const kpis = [
       ["Resultado neto", usd(suma(l)), "Todo lo ganado menos lo perdido", cls(suma(l))],
-      ["Operaciones", String(l.length), `${gan.length} ganadas · ${per.length} perdidas`, ""],
+      ["Operaciones", String(l.length), `${gan.length} ganadas · ${per.length} perdidas` + (empates ? ` · ${empates} sin cambio` : ""), ""],
       ["% ganadoras", Math.round(wr * 100) + " %", "De cada 100 operaciones, cuántas terminan en verde", ""],
       ["Factor de ganancia", perdida > 0 ? nf2.format(bruto / perdida) : "sin pérdidas", "Profit factor: lo que ganás por cada 1 USD que perdés", bruto > perdida ? "pos" : "neg"],
       ["Ganancia promedio", usd(avgG), "Promedio de las operaciones ganadoras", "pos"],
       ["Pérdida promedio", usd(-avgP), "Promedio de las operaciones perdedoras", "neg"],
       ["Esperanza por operación", usd(esp), "Lo que en promedio deja cada operación", cls(esp)],
       ["R promedio", rProm == null ? "-" : (rProm > 0 ? "+" : "") + nf2.format(rProm) + " R", "R = cuántas veces el riesgo inicial ganaste o perdiste", cls(rProm)],
-      ["Mejor operación", usd(mejor.neto), `${mejor.sim} · ${mejor._dia}`, "pos"],
-      ["Peor operación", usd(peor.neto), `${peor.sim} · ${peor._dia}`, "neg"],
+      ["Mejor operación", usd(mejor.neto), `${mejor.sim} · ${mejor._dia}`, cls(mejor.neto)],
+      ["Peor operación", usd(peor.neto), `${peor.sim} · ${peor._dia}`, cls(peor.neto)],
       ["Racha ganadora", rg + " seguidas", "La más larga de operaciones ganadas", ""],
       ["Racha perdedora", rp + " seguidas", "La más larga de operaciones perdidas", ""]
     ];
@@ -315,14 +342,14 @@ window.V = window.V || {};
     requestAnimationFrame(() => {
       const W = Math.max(280, host.clientWidth || 600), H = W < 500 ? 190 : 240, m = { l: 52, r: 12, t: 12, b: 24 };
       const ys = [0, ...pts.map(p => p.y)], lo = Math.min(...ys), hi = Math.max(...ys), span = hi - lo || 1;
-      const X = i => m.l + (pts.length > 1 ? i / (pts.length - 1) : 0.5) * (W - m.l - m.r), Y = v => m.t + (1 - (v - lo) / span) * (H - m.t - m.b);
+      const X = i => m.l + (i + 1) / pts.length * (W - m.l - m.r), Y = v => m.t + (1 - (v - lo) / span) * (H - m.t - m.b);
       const s = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": "Curva de resultado acumulado" });
       for (let k = 0; k <= 4; k++) {
         const v = lo + span * k / 4, y = Y(v);
         s.append(svgEl("line", { x1: m.l, x2: W - m.r, y1: y, y2: y, class: "grid" }), svgEl("text", { x: m.l - 6, y: y + 4, "text-anchor": "end", class: "eje" }, U().nf(0).format(v)));
       }
       s.append(svgEl("line", { x1: m.l, x2: W - m.r, y1: Y(0), y2: Y(0), class: "cero" }));
-      s.append(svgEl("polyline", { points: pts.map(p => `${X(p.i).toFixed(1)},${Y(p.y).toFixed(1)}`).join(" "), class: "linea" }));
+      s.append(svgEl("polyline", { points: [`${m.l},${Y(0)}`, ...pts.map(p => `${X(p.i).toFixed(1)},${Y(p.y).toFixed(1)}`)].join(" "), class: "linea" }));
       const paso = Math.max(1, Math.ceil(pts.length / 120));
       for (const p of pts) if (p.i % paso === 0 || p.i === pts.length - 1) {
         const c = svgEl("circle", { cx: X(p.i), cy: Y(p.y), r: 4, class: "pt", "data-tip": `Operación ${p.i + 1} (${p.t._dia}, ${p.t.sim}): ${usd(p.t.neto)} · acumulado ${usd(p.y)}` });
@@ -402,8 +429,8 @@ window.V = window.V || {};
     const pintarTags = () => {
       etqBox.replaceChildren(...est.etiquetas.map(x => { const c = dom("button", x + " ×", "tagchip"); c.type = "button"; c.setAttribute("aria-label", "Quitar etiqueta " + x); c.onclick = () => { est.etiquetas = est.etiquetas.filter(e => e !== x); pintarTags(); }; return c; }), etqI);
     };
-    const addTag = () => { const v = etqI.value.trim().replace(/,$/, "").slice(0, 30); if (v && !est.etiquetas.includes(v) && est.etiquetas.length < 10) est.etiquetas.push(v); etqI.value = ""; pintarTags(); etqI.focus(); };
-    etqI.onkeydown = e => { if (e.key === "Enter" || e.key === ",") { e.preventDefault(); e.stopPropagation(); addTag(); } };
+    const addTag = () => { const v = etqI.value.trim().replace(/,$/, "").slice(0, 30); if (v && !est.etiquetas.includes(v) && est.etiquetas.length < 10) est.etiquetas.push(v); etqI.value = ""; pintarTags(); };
+    etqI.onkeydown = e => { if (e.key === "Enter" || e.key === ",") { e.preventDefault(); e.stopPropagation(); addTag(); etqI.focus(); } };
     etqI.onblur = () => { if (etqI.value.trim()) addTag(); };
     pintarTags();
 
@@ -425,31 +452,48 @@ window.V = window.V || {};
     const archivo = document.createElement("input"); archivo.type = "file"; archivo.accept = "image/*"; archivo.setAttribute("aria-label", "Subir captura");
     const prev = dom("img", null, "f-captura"); prev.alt = "Captura de la operación"; prev.hidden = true;
     const capMsg = dom("small", "");
+    let capturaPendiente = null, urlGuardada = null;
     archivo.onchange = async () => {
       const f = archivo.files?.[0]; if (!f) return;
-      try { est.captura = await reducir(f); prev.src = est.captura; prev.hidden = false; capMsg.textContent = "Se guardará al apretar Guardar."; }
-      catch (e) { est.captura = undefined; capMsg.textContent = e.message || "No se pudo leer la imagen."; }
+      const intento = reducir(f); capturaPendiente = intento;
+      guardar.disabled = true; capMsg.textContent = "Preparando captura…";
+      try {
+        const imagen = await intento;
+        if (capturaPendiente !== intento || !prev.isConnected) return;
+        est.captura = imagen; prev.src = imagen; prev.hidden = false; capMsg.textContent = "Se guardará junto con las notas.";
+      } catch (e) {
+        if (capturaPendiente === intento) capMsg.textContent = e.message || "No se pudo leer la imagen.";
+      } finally {
+        if (capturaPendiente === intento) { guardar.disabled = false; capturaPendiente = null; }
+      }
     };
-    if (t.nota?.captura) panelApi.blob("api/journal_img/" + encodeURIComponent(t.id)).then(b => { prev.src = URL.createObjectURL(b); prev.hidden = false; }).catch(() => {});
+    if (t.nota?.captura) panelApi.blob("api/journal_img/" + encodeURIComponent(t.id)).then(b => {
+      if (!prev.isConnected || est.captura) return;
+      urlGuardada = URL.createObjectURL(b); prev.src = urlGuardada; prev.hidden = false;
+    }).catch(() => { if (!est.captura && !capturaPendiente) capMsg.textContent = "No se pudo cargar la captura guardada."; });
     const capBox = dom("div", null, "captura"); capBox.append(archivo, prev, capMsg);
 
     const msg = dom("p", null, "validation"); msg.hidden = true;
     const guardar = dom("button", "Guardar notas", "primary"); guardar.type = "submit";
     form.append(campo("Setup", setupI, "El tipo de entrada: así después ves cuál te funciona."), dl, campo("Etiquetas", etqBox), campo("Emoción al operar", emoBox), campo("Calificación de la operación", estBox, "0 = no la calificás. 5 = salió como la planeaste."), campo("Errores", errBox), campo("Notas", txt), campo("Captura de pantalla", capBox), msg, guardar);
     form.onsubmit = async e => {
-      e.preventDefault(); msg.hidden = true; guardar.disabled = true; guardar.textContent = "Guardando…";
+      e.preventDefault();
+      if (guardar.disabled) return;
+      msg.hidden = true; guardar.disabled = true; guardar.textContent = "Guardando…";
       const body = { id: t.id, nota: est.nota, setup: est.setup.trim(), etiquetas: est.etiquetas, emocion: est.emocion, calificacion: est.calificacion, errores: est.errores };
       if (est.captura) body.captura = est.captura;
       try {
         await panelApi.post("api/journal_nota", undefined, body);
-        t.nota = { nota: body.nota, setup: body.setup, etiquetas: body.etiquetas, emocion: body.emocion, calificacion: body.calificacion, errores: body.errores, captura: est.captura ? "guardada" : t.nota?.captura };
-        t._setup = body.setup; t._tags = body.etiquetas; t._emo = body.emocion;
+        revisionNotas++; ultimaLectura = null;
+        const actual = datos.trades.find(fila => fila.id === t.id) || t;
+        actual.nota = { nota: body.nota, setup: body.setup, etiquetas: body.etiquetas, emocion: body.emocion, calificacion: body.calificacion, errores: body.errores, captura: est.captura ? "guardada" : t.nota?.captura };
+        actual._setup = body.setup; actual._tags = body.etiquetas; actual._emo = body.emocion;
         U().toast("Notas guardadas."); m.cerrar(); pintar();
       } catch (er) { msg.textContent = er.message; msg.hidden = false; guardar.disabled = false; guardar.textContent = "Guardar notas"; }
     };
     cuerpo.append(cabecera, kv, grafHost, form);
     let grafico = null;
-    const m = U().modal({ titulo: "Operación " + t.sim, clase: "full ficha-hoja", cuerpo, alCerrar: () => { grafico?.remove(); } });
+    const m = U().modal({ titulo: "Operación " + t.sim, clase: "full ficha-hoja", cuerpo, alCerrar: () => { grafico?.remove(); if (urlGuardada) URL.revokeObjectURL(urlGuardada); } });
     cargarMini(t, grafHost, grafMsg).then(g => { grafico = g; });
   }
   async function cargarMini(t, host, msg) {
@@ -458,7 +502,9 @@ window.V = window.V || {};
     const cuenta = t.cuenta === "fp" ? "fp" : "10k";
     for (; i < orden.length; i++) {
       for (let n = 0; n < 8; n++) {
+        if (!host.isConnected) return null;
         try { d = await panelApi.get("api/velas", cuenta, { sim: t.sim, tf: orden[i] }); } catch (e) { msg.textContent = "No se pudieron cargar las velas: " + e.message; return null; }
+        if (!host.isConnected) return null;
         if (!d.cargando) break;
         await U().dormir(700);
       }

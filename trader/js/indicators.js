@@ -1,122 +1,113 @@
-/* Cálculo de indicadores. Barras: [hora, apertura, máximo, mínimo, cierre, volumen]. null = sin valor todavía. */
+﻿/* Cálculo de indicadores. Barras: [hora, apertura, máximo, mínimo, cierre, volumen]. */
 window.V = window.V || {};
 (() => {
   "use strict";
-  const T = 0, O = 1, H = 2, L = 3, C = 4, VOL = 5;
-  const vacio = n => new Array(n).fill(null);
+  const [T, O, H, L, C, VOL] = [0, 1, 2, 3, 4, 5];
 
-  function ema(src, len) {
-    const out = vacio(src.length), k = 2 / (len + 1);
-    let prev = null, suma = 0, n = 0;
-    for (let i = 0; i < src.length; i++) {
-      const x = src[i];
-      if (x == null) continue;
-      if (prev == null) {
-        suma += x; n++;
-        if (n === len) { prev = suma / len; out[i] = prev; }
-      } else { prev = x * k + prev * (1 - k); out[i] = prev; }
-    }
-    return out;
+  // Cada indicador conserva sus series por índice. En una cotización nueva sólo
+  // se recalcula desde la vela modificada, usando el valor previo ya cerrado.
+  function serie(n, fn, memo, clave) {
+    const arr = memo ? (memo.series[clave] ??= []) : [];
+    const desde = memo?.desde || 0;
+    arr.length = n;
+    for (let i = desde; i < n; i++) arr[i] = fn(i, arr[i - 1]);
+    return arr;
   }
-  function sma(src, len) {
-    const out = vacio(src.length);
-    let suma = 0;
-    for (let i = 0; i < src.length; i++) {
-      suma += src[i];
-      if (i >= len) suma -= src[i - len];
-      if (i >= len - 1) out[i] = suma / len;
-    }
-    return out;
+  function suavizar(src, len, factor, memo, clave) {
+    return serie(src.length, (i, previo) => {
+      if (src[i] == null || i < len - 1) return null;
+      if (previo != null) return previo + factor * (src[i] - previo);
+      let suma = 0;
+      for (let j = i - len + 1; j <= i; j++) {
+        if (src[j] == null) return null;
+        suma += src[j];
+      }
+      return suma / len;
+    }, memo, clave);
   }
-  function rma(src, len) {
-    const out = vacio(src.length);
-    let prev = null, suma = 0, n = 0;
-    for (let i = 0; i < src.length; i++) {
-      const x = src[i];
-      if (x == null) continue;
-      if (prev == null) {
-        suma += x; n++;
-        if (n === len) { prev = suma / len; out[i] = prev; }
-      } else { prev = (prev * (len - 1) + x) / len; out[i] = prev; }
-    }
-    return out;
+  const ema = (src, len, memo, clave = "ema") => suavizar(src, len, 2 / (len + 1), memo, clave);
+  const rma = (src, len, memo, clave = "rma") => suavizar(src, len, 1 / len, memo, clave);
+  function sma(src, len, memo) {
+    return serie(src.length, i => {
+      if (i < len - 1) return null;
+      let suma = 0;
+      for (let j = i - len + 1; j <= i; j++) suma += src[j];
+      return suma / len;
+    }, memo, "sma");
   }
-  function tr(b) {
-    return b.map((x, i) => i ? Math.max(x[H] - x[L], Math.abs(x[H] - b[i - 1][C]), Math.abs(x[L] - b[i - 1][C])) : x[H] - x[L]);
-  }
-  const atr = (b, len) => rma(tr(b), len);
+  const tr = (b, memo) => serie(b.length, i => i
+    ? Math.max(b[i][H] - b[i][L], Math.abs(b[i][H] - b[i-1][C]), Math.abs(b[i][L] - b[i-1][C]))
+    : b[i][H] - b[i][L], memo, "tr");
+  const atr = (b, len, memo) => rma(tr(b, memo), len, memo, "atr");
 
-  function rsi(c, len) {
-    const g = [0], p = [0];
-    for (let i = 1; i < c.length; i++) { const d = c[i] - c[i - 1]; g.push(Math.max(d, 0)); p.push(Math.max(-d, 0)); }
-    const ag = rma(g, len), ap = rma(p, len);
-    return ag.map((x, i) => x == null ? null : ap[i] === 0 ? 100 : 100 - 100 / (1 + x / ap[i]));
+  function rsi(c, len, memo) {
+    const g = serie(c.length, i => i ? Math.max(0, c[i] - c[i-1]) : 0, memo, "g");
+    const p = serie(c.length, i => i ? Math.max(0, c[i-1] - c[i]) : 0, memo, "p");
+    const ag = rma(g, len, memo, "ag"), ap = rma(p, len, memo, "ap");
+    return serie(c.length, i => ag[i] == null ? null : ap[i] === 0 ? 100 : 100 - 100 / (1 + ag[i] / ap[i]), memo, "rsi");
   }
-
-  function macd(c, rapida, lenta, senal) {
-    const a = ema(c, rapida), b = ema(c, lenta);
-    const m = a.map((x, i) => x != null && b[i] != null ? x - b[i] : null);
-    const s = ema(m, senal);
-    return { macd: m, senal: s, hist: m.map((x, i) => x != null && s[i] != null ? x - s[i] : null) };
+  function macd(c, rapida, lenta, senal, memo) {
+    const a = ema(c, rapida, memo, "rapida"), b = ema(c, lenta, memo, "lenta");
+    const m = serie(c.length, i => a[i] != null && b[i] != null ? a[i] - b[i] : null, memo, "macd");
+    const s = ema(m, senal, memo, "senal");
+    return { macd: m, senal: s, hist: serie(c.length, i => s[i] == null ? null : m[i] - s[i], memo, "hist") };
   }
-
-  function bollinger(c, len, mult) {
-    const basis = sma(c, len), up = vacio(c.length), lo = vacio(c.length);
-    for (let i = len - 1; i < c.length; i++) {
+  function bollinger(c, len, mult, memo) {
+    const basis = sma(c, len, memo);
+    const ancho = serie(c.length, i => {
+      if (i < len - 1) return null;
       let v = 0;
       for (let j = i - len + 1; j <= i; j++) v += (c[j] - basis[i]) ** 2;
-      const sd = Math.sqrt(v / len);
-      up[i] = basis[i] + mult * sd; lo[i] = basis[i] - mult * sd;
-    }
-    return { basis, up, lo };
+      return mult * Math.sqrt(v / len);
+    }, memo, "ancho");
+    return { basis, up: serie(c.length, i => ancho[i] == null ? null : basis[i] + ancho[i], memo, "up"),
+      lo: serie(c.length, i => ancho[i] == null ? null : basis[i] - ancho[i], memo, "lo") };
   }
-
-  function vwap(b) {
-    const out = vacio(b.length);
-    let dia = -1, pv = 0, v = 0;
-    b.forEach((x, i) => {
-      const d = Math.floor(x[T] / 86400);
-      if (d !== dia) { dia = d; pv = 0; v = 0; }
-      const vol = x[VOL] > 0 ? x[VOL] : 1;
-      pv += (x[H] + x[L] + x[C]) / 3 * vol; v += vol;
-      out[i] = pv / v;
-    });
-    return out;
+  function vwap(b, memo) {
+    const vol = i => b[i][VOL] > 0 ? b[i][VOL] : 1;
+    const mismoDia = i => i && Math.floor(b[i][T] / 86400) === Math.floor(b[i-1][T] / 86400);
+    const v = serie(b.length, (i, prev) => (mismoDia(i) ? prev : 0) + vol(i), memo, "volumen");
+    const pv = serie(b.length, (i, prev) => (mismoDia(i) ? prev : 0) + (b[i][H] + b[i][L] + b[i][C]) / 3 * vol(i), memo, "pv");
+    return serie(b.length, i => pv[i] / v[i], memo, "vwap");
   }
-
-  function supertrend(b, periodo, mult) {
-    const a = atr(b, periodo), linea = vacio(b.length), dir = vacio(b.length);
-    let up = 0, dn = 0, d = 1;
-    for (let i = 0; i < b.length; i++) {
-      if (a[i] == null) continue;
-      const hl2 = (b[i][H] + b[i][L]) / 2, u = hl2 + mult * a[i], l = hl2 - mult * a[i];
-      if (linea[i - 1] == null) { up = l; dn = u; d = 1; }
-      else {
-        const pc = b[i - 1][C];
-        up = (l > up || pc < up) ? l : up;
-        dn = (u < dn || pc > dn) ? u : dn;
-        if (d === -1 && b[i][C] > dn) d = 1; else if (d === 1 && b[i][C] < up) d = -1;
-      }
-      dir[i] = d; linea[i] = d === 1 ? up : dn;
+  function supertrend(b, periodo, mult, memo) {
+    const a = atr(b, periodo, memo);
+    function banda(inferior) {
+      return serie(b.length, (i, prev) => {
+        if (a[i] == null) return null;
+        const v = (b[i][H] + b[i][L]) / 2 + (inferior ? -1 : 1) * mult * a[i];
+        if (prev == null) return v;
+        return inferior ? (b[i-1][C] < prev ? v : Math.max(v, prev)) : (b[i-1][C] > prev ? v : Math.min(v, prev));
+      }, memo, inferior ? "inferior" : "superior");
     }
-    return { linea, dir };
+    const inf = banda(true), sup = banda(false);
+    const dir = serie(b.length, (i, prev) => {
+      if (a[i] == null) return null;
+      if (prev == null) return 1;
+      if (prev === -1 && b[i][C] > sup[i]) return 1;
+      if (prev === 1 && b[i][C] < inf[i]) return -1;
+      return prev;
+    }, memo, "dir");
+    return { dir, linea: serie(b.length, i => dir[i] === 1 ? inf[i] : sup[i], memo, "st") };
   }
 
   /* Predictive Ranges (LuxAlgo): el promedio salta un ATR*mult cuando el cierre se aleja más que eso. */
-  function predictivos(b, largo, mult) {
-    const n = b.length, a = atr(b, largo);
-    const r = { avg: vacio(n), r1: vacio(n), r2: vacio(n), s1: vacio(n), s2: vacio(n) };
-    let avg = n ? b[0][C] : 0, hold = 0;
-    for (let i = 0; i < n; i++) {
-      const at = (a[i] || 0) * mult, cierre = b[i][C], previo = avg;
-      if (cierre - avg > at) avg += at; else if (avg - cierre > at) avg -= at;
-      if (avg !== previo) hold = at;
-      if (a[i] == null) continue;
-      r.avg[i] = avg; r.r1[i] = avg + hold / 2; r.r2[i] = avg + hold; r.s1[i] = avg - hold / 2; r.s2[i] = avg - hold;
-    }
-    return r;
+  function predictivos(b, largo, mult, memo) {
+    const a = atr(b, largo, memo);
+    const avg = serie(b.length, (i, prev) => {
+      if (a[i] == null) return null;
+      const base = prev ?? b[0][C], paso = a[i] * mult, delta = b[i][C] - base;
+      return Math.abs(delta) > paso ? base + Math.sign(delta) * paso : base;
+    }, memo, "avg");
+    const hold = serie(b.length, (i, prev) => {
+      if (avg[i] == null) return 0;
+      return avg[i] === (avg[i-1] ?? b[0][C]) ? prev || 0 : a[i] * mult;
+    }, memo, "hold");
+    const nivel = (factor, nombre) => serie(b.length, i => avg[i] == null ? null : avg[i] + factor * hold[i], memo, nombre);
+    return { avg, r1: nivel(.5, "r1"), r2: nivel(1, "r2"), s1: nivel(-.5, "s1"), s2: nivel(-1, "s2") };
   }
 
-  V.ind = { ema, sma, rma, tr, atr, rsi, macd, bollinger, vwap, supertrend, predictivos,
-    cierres: b => b.map(x => x[C]), ohlc4: b => b.map(x => (x[O] + x[H] + x[L] + x[C]) / 4) };
+  V.ind = { serie, ema, sma, rma, tr, atr, rsi, macd, bollinger, vwap, supertrend, predictivos,
+    cierres: (b, memo) => serie(b.length, i => b[i][C], memo, "cierres"),
+    ohlc4: (b, memo) => serie(b.length, i => (b[i][O] + b[i][H] + b[i][L] + b[i][C]) / 4, memo, "ohlc4") };
 })();
