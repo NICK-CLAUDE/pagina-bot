@@ -201,7 +201,7 @@ window.V = window.V || {};
         c.append(dom("span", String(n), "n"));
         if (ls.length) {
           const a = 0.16 + 0.42 * Math.sqrt(Math.min(1, Math.abs(v) / max));
-          c.style.background = v === 0 ? "rgba(120,130,150,.2)" : v > 0 ? `rgba(8,153,129,${a})` : `rgba(242,54,69,${a})`;
+          c.style.background = v === 0 ? "rgba(120,130,150,.2)" : v > 0 ? `rgba(46,189,133,${a})` : `rgba(246,70,93,${a})`;
           c.append(dom("b", importeCalendario(v), "p"), dom("small", ls.length + (ls.length === 1 ? " op." : " ops."), "o"));
           const g = ls.filter(t => t.neto > 0).length;
           c.dataset.tip = `${n} de ${MESES[m]}: ${usd(v)} · ${ls.length} operaciones · ${g} ganadas, ${ls.filter(t => t.neto < 0).length} perdidas`;
@@ -589,7 +589,7 @@ window.V = window.V || {};
     });
     s.setData(velas);
     s.setMarkers([
-      { time: entrada, position: t._lado > 0 ? "belowBar" : "aboveBar", shape: t._lado > 0 ? "arrowUp" : "arrowDown", color: "#79adff", text: "Entrada" },
+      { time: entrada, position: t._lado > 0 ? "belowBar" : "aboveBar", shape: t._lado > 0 ? "arrowUp" : "arrowDown", color: "#4f8cff", text: "Entrada" },
       { time: salida, position: t._lado > 0 ? "aboveBar" : "belowBar", shape: "circle", color: resultado, text: "Salida" }
     ]);
     for (const [price, color, title] of [[stop, rojo, "SL"], [t.tp, verde, "TP"]]) {

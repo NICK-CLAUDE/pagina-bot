@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#131722">
+  <meta name="theme-color" content="#0b0e11">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -51,7 +51,7 @@
 </defs></svg>
 
 <header class="topbar">
-  <a class="brand" href="./" aria-label="Vector"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#78dfcb"/><path d="m5 10 9 17h5l-9-17zm10 0 6 12L30 6h-6l-3 7-1-3z" fill="#102324"/></svg><b>Vector</b></a>
+  <a class="brand" href="./" aria-label="Vector"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#4f8cff"/><path d="m5 10 9 17h5l-9-17zm10 0 6 12L30 6h-6l-3 7-1-3z" fill="#ffffff"/></svg><b>Vector</b></a>
   <div class="headright">
     <div class="stats"><div><span>Patrimonio</span><strong id="capital">-</strong></div><div><span>Resultado abierto</span><strong id="pnl">-</strong></div></div>
     <span id="modo" class="badge" hidden></span>
@@ -125,10 +125,12 @@
 <main id="vista-diario" class="diario" aria-label="Diario de operaciones" hidden></main>
 
 <nav class="tabbar" id="tabbar" aria-label="Navegación">
+  <button type="button" class="operar" id="btn-operar" aria-label="Operar"><svg><use href="#i-plus"/></svg><span>Operar</span></button>
   <button data-vista="inicio" aria-current="page"><svg><use href="#i-home"/></svg>Inicio</button>
   <button data-vista="terminal"><svg><use href="#i-chart"/></svg>Gráfico</button>
   <button data-vista="posiciones"><svg><use href="#i-layers"/></svg>Posiciones</button>
   <button data-vista="diario"><svg><use href="#i-book"/></svg>Diario</button>
+  <button type="button" class="plegar" id="btn-plegar" aria-label="Ocultar menú" aria-pressed="false"><svg><use href="#i-left"/></svg><span>Ocultar</span></button>
 </nav>
 
 <div id="capa-modal" class="capa-modal" hidden></div>

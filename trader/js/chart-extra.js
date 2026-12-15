@@ -89,7 +89,7 @@ window.V = window.V || {};
           if (!a || !b) return;
           c.beginPath(); c.setLineDash(punteada ? [5, 4] : []); c.strokeStyle = "#f5a623"; c.lineWidth = 1.6;
           c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.setLineDash([]);
-          if (!punteada) for (const q of [a, b]) { c.beginPath(); c.arc(q[0], q[1], 3.5, 0, 7); c.fillStyle = "#131722"; c.fill(); c.stroke(); }
+          if (!punteada) for (const q of [a, b]) { c.beginPath(); c.arc(q[0], q[1], 3.5, 0, 7); c.fillStyle = "#0b0e11"; c.fill(); c.stroke(); }
         };
         for (const l of trazos) dibujar(pto(l.t1, l.p1), pto(l.t2, l.p2));
         if (pendiente && cursor) dibujar(pto(pendiente.t1, pendiente.p1), pto(cursor.t, cursor.p), true);

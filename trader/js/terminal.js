@@ -320,7 +320,7 @@ window.V = window.V || {};
       el("confirmar").disabled = !!err || !graph;
     }
     el("confirmar").classList.toggle("sell", plan?.lado === "venta");
-    graph?.niveles({ borrador: plan, posiciones: agrupar(positions.filter(p => p.sim === sim)), riesgoUSD: budget });
+    graph?.niveles({ borrador: plan, posiciones: agrupar(positions.filter(p => p.sim === sim)), pendientes: agruparPend(allPending().filter(p => p.sim === sim)), riesgoUSD: budget });
   }
 
   async function enviar() {
@@ -564,6 +564,63 @@ window.V = window.V || {};
     else filas.push(["Resultado actual", usd(p.ganancia, true)]);
     confirmar({ titulo: edit ? "Modificar posición" : "Cerrar posición", filas, validar: validate, onOk: () => enviarUno(p.id, "api/operar", body) });
   }
+  /* ---------- Operar desde el gráfico (pendientes como en TradingView) ---------- */
+  // Las pendientes iguales de varias cuentas se dibujan como UNA línea.
+  const gruposPend = new Map();
+  function agruparPend(list) {
+    gruposPend.clear(); const m = new Map();
+    for (const p of list) {
+      const k = [p.lado, p.entrada, p.sl, p.tp].join("|"), g = m.get(k) ?? { key: k, lado: p.lado, entrada: Number(p.entrada), sl: p.sl, tp: p.tp, miembros: [], cuentas: [] };
+      g.miembros.push(p); g.cuentas.push(ACC[p.account]); m.set(k, g);
+    }
+    return [...m.values()].map(g => {
+      const arriba = g.entrada > (last() || 0), tipo = (g.lado === "compra") === arriba ? "stop" : "límite";
+      gruposPend.set(g.key, g);
+      return { ...g, cuentaNombre: g.cuentas.join(" + "), etiqueta: (g.lado === "compra" ? "Compra " : "Venta ") + tipo + " · " + g.cuentas.map(c => c.replace(/^(Challenge|Fondeada) /, "")).join(" + ") };
+    });
+  }
+  function cancelarPend(g) {
+    const miembros = gruposPend.get(g.key)?.miembros || g.miembros || [];
+    if (!miembros.length) return;
+    confirmar({
+      titulo: "Cancelar pendiente", filas: [["Orden", g.etiqueta], ["Símbolo", sim], ["Entrada", String(g.entrada)], ["Cuentas", g.cuentaNombre]],
+      validar: () => miembros.every(p => ready(p.account) && Date.now() - pendingFresh[p.account] < 12000 && allPending().some(o => o.id === p.id && o.account === p.account)) ? "" : "Revisá el estado actualizado de la pendiente.",
+      onOk: () => Promise.all(miembros.map(p => enviarUno(p.account, "api/pendiente", { accion: "cancelar", id: p.id })))
+    });
+  }
+  function draftEn(side, precio) {
+    if (!cotizacionVigente() || sending) return;
+    newDraft(side, false);
+    if (!draft) return;
+    const s = direction(side), sample = bars.slice(-24);
+    const extent = Math.max(...sample.map(b => b[2])) - Math.min(...sample.map(b => b[3]));
+    const distance = Math.max(extent * 0.23, 12 * 10 ** -precision);
+    draft.market = false; draft.entrada = rounded(precio);
+    // stop: el de Predictive Ranges si queda del lado correcto de la entrada; si no, una distancia normal
+    if (!((precio - draft.sl) * s > 0) || Math.abs(precio - draft.sl) > distance * 6) draft.sl = rounded(precio - s * distance);
+    rbLock = rb; aplicarRb(); drawTicket();
+  }
+  let menuP = null;
+  function cerrarMenuP() { menuP?.remove(); menuP = null; }
+  function menuPrecio(precio, x, y) {
+    if (!cotizacionVigente() || sending || !habil.size) return;
+    cerrarMenuP();
+    const arriba = precio > last(), d = porSim.get(sim)?.dig ?? precision;
+    const opciones = arriba ? [["venta", "límite", "Vender"], ["compra", "stop", "Comprar"]] : [["compra", "límite", "Comprar"], ["venta", "stop", "Vender"]];
+    menuP = dom("div", null, "menu-precio"); menuP.setAttribute("role", "menu");
+    menuP.append(dom("small", "En " + px(precio, d)));
+    for (const [lado, tipo, verbo] of opciones) {
+      const b = dom("button", verbo + " " + tipo, "mp-" + lado); b.type = "button"; b.setAttribute("role", "menuitem");
+      b.onclick = e => { e.stopPropagation(); cerrarMenuP(); draftEn(lado, precio); };
+      menuP.append(b);
+    }
+    document.body.append(menuP);
+    const r = menuP.getBoundingClientRect();
+    menuP.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, x - r.width / 2)) + "px";
+    menuP.style.top = Math.max(8, Math.min(innerHeight - r.height - 8, y - r.height - 14)) + "px";
+    setTimeout(() => addEventListener("pointerdown", e => { if (!e.target.closest?.(".menu-precio")) cerrarMenuP(); }, { once: true, capture: true }), 60);
+  }
+
   function cancelOrder(p) {
     confirmar({
       titulo: "Cancelar pendiente", filas: [["Cuenta", ACC[p.account]], ["Símbolo", p.sim], ["Entrada", String(p.entrada)]],
@@ -777,14 +834,27 @@ window.V = window.V || {};
         const pr = dom("span", null, "pprecio"), qt = quotes[s.sim];
         if (qt) { pr.append(dom("b", px(qt.px, s.dig ?? 2))); const c = dom("small", Number.isFinite(qt.chg) ? (qt.chg >= 0 ? "+" : "") + nf(2).format(qt.chg) + " %" : "", qt.chg >= 0 ? "pos" : "neg"); pr.append(c); }
         li.append(fav, ico, nom, pr);
-        if (pest === "★" && !texto.trim() && favoritos.length > 1) {   // 15/12: mover de lugar los favoritos (flechas)
-          const orden = dom("span", null, "orden-fav"), mover = (d, txt, etq) => {
-            const b = dom("button", txt); b.type = "button"; b.setAttribute("aria-label", etq + ": " + s.sim);
-            const i = favoritos.indexOf(s.sim); b.disabled = i + d < 0 || i + d >= favoritos.length;
-            b.onclick = e => { e.stopPropagation(); const j = i + d; if (j < 0 || j >= favoritos.length) return; const f = [...favoritos]; [f[i], f[j]] = [f[j], f[i]]; favoritos = f; guardar("vector_fav", favoritos); pintar(); };
-            return b;
+        if (pest === "★" && !texto.trim() && favoritos.length > 1) {   // 15/12: arrastrar para ordenar (agarradera a la derecha)
+          const asa = dom("span", null, "asa-fav"); asa.setAttribute("role", "button"); asa.setAttribute("aria-label", "Arrastrar para mover " + s.sim); asa.innerHTML = "<i></i><i></i><i></i>";
+          asa.onclick = e => e.stopPropagation();
+          asa.onpointerdown = e => {
+            e.preventDefault(); e.stopPropagation(); asa.setPointerCapture(e.pointerId); li.classList.add("arrastrando");
+            const mover = ev => {
+              const cajas = [...lista.children].filter(x => x !== li);
+              const tras = cajas.find(x => { const r = x.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+              if (tras) { if (li.nextSibling !== tras) lista.insertBefore(li, tras); } else lista.append(li);
+              const b = lista.parentElement; const r = b.getBoundingClientRect();
+              if (ev.clientY > r.bottom - 50) b.scrollTop += 12; else if (ev.clientY < r.top + 50) b.scrollTop -= 12;
+            };
+            const fin = () => {
+              asa.removeEventListener("pointermove", mover); asa.removeEventListener("pointerup", fin); asa.removeEventListener("pointercancel", fin);
+              li.classList.remove("arrastrando");
+              const orden = [...lista.children].map(x => x.dataset.sim).filter(Boolean);
+              favoritos = [...orden, ...favoritos.filter(x => !orden.includes(x))]; guardar("vector_fav", favoritos);
+            };
+            asa.addEventListener("pointermove", mover); asa.addEventListener("pointerup", fin); asa.addEventListener("pointercancel", fin);
           };
-          orden.append(mover(-1, "▲", "Subir"), mover(1, "▼", "Bajar")); li.append(orden);
+          li.append(asa);
         }
         li.onclick = () => { m.cerrar(); setSim(s.sim); };
         if (s.sim === sim) li.setAttribute("aria-selected", "true");
@@ -822,7 +892,7 @@ window.V = window.V || {};
     if (pila.some(m => m.ind)) return;
     const cuerpo = dom("div", null, "hoja-cuerpo ind-lista");
     const m = modal({ titulo: "Indicadores", clase: "media", cuerpo }); m.ind = true;
-    let grupo = "";
+    let grupo = "", estiloAbierto = "";
     function pintar() {
       cuerpo.replaceChildren();
       grupo = "";
@@ -843,6 +913,29 @@ window.V = window.V || {};
             l.append(i); ps.append(l);
           }
           fila.append(ps);
+        }
+        if (c.on && V.ESTILO[def.id]) {
+          const abierto = estiloAbierto === def.id, bt = dom("button", abierto ? "Ocultar estilo" : "Estilo: color, opacidad…", "sec estilo-bt");
+          bt.type = "button"; bt.onclick = () => { estiloAbierto = abierto ? "" : def.id; pintar(); };
+          fila.append(bt);
+          if (abierto) {
+            const caja = dom("div", null, "estilo-caja"), guardarEst = (k, v) => { c.est = { ...(c.est || {}), [k]: v }; guardarInd(); ind.cambio(indCfg, def.id); leyenda(); };
+            for (const it of V.ESTILO[def.id]) {
+              const l = dom("label", null, "estilo-fila"), val = c.est?.[it.k] ?? it.def;
+              l.append(dom("span", it.etq));
+              const i = dom("input"); i.setAttribute("aria-label", def.nombre + " " + it.etq);
+              if (it.tipo === "color") { i.type = "color"; i.value = val; i.onchange = () => guardarEst(it.k, i.value); l.append(i); }
+              else {
+                i.type = "range"; const v = dom("b", it.tipo === "op" ? Math.round(val * 100) + " %" : String(val));
+                if (it.tipo === "op") { i.min = 0; i.max = 100; i.step = 1; i.value = Math.round(val * 100); i.oninput = () => v.textContent = i.value + " %"; i.onchange = () => guardarEst(it.k, Number(i.value) / 100); }
+                else { i.min = 1; i.max = 4; i.step = 0.5; i.value = val; i.oninput = () => v.textContent = i.value; i.onchange = () => guardarEst(it.k, Number(i.value)); }
+                l.append(i, v);
+              }
+              caja.append(l);
+            }
+            const rs = dom("button", "Restaurar estilo", "sec"); rs.type = "button"; rs.onclick = () => { delete c.est; guardarInd(); ind.cambio(indCfg, def.id); leyenda(); pintar(); };
+            caja.append(rs); fila.append(caja);
+          }
         }
         cuerpo.append(fila);
       }
@@ -966,7 +1059,7 @@ window.V = window.V || {};
     conectar();
     const hacer = async () => {
       graph = V.crearGrafico(el("chart"), {
-        moverBorrador: (f, v, fin) => moveDraft(f, v, fin, true), moverPosicion: positionAction, cerrar: positionAction,
+        moverBorrador: (f, v, fin) => moveDraft(f, v, fin, true), moverPosicion: positionAction, cerrar: positionAction, menuPrecio, cancelarPend,
         vela: b => { hover = b ? [b[0], b[1], b[2], b[3], b[4]] : null; drawOHLC(); }
       });
       ind = V.ponerIndicadores(graph);

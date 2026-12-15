@@ -2,6 +2,13 @@
 (() => {
   "use strict";
   V.diario.init();
+  // Menú lateral (escritorio): se pliega a solo íconos y recuerda el estado; "Operar" lleva al gráfico.
+  const plegar = document.getElementById("btn-plegar"), guardar = v => { try { localStorage.setItem("vector_menu_plegado", v ? "1" : "0"); } catch {} };
+  const plegado = (() => { try { return localStorage.getItem("vector_menu_plegado") === "1"; } catch { return false; } })();
+  const aplicar = v => { document.body.classList.toggle("rail-min", v); plegar.setAttribute("aria-pressed", String(v)); plegar.setAttribute("aria-label", v ? "Mostrar menú" : "Ocultar menú"); plegar.querySelector("span").textContent = v ? "Mostrar" : "Ocultar"; };
+  aplicar(plegado);
+  plegar.onclick = () => { const v = !document.body.classList.contains("rail-min"); aplicar(v); guardar(v); setTimeout(() => window.dispatchEvent(new Event("resize")), 220); };
+  document.getElementById("btn-operar").onclick = () => document.querySelector("#tabbar [data-vista=terminal]").click();
   V.terminal.iniciar().catch(e => { console.error(e); V.util.toast("No se pudo iniciar la terminal: " + e.message, true); });
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   if ("serviceWorker" in navigator && (location.protocol === "https:" || local)) {

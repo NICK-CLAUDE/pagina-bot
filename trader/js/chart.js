@@ -11,15 +11,15 @@ V.crearGrafico = function crearGrafico(host, callbacks) {
 
   const grafico = LightweightCharts.createChart(superficie, {
     autoSize: true,
-    layout: { background: { color: "#131722" }, textColor: "#9aa3b5", fontSize: 11, fontFamily: 'Inter, "Segoe UI", system-ui, sans-serif' },
-    grid: { vertLines: { color: "#1b202d" }, horzLines: { color: "#1f2432" } },
-    rightPriceScale: { borderColor: "#2a3040", minimumWidth: 62, scaleMargins: { top: 0.1, bottom: 0.1 } },
-    timeScale: { borderColor: "#2a3040", timeVisible: true, secondsVisible: false, rightOffset: 7, minBarSpacing: 1.5 },
+    layout: { background: { color: "#0b0e11" }, textColor: "#848e9c", fontSize: 11, fontFamily: 'Inter, "Segoe UI", system-ui, sans-serif' },
+    grid: { vertLines: { color: "#151a21" }, horzLines: { color: "#151a21" } },
+    rightPriceScale: { borderColor: "#252c37", minimumWidth: 62, scaleMargins: { top: 0.1, bottom: 0.1 } },
+    timeScale: { borderColor: "#252c37", timeVisible: true, secondsVisible: false, rightOffset: 7, minBarSpacing: 1.5 },
     localization: { locale: "es-AR", dateFormat: "dd MMM yyyy" },
     crosshair: {
       mode: LightweightCharts.CrosshairMode.Normal,
-      vertLine: { color: "#677387", labelBackgroundColor: "#394256" },
-      horzLine: { color: "#677387", labelBackgroundColor: "#394256" }
+      vertLine: { color: "#5d6674", labelBackgroundColor: "#2f3743" },
+      horzLine: { color: "#5d6674", labelBackgroundColor: "#2f3743" }
     },
     handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
     handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: { time: true, price: true }, axisDoubleClickReset: { time: true, price: true } },
@@ -36,7 +36,7 @@ V.crearGrafico = function crearGrafico(host, callbacks) {
   const dedo = () => matchMedia("(pointer:coarse)").matches;
   let extremos = [];
   const serie = grafico.addCandlestickSeries({
-    upColor: "#089981", downColor: "#F23645", wickUpColor: "#089981", wickDownColor: "#F23645",
+    upColor: "#2ebd85", downColor: "#f6465d", wickUpColor: "#2ebd85", wickDownColor: "#f6465d",
     borderVisible: false, priceLineVisible: true, lastValueVisible: true,
     priceLineStyle: LightweightCharts.LineStyle.Dashed,
     autoscaleInfoProvider: original => {
@@ -146,7 +146,8 @@ V.crearGrafico = function crearGrafico(host, callbacks) {
     cierre.addEventListener("click", e => {
       e.stopPropagation();
       const item = lineas.get(id)?.item;
-      if (item?.posicion.editable) callbacks.cerrar(item.posicion.key);
+      if (item?.pend) callbacks.cancelarPend?.(item.pend);
+      else if (item?.posicion.editable) callbacks.cerrar(item.posicion.key);
     });
     etiqueta.append(texto, cierre);
     linea.append(asidero, etiqueta);
@@ -185,6 +186,13 @@ V.crearGrafico = function crearGrafico(host, callbacks) {
         const etiqueta = titulo + (campo === "entrada" && !esBorrador ? " | " : " · ") + importe;
         items.push({ id, esBorrador, campo, posicion, movible, etiqueta, y, precio });
       }
+    }
+    // Órdenes pendientes (límite/stop): una línea por orden, con × para cancelarla (como TradingView).
+    if (!(dedo() && datos.borrador)) for (const p of datos.pendientes || []) {
+      if (!(p.entrada > 0)) continue;
+      const y = serie.priceToCoordinate(p.entrada);
+      if (y == null) continue;
+      items.push({ id: JSON.stringify(["pend", p.key, "entrada"]), esBorrador: false, campo: "pend", posicion: { lado: p.lado, cuentaNombre: p.cuentaNombre, editable: false }, movible: false, pend: p, etiqueta: p.etiqueta, y, precio: p.entrada });
     }
     return items;
   }
@@ -225,8 +233,8 @@ V.crearGrafico = function crearGrafico(host, callbacks) {
         const detalle = [o.posicion.cuentaNombre, o.etiqueta, precioTexto(o.precio)].filter(Boolean).join(" · ");
         ref.etiqueta.title = detalle + (o.movible ? " · Arrastrá para mover" : "");
         if (ref.texto.textContent !== o.etiqueta) ref.texto.textContent = o.etiqueta;
-        ref.cierre.hidden = borrador || !o.posicion.editable || o.campo !== "entrada";
-        ref.cierre.setAttribute("aria-label", "Cerrar posición de " + (o.posicion.cuentaNombre || "la cuenta"));
+        ref.cierre.hidden = o.pend ? false : borrador || !o.posicion.editable || o.campo !== "entrada";
+        ref.cierre.setAttribute("aria-label", (o.pend ? "Cancelar pendiente de " : "Cerrar posición de ") + (o.posicion.cuentaNombre || "la cuenta"));
       });
     }
     ganchosDibujo.forEach(f => f(alto));
@@ -282,6 +290,26 @@ V.crearGrafico = function crearGrafico(host, callbacks) {
     if (precio <= 0) return;
     if (o.esBorrador) callbacks.moverBorrador(o.campo, precio, true);
     else callbacks.moverPosicion(o.posicion.key, o.campo, precio);
+  });
+
+  /* Operar desde el gráfico como en TradingView: mantener apretado (celu) o botón derecho (compu) sobre un precio. */
+  let ultimoToque = "mouse";
+  const precioDe = e => { const v = serie.coordinateToPrice(e.clientY - host.getBoundingClientRect().top); return v == null || v <= 0 ? null : Number(v.toFixed(cifras)); };
+  let espera = null, origen = null;
+  const cancelarEspera = () => { clearTimeout(espera); espera = null; };
+  host.addEventListener("pointerdown", e => {
+    ultimoToque = e.pointerType;
+    if (e.pointerType === "mouse" || e.target.closest("[data-nivel]") || !callbacks.menuPrecio) return;
+    cancelarEspera(); origen = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    espera = setTimeout(() => { espera = null; const p = precioDe(e); if (p) { if (navigator.vibrate) navigator.vibrate(15); callbacks.menuPrecio(p, e.clientX, e.clientY); } }, 480);
+  }, true);
+  host.addEventListener("pointermove", e => { if (espera && (Math.abs(e.clientX - origen.x) > 8 || Math.abs(e.clientY - origen.y) > 8)) cancelarEspera(); }, true);
+  host.addEventListener("pointerup", cancelarEspera, true); host.addEventListener("pointercancel", cancelarEspera, true);
+  host.addEventListener("pointerdown", e => { if (e.isPrimary === false) cancelarEspera(); }, true);
+  host.addEventListener("contextmenu", e => {
+    e.preventDefault();
+    if (ultimoToque !== "mouse" || e.target.closest("[data-nivel]")) return;
+    const p = precioDe(e); if (p) callbacks.menuPrecio?.(p, e.clientX, e.clientY);
   });
 
   /* Hora -> posición horizontal (interpola entre velas y extrapola a los lados). */

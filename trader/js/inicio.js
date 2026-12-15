@@ -12,8 +12,16 @@
   cab.append(dom("h1", "Mis cuentas"), fecha);
   const seccionBots = dom("section", null, "inicio-bots");
   seccionBots.append(dom("h2", "Bots"), grupos);
+  const pestanas = dom("div", null, "inicio-pestanas"); pestanas.setAttribute("role", "tablist"); pestanas.setAttribute("aria-label", "Cuenta");
+  const guardada = (() => { try { return localStorage.getItem("vector_inicio_cuenta"); } catch { return null; } })();
+  let sel = ["fp", "10k"].includes(guardada) ? guardada : "fp";
+  for (const id of ["fp", "10k"]) {
+    const b = dom("button", ACC[id], "inicio-pestana"); b.type = "button"; b.dataset.pestana = id; b.setAttribute("role", "tab");
+    b.onclick = () => { sel = id; try { localStorage.setItem("vector_inicio_cuenta", id); } catch {} pintar(cuentas, vigente); };
+    pestanas.append(b);
+  }
   const interior = dom("div", null, "inicio-interior");
-  interior.append(cab, resumenes, avisos, seccionBots);
+  interior.append(cab, pestanas, avisos, resumenes, seccionBots);
   raiz.replaceChildren(interior);
 
   let cuentas = {}, vigente = () => false;
@@ -28,69 +36,152 @@
   const pausado = (d, n) => (d?.control?.[n] ?? (n === "Williams Ruptura" ? d?.control?.["Williams Nasdaq"] : undefined)) === "pausado";
   const llave = (id, n) => JSON.stringify([id, n]);
 
-  function margenes(d) {
-    const capital = d.capital > 0 ? d.capital : NaN;
-    const referencia = d.ref_dia > 0 ? d.ref_dia : capital;
-    const usadaDia = conocido(d.patrimonio) ? Math.max(0, referencia - d.patrimonio) : NaN;
-    const usadaTotal = conocido(d.saldo) && conocido(d.patrimonio) ? Math.max(0, capital - Math.min(d.saldo, d.patrimonio)) : NaN;
-    const queda = (limite, usada) => conocido(limite) ? Math.max(0, capital * limite / 100 - usada) : NaN;
-    return [queda(d.lim_diario, usadaDia), queda(d.lim_total, usadaTotal)];
+  const NS = "http://www.w3.org/2000/svg";
+  const horaDe = (d, t) => {
+    if (!conocido(t) || t <= 0) return "";
+    const f = new Date((t + (conocido(d.off) ? -d.off - 10800 : SHIFT)) * 1000);
+    return f.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+  };
+  const pctUsado = (v, lim) => conocido(v) && lim > 0 ? Math.max(0, Math.min(100, 100 * v / lim)) : 0;
+
+  function estadoLinea(d, id, m) {
+    const meta = m.tieneMeta;
+    if (d.conectado === false) return ["rojo", "Sin conexión con la plataforma"];
+    if (d.algo_terminal === false || d.algo_cuenta === false) return ["rojo", "Operaciones automáticas apagadas"];
+    if (m.pt >= d.freno_total) return ["rojo", "Freno total alcanzado: los bots pararon"];
+    if (m.pd >= d.freno_diario) return ["rojo", "Freno diario alcanzado: los bots reanudan mañana"];
+    if (m.pd >= d.freno_diario * .6 || m.pt >= d.freno_total * .6) return ["amb", "Cerca de un freno de pérdida"];
+    if (meta && d.total_pct >= d.meta_pct) return ["verde", "Objetivo cumplido"];
+    if (meta) {
+      const falta = Math.max(0, d.meta_pct - d.total_pct);
+      return ["verde", "Todo normal · " + porcentaje(falta) + " (" + dinero(d.capital * falta / 100) + ") para el objetivo"];
+    }
+    return ["verde", "Todo normal"];
+  }
+
+  function curvaSvg(d) {
+    const v = (Array.isArray(d.curva) ? d.curva : []).map(x => Array.isArray(x) ? x[1] : x).filter(conocido);
+    const caja = dom("div", null, "inicio-curva");
+    if (v.length < 2) { caja.append(dom("p", "Todavía no hay operaciones cerradas para dibujar la curva.", "inicio-sin")); return caja; }
+    const W = 600, H = 170, ref = d.capital > 0 ? d.capital : v[0];
+    let mn = Math.min(...v, ref), mx = Math.max(...v, ref);
+    const margen = (mx - mn) * .1 || 1; mn -= margen; mx += margen;
+    const X = i => W * i / (v.length - 1), Y = y => H * (1 - (y - mn) / (mx - mn));
+    const pts = v.map((y, i) => X(i).toFixed(1) + "," + Y(y).toFixed(1)).join(" ");
+    const color = v[v.length - 1] < ref ? "var(--red)" : "var(--green)";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Curva del patrimonio");
+    svg.style.color = color;
+    svg.innerHTML = `<defs><linearGradient id="inicio-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>` +
+      `<polygon points="0,${H} ${pts} ${W},${H}" fill="url(#inicio-grad)"/>` +
+      `<line x1="0" x2="${W}" y1="${Y(ref).toFixed(1)}" y2="${Y(ref).toFixed(1)}" class="ref" vector-effect="non-scaling-stroke"/>` +
+      `<polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    caja.append(svg);
+    return caja;
+  }
+
+  function dato(titulo, valor, clase, sub) {
+    const c = dom("div"); c.append(dom("span", titulo), dom("b", valor, clase));
+    if (sub) c.append(dom("small", sub, clase));
+    return c;
+  }
+
+  function objetivo(titulo, valor, sub, pct, estado, freno) {
+    const f = dom("div", null, "inicio-obj " + estado);
+    const cab = dom("div", null, "inicio-obj-cab");
+    const v = dom("b", valor); if (sub) v.append(dom("small", " / " + sub));
+    cab.append(dom("span", titulo), v);
+    f.append(cab);
+    if (pct != null) {
+      const pista = dom("div", null, "inicio-pista"), barra = dom("i");
+      barra.style.width = pct + "%"; pista.append(barra);
+      if (freno != null) { const u = dom("u"); u.style.left = freno + "%"; pista.append(u); }
+      pista.setAttribute("role", "progressbar"); pista.setAttribute("aria-label", titulo);
+      pista.setAttribute("aria-valuemin", "0"); pista.setAttribute("aria-valuemax", "100"); pista.setAttribute("aria-valuenow", String(Math.round(pct)));
+      f.append(pista);
+    }
+    return f;
   }
 
   function tarjeta(id) {
     const d = cuentas[id], card = dom("article", null, "inicio-cuenta");
     card.dataset.cuenta = id;
-    const encabezado = dom("header", null, "inicio-cuenta-cab");
-    encabezado.append(dom("h2", ACC[id]));
-    card.append(encabezado);
     if (!d) {
-      card.append(dom("p", "Sin datos de la cuenta", "inicio-sin"));
+      card.append(dom("p", "Sin datos de la cuenta " + ACC[id] + ".", "inicio-sin inicio-vacio"));
       return card;
     }
-    if (!vigente(id)) encabezado.append(dom("span", "Sin actualizar", "inicio-sin"));
-    const montos = dom("div", null, "inicio-montos");
-    const patrimonio = dom("div");
+    const capital = d.capital > 0 ? d.capital : NaN;
+    const ref = d.ref_dia > 0 ? d.ref_dia : capital;
+    const flotante = conocido(d.flotante) ? d.flotante : conocido(d.patrimonio) && conocido(d.saldo) ? d.patrimonio - d.saldo : NaN;
+    const totalUsd = conocido(d.total_usd) ? d.total_usd : conocido(d.patrimonio) ? d.patrimonio - capital : NaN;
+    const perdidaDia = Math.max(0, ref - d.patrimonio);
+    const perdidaTot = Math.max(0, capital - Math.min(d.saldo, d.patrimonio));
+    const m = {
+      pd: 100 * perdidaDia / capital, pt: 100 * perdidaTot / capital,
+      tieneMeta: !d.fondeada && id !== "fp" && d.meta_pct > 0
+    };
+
+    // --- Patrimonio y curva
+    const hero = dom("section", null, "inicio-hero");
+    const [nivel, texto] = estadoLinea(d, id, m);
+    const estado = dom("p", null, "inicio-estado " + nivel);
+    estado.append(dom("i"), dom("span", vigente(id) ? texto : "Sin actualizar · " + texto));
+    const quien = dom("h2", ACC[id], "inicio-quien");
+    const montos = dom("div", null, "inicio-patrimonio-bloque");
     const monto = dom("strong", conocido(d.patrimonio) ? nf(2).format(d.patrimonio) : "—", "inicio-patrimonio");
     if (conocido(d.patrimonio)) monto.append(dom("small", " USD"));
-    patrimonio.append(dom("span", "Patrimonio"), monto);
-    const hoy = dom("div", null, "inicio-hoy");
-    hoy.append(dom("span", "Hoy"), dom("b", dinero(d.hoy_usd, true), signo(d.hoy_usd)), dom("small", porcentaje(d.hoy_pct, true), signo(d.hoy_pct)));
-    montos.append(patrimonio, hoy);
-    card.append(montos);
+    montos.append(dom("span", "Patrimonio"), monto);
+    const delta = dom("p", null, "inicio-delta " + signo(totalUsd));
+    delta.textContent = dinero(totalUsd, true) + " (" + porcentaje(d.total_pct, true) + ") desde el inicio";
+    const datos = dom("div", null, "inicio-datos");
+    datos.append(
+      dato("Saldo", dinero(d.saldo), "", conocido(d.saldo) && capital > 0 ? porcentaje(100 * (d.saldo - capital) / capital, true) + " cerrado" : ""),
+      dato("Resultado abierto", dinero(flotante, true), signo(flotante)),
+      dato("Hoy", dinero(d.hoy_usd, true), signo(d.hoy_usd), porcentaje(d.hoy_pct, true)));
+    hero.append(quien, estado, montos, delta, curvaSvg(d), datos);
 
-    const tabla = dom("table", null, "inicio-limites");
-    tabla.setAttribute("aria-label", "Margen de pérdida disponible en " + ACC[id]);
-    const head = tabla.createTHead().insertRow();
-    for (const label of ["", "Diario", "Total"]) {
-      const th = dom("th", label); th.scope = "col"; head.append(th);
+    // --- Operaciones
+    const ops = dom("section", null, "inicio-ops inicio-caja");
+    const abiertas = Array.isArray(d.posiciones) ? d.posiciones : [], cerradas = Array.isArray(d.cerradas_hoy) ? d.cerradas_hoy : [];
+    const cab = dom("div", null, "inicio-caja-cab");
+    const chips = dom("span", null, "inicio-chips");
+    chips.append(dom("em", abiertas.length + (abiertas.length === 1 ? " abierta" : " abiertas"), "vivo"), dom("em", cerradas.length + (cerradas.length === 1 ? " cerrada hoy" : " cerradas hoy")));
+    cab.append(dom("h2", "Posiciones"), chips);
+    ops.append(cab);
+    if (!abiertas.length) ops.append(dom("p", "No hay operaciones abiertas ahora.", "inicio-sin inicio-vacio"));
+    for (const p of abiertas) {
+      const fila = dom("div", null, "inicio-pos");
+      const arriba = dom("div", null, "inicio-pos-a");
+      arriba.append(dom("b", p.sim || p.simbolo || "—"), dom("span", p.lado === "compra" ? "Compra" : "Venta", "inicio-lado " + (p.lado === "compra" ? "compra" : "venta")));
+      const gan = dom("b", dinero(p.gan, true), "inicio-pos-g " + signo(p.gan));
+      const desde = horaDe(d, p.desde);
+      const info = [nombreActual(p.bot) || "Manual", p.riesgo_ini > 0 ? "riesgo " + dinero(p.riesgo_ini) : conocido(p.lote) ? p.lote + " lotes" : "", desde ? "desde " + desde : ""].filter(Boolean).join(" · ");
+      fila.append(arriba, gan, dom("small", info, "inicio-pos-b"));
+      ops.append(fila);
     }
-    const body = tabla.createTBody();
-    function fila(etiqueta, diario, total) {
-      const tr = body.insertRow(), titulo = dom("th", etiqueta);
-      titulo.scope = "row";
-      tr.append(titulo, dom("td", diario), dom("td", total));
+
+    // --- Objetivos
+    const obj = dom("section", null, "inicio-obj-caja inicio-caja");
+    const objCab = dom("div", null, "inicio-caja-cab");
+    objCab.append(dom("h2", d.fondeada ? "Límites" : "Objetivos"));
+    obj.append(objCab);
+    const nivelBarra = (v, freno) => v >= freno ? "rojo" : v >= freno * .6 ? "amb" : "ok";
+    if (m.tieneMeta) {
+      const hecho = Math.max(0, d.total_pct);
+      obj.append(objetivo("Objetivo de ganancia", porcentaje(hecho), porcentaje(d.meta_pct), pctUsado(hecho, d.meta_pct), hecho >= d.meta_pct ? "ok" : "corre"));
     }
-    const [dia, total] = margenes(d);
-    fila("Margen disponible", dinero(dia), dinero(total));
-    fila("Límite de la firma", porcentaje(d.lim_diario), porcentaje(d.lim_total));
-    fila("Freno de bots", porcentaje(d.freno_diario), porcentaje(d.freno_total));
-    card.append(tabla);
-    const pie = dom("footer", null, "inicio-progreso");
-    const tieneMeta = !d.fondeada && id !== "fp" && d.meta_pct > 0;
-    const objetivo = dom("span", tieneMeta ? "Objetivo " : "Acumulado ");
-    objetivo.append(dom("b", porcentaje(d.total_pct, true), signo(d.total_pct)));
-    if (tieneMeta) objetivo.append(document.createTextNode(" de " + porcentaje(d.meta_pct)));
-    pie.append(objetivo);
+    obj.append(
+      objetivo("Pérdida diaria límite", dinero(perdidaDia), dinero(capital * d.lim_diario / 100), pctUsado(m.pd, d.lim_diario), nivelBarra(m.pd, d.freno_diario), pctUsado(d.freno_diario, d.lim_diario)),
+      objetivo("Pérdida máxima total", dinero(perdidaTot), dinero(capital * d.lim_total / 100), pctUsado(m.pt, d.lim_total), nivelBarra(m.pt, d.freno_total), pctUsado(d.freno_total, d.lim_total)));
     if (conocido(d.dias_operados)) {
-      const dias = dom("span", "Días operados ");
-      dias.append(dom("b", String(d.dias_operados)));
-      if (tieneMeta && d.dias_minimos > 0) dias.append(document.createTextNode(" de " + d.dias_minimos));
-      pie.append(dias);
+      const minimos = m.tieneMeta && d.dias_minimos > 0;
+      obj.append(objetivo(minimos ? "Días mínimos de operación" : "Días operados", String(d.dias_operados), minimos ? String(d.dias_minimos) : "", null, minimos && d.dias_operados < d.dias_minimos ? "corre" : "ok"));
     }
-    card.append(pie);
+    obj.append(dom("p", "La marca en cada barra es el freno de los bots, antes del límite de la firma.", "inicio-ley"));
+    card.append(hero, ops, obj);
     return card;
   }
-
   function advertencias(d) {
     const mensajes = [];
     if (d.conectado === false) mensajes.push("La plataforma perdió la conexión.");
@@ -223,7 +314,8 @@
   function pintar(datos, ready) {
     cuentas = datos; vigente = ready;
     fecha.textContent = fechaAR.format(Date.now());
-    resumenes.replaceChildren(...IDS.map(tarjeta));
+    resumenes.replaceChildren(tarjeta(sel));
+    for (const b of pestanas.children) { const on = b.dataset.pestana === sel; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
     pintarAvisos();
     IDS.forEach(pintarBots);
   }
