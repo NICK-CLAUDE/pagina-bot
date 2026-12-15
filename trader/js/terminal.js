@@ -622,7 +622,7 @@ window.V = window.V || {};
     if (d.parcial && !reset && bars.length) {
       let k = bars.length;
       while (k > 0 && bars[k - 1][0] >= f[0][0]) k--;
-      bars = bars.slice(0, k).concat(f).slice(-6000);
+      bars = bars.slice(0, k).concat(f).slice(-5000);
     } else bars = f;
     dig = d.dig;
     bid = d.bid > 0 ? Number(d.bid) : NaN; ask = d.ask > 0 ? Number(d.ask) : NaN;
