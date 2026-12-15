@@ -158,11 +158,13 @@ window.V = window.V || {};
     const s = direction(side);
     if (!draft) el("resultados").replaceChildren();
     draft = { lado: side, market: true, entrada: last(), sl: rounded(last() - s * distance), tp: rounded(last() + s * distance * 2) };
-    // Stop automático estilo Valentín: pasado R2 (venta) o S2 (compra) de Predictive Ranges 200/6; el objetivo lo pone el 1:1 / 1:1,55.
+    // Stop automático estilo Valentín (pedido 15/12): un poco pasado R1 (venta) o S1 (compra) de Predictive Ranges 200/6
+    // (margen = 35 % del tramo R1-R2; EURUSD 15/12: R1 1,07355 -> stop ~1,07374). Si el precio ya pasó R1/S1, usa R2/S2. El objetivo lo pone 1:1 / 1:1,55.
     try {
-      const pr = V.ind.predictivos(bars, 200, 6), i = bars.length - 1, r2 = pr.r2[i], r1 = pr.r1[i], s2 = pr.s2[i];
-      const extra = Math.abs(r2 - r1) * 0.1, sl = side === "venta" ? r2 + extra : s2 - extra;
-      if (Number.isFinite(sl) && (last() - sl) * s > 0) draft.sl = rounded(sl);
+      const pr = V.ind.predictivos(bars, 200, 6), i = bars.length - 1, extra = Math.abs(pr.r2[i] - pr.r1[i]) * 0.35;
+      const cands = side === "venta" ? [pr.r1[i] + extra, pr.r2[i] + extra] : [pr.s1[i] - extra, pr.s2[i] - extra];
+      const sl = cands.find(v => Number.isFinite(v) && (last() - v) * s > 0);
+      if (sl) draft.sl = rounded(sl);
     } catch {}
     rbLock = rb; aplicarRb();
     drawTicket();
