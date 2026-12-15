@@ -522,6 +522,9 @@ body[data-vista=operar] .selc{display:none}
 .op-b.c{background:#2a62e8;color:#fff;border-radius:0 7px 7px 0;align-items:flex-end}.op-b.v{background:var(--rojo);color:#fff;border-radius:7px 0 0 7px}
 .op-spr{background:#1b2230;color:var(--tx2);font-size:10.5px;font-weight:600;padding:0 5px;align-self:stretch;display:flex;align-items:center;border-top:1px solid #11151b;border-bottom:1px solid #11151b}.op-spr:empty{display:none}
 .op-b.sel{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--tx)}.op-b:disabled{opacity:.4;cursor:not-allowed}
+.op-fsb{position:absolute;right:8px;top:6px;z-index:7;width:30px;height:30px;border-radius:9px;border:1px solid var(--ln2);background:rgba(26,32,42,.8);color:var(--tx2);display:none;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.op-fsb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.op-fsb .co{display:none}
+body.opfull .op-fsb .ex{display:none}body.opfull .op-fsb .co{display:inline}
 .op-sw{flex:none;display:flex;align-items:center;gap:6px;cursor:pointer;font-size:10.5px;color:var(--mut);text-shadow:0 0 5px #11151b}
 .op-sw input{position:absolute;opacity:0;width:1px;height:1px}
 .op-sw i{flex:none;width:30px;height:18px;border-radius:99px;background:var(--raise);border:1px solid var(--ln);position:relative;transition:background .15s}
@@ -660,6 +663,14 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
  #v_operar .op-favs{padding:4px 8px 7px;gap:6px;background:var(--bg)}
  #v_operar .op-favs button{padding:4px 11px;font-size:11.5px;border-color:var(--ln2);color:var(--mut)}
  #v_operar .op-favs button.on{color:var(--tx);border-color:var(--pri)}
+ .op-fsb{display:flex}
+ .op-tk .op-sw{font-size:12.5px;text-shadow:none;margin:0;gap:8px}.op-tk .op-sw span{color:var(--tx2);white-space:normal;line-height:1.25}
+ /* gráfico a pantalla completa: sin cabecera, sin menú, sin mercados ni panel; quedan Sell/Buy y las temporalidades */
+ body.opfull .cab,body.opfull #menu,body.opfull .op-favs,body.opfull .op-lst{display:none!important}
+ body.opfull #v_operar{top:0;bottom:0;z-index:30}
+ body.opfull #v_operar .op-hud{padding-top:calc(8px + var(--st,0px))}
+ body.opfull .op-fsb{top:calc(8px + var(--st,0px))}
+ body.opfull #v_operar .op-bar{padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}
  #v_operar .op-lst{transition:height .24s cubic-bezier(.2,.8,.2,1);overflow:hidden;display:flex;flex-direction:column;padding:0 12px}#v_operar .op-lst.arr{transition:none}
  #v_operar .op-lst.s1{height:34%}#v_operar .op-lst.s2{height:74%}#v_operar .op-lst.s0{height:66px}
  #v_operar .op-lst.s0 .op-cus,#v_operar .op-lst.s0 #op_lista{display:none}
@@ -818,8 +829,9 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
        <button type="button" class="op-b c" id="op_comprar"><small>Buy</small><b id="op_ask">–</b></button>
       </div>
       <div class="op-inds" id="op_inds"></div>
-      <label class="op-sw" title="Entrada PR: compra en S1 · venta en R1"><input type="checkbox" id="op_pr"><i></i><span>PR entry</span></label>
-      <button type="button" class="op-posb" id="op_posb" aria-label="Posiciones y pendientes">Posiciones <em id="op_nt">0</em></button>
+      
+      <button type="button" class="op-fsb" id="op_fs" aria-label="Full-screen chart" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="ex" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="co" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+       <button type="button" class="op-posb" id="op_posb" aria-label="Posiciones y pendientes">Posiciones <em id="op_nt">0</em></button>
       <div class="op-few" id="op_few" hidden>Pocas velas: los Predictive Ranges y la EMA 200 son aproximados.</div>
      </div>
     </div>
@@ -834,6 +846,7 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
     <div class="op-tk-h"><b id="op_tk_t"></b><button type="button" id="op_tk_x" aria-label="Descartar orden">×</button></div>
     <div class="op-f"><span class="op-l">Entry</span>
      <div class="op-in"><input id="op_en" type="number" step="any" inputmode="decimal" aria-label="Precio de entrada"><div class="op-seg2" id="op_tipo"><button type="button" data-t="m">Market</button><button type="button" data-t="p">Pending</button></div></div></div>
+    <div class="op-f"><span class="op-l">PR</span><label class="op-sw" title="Entrada PR: compra en S1 · venta en R1"><input type="checkbox" id="op_pr"><i></i><span>Enter at PR level (buy S1 · sell R1)</span></label></div>
     <div class="op-f"><span class="op-l">Stop loss</span><div class="op-in"><input id="op_sl" type="number" step="any" inputmode="decimal" aria-label="Stop loss"></div></div>
     <div class="op-f"><span class="op-l">Take profit</span>
      <div class="op-in"><input id="op_tp" type="number" step="any" inputmode="decimal" aria-label="Objetivo"><div class="op-seg2" id="op_rb"><button type="button" data-r="1">1 : 1</button><button type="button" data-r="1.55">1 : 1,55</button></div></div></div>
@@ -2321,6 +2334,7 @@ function iniciarUI(){
    const fin=()=>{if(!d)return;const m=d.m,h=L.offsetHeight;d=null;L.classList.remove("arr");
      if(!m){aplicar((st+1)%3);return}let b=0,bd=1e9;[0,1,2].forEach(i=>{const x=Math.abs(alto(i)-h);if(x<bd){bd=x;b=i}});aplicar(b)};
    g.addEventListener("pointerup",fin);g.addEventListener("pointercancel",fin)}
+  $("op_fs").onclick=()=>{const on=!document.body.classList.contains("opfull");document.body.classList.toggle("opfull",on);$("op_fs").setAttribute("aria-pressed",on);setTimeout(()=>{medir();hs();dispatchEvent(new Event("resize"))},60)};
   $("op_posb").onclick=()=>{$("op_lst").classList.toggle("abierta")};$("op_lst_x").onclick=()=>$("op_lst").classList.remove("abierta");
 }
 function mostrar(){
