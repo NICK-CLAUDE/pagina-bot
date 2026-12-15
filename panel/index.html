@@ -1768,9 +1768,9 @@ function armar(){
   indVis();return true;
 }
 function indVis(){
-  if(!G)return;if(S.ojo==null)S.ojo=LS.get("op_ojo")!=="0";const v=k=>S.ojo&&!!S.ind[k];G.ema.applyOptions({visible:v("ema")});G.fill.on=v("st");G.fill.rq&&G.fill.rq();G.ses.on=v("se");G.ses.rq&&G.ses.rq();G.prd.on=v("pr");G.prd.rq&&G.prd.rq();G.pr.forEach(x=>x.applyOptions({visible:v("pr")}));
+  if(!G)return;if(S.ojo==null)S.ojo=LS.get("op_ojo")!=="0";const v=k=>!!S.ind[k];G.ema.applyOptions({visible:v("ema")});G.fill.on=v("st");G.fill.rq&&G.fill.rq();G.ses.on=v("se");G.ses.rq&&G.ses.rq();G.prd.on=v("pr");G.prd.rq&&G.prd.rq();G.pr.forEach(x=>x.applyOptions({visible:v("pr")}));
   const I=[["ema","EMA 200","#f5c518"],["st","Cloud","#2ebd85"],["pr","PR","#2962FF"],["se","Sessions","#FF9800"]];
-  const ojo=`<button type="button" class="ojo${S.ojo?" on":""}" data-ojo aria-label="${S.ojo?"Hide indicators":"Show indicators"}" aria-pressed="${S.ojo}"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${S.ojo?"":'<path d="M4 4l16 16"/>'}</svg></button>`;
+  const ojo=`<button type="button" class="ojo${S.ojo?" on":""}" data-ojo aria-label="${S.ojo?"Hide indicator names":"Show indicator names"}" aria-pressed="${S.ojo}"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${S.ojo?"":'<path d="M4 4l16 16"/>'}</svg></button>`;
   setH($("op_inds"),ojo+(S.ojo?I.map(([k,n,c])=>`<button type="button" data-i="${k}" class="${S.ind[k]?"on":""}" style="--c:${c}"><i></i>${n}</button>`).join(""):""));
 }
 function limpiarGraf(){if(G){G.man=null;G.prd.seg=null}S.bars=[];S.barsKey="";S.calc=null;S.ext=[];if(!G)return;G.s.setData([]);G.ema.setData([]);G.pr.forEach(x=>x.setData([]));G.fill.D=[];G.fill.rq&&G.fill.rq()}
