@@ -273,7 +273,7 @@ window.V = window.V || {};
       el("confirmar").disabled = !!err || !graph;
     }
     el("confirmar").classList.toggle("sell", plan?.lado === "venta");
-    graph?.niveles({ borrador: plan, posiciones: positions.filter(p => p.sim === sim), riesgoUSD: budget });
+    graph?.niveles({ borrador: plan, posiciones: agrupar(positions.filter(p => p.sim === sim)), riesgoUSD: budget });
   }
 
   async function enviar() {
@@ -408,7 +408,36 @@ window.V = window.V || {};
     el("vacio").textContent = pendingMissing ? "Pendientes sin actualizar." : enabled.every(ready) ? (pending ? "No hay órdenes pendientes." : "No hay posiciones abiertas. Tocá Comprar o Vender para empezar.") : "Esperando el estado de la cuenta.";
   }
 
+  // La misma operación en varias cuentas (mismo lado, stop y objetivo) se dibuja como UNA sola línea, como en TradingView.
+  const grupos = new Map();
+  function agrupar(list) {
+    grupos.clear();
+    const m = new Map();
+    for (const p of list) {
+      const k = [p.lado, p.sl, p.tp, p.editable].join("|");
+      const g = m.get(k);
+      if (!g) { m.set(k, { ...p, miembros: [p] }); continue; }
+      g.miembros.push(p);
+      g.entrada = (g.entrada * g.lotes + p.entrada * p.lotes) / (g.lotes + p.lotes);
+      g.lotes += p.lotes; g.ganancia += p.ganancia;
+      g.usdPorPunto = Number.isFinite(g.usdPorPunto) && Number.isFinite(p.usdPorPunto) ? g.usdPorPunto + p.usdPorPunto : null;
+    }
+    return [...m.values()].map(g => {
+      if (g.miembros.length < 2) return g.miembros[0];
+      g.key = "g:" + g.miembros.map(x => x.key).join(";"); grupos.set(g.key, g); return g;
+    });
+  }
   function positionAction(key, field, value) {
+    const g = grupos.get(key);
+    if (g) {   // acción sobre todas las cuentas del grupo
+      const ms = g.miembros.filter(x => x.editable && ready(x.id)); if (!ms.length) return;
+      const body = field ? { accion: "modificar", sim: g.sim, sl: g.sl, tp: g.tp, [field]: value } : { accion: "cerrar", sim: g.sim };
+      const err = field ? validateLevels(g.lado, g.actual || (g.sim === sim ? last() : 0), body.sl, body.tp) : ""; if (err) { toast(err, true); return; }
+      const filas = [["Cuentas", ms.map(x => ACC[x.id]).join(" + ")], ["Símbolo", g.sim], ["Lado", g.lado === "compra" ? "Compra" : "Venta"]];
+      if (field) filas.push(["Stop loss", px(body.sl)], ["Objetivo", body.tp ? px(body.tp) : "Sin objetivo"]); else filas.push(["Resultado actual", usd(g.ganancia, true)]);
+      confirmar({ titulo: field ? "Modificar posición" : "Cerrar posición", filas, onOk: () => Promise.all(ms.map(x => enviarUno(x.id, "api/operar", body))) });
+      return;
+    }
     const p = positions.find(x => x.key === key);
     if (!p?.editable) return;
     const edit = !!field, body = edit ? { accion: "modificar", sim: p.sim, sl: p.sl, tp: p.tp, [field]: value } : { accion: "cerrar", sim: p.sim };
@@ -476,7 +505,12 @@ window.V = window.V || {};
   }
   function aplicarVelas(d, reset) {
     const f = d.v.map(r => [r[0] + SHIFT, r[1], r[2], r[3], r[4], r[5] || 0]);
-    bars = f; dig = d.dig;
+    // Parcial (?desde=): reemplaza desde la primera vela nueva y agrega; si no encaja, se usa tal cual.
+    if (d.parcial && !reset && bars.length && f.length && f[0][0] >= bars[0][0] && f[0][0] <= bars.at(-1)[0] + 86400 * 7) {
+      const k = bars.findIndex(b => b[0] >= f[0][0]);
+      bars = (k < 0 ? bars : bars.slice(0, k)).concat(f).slice(-6000);
+    } else if (!d.parcial) bars = f;
+    dig = d.dig;
     bid = Number(d.bid); ask = Number(d.ask);
     const decimals = bars.slice(-40).flatMap(b => b.slice(1, 5)).map(v => String(v).split(".")[1]?.length || 0);
     precision = Math.min(10, Math.max(Number.isInteger(dig) ? dig : 0, ...decimals));
@@ -495,7 +529,8 @@ window.V = window.V || {};
       let d;
       if (!viejo) {
         try {
-          d = await panelApi.get("api/velas", id, { sim: s, tf: f });
+          const parcial = !reset && lastFeed === id && bars.length > 300;
+          d = await panelApi.get("api/velas", id, parcial ? { sim: s, tf: f, desde: bars.at(-1)[0] - SHIFT } : { sim: s, tf: f });
         } catch (e) {
           if (e.status === 404 && !simbolosNuevos) { viejo = true; return leerVelas(reset); }
           throw e;
