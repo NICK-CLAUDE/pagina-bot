@@ -761,6 +761,18 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
  .op-dh+.op-fila{border-top:0!important}
  .op-hs{display:flex;justify-content:space-between;align-items:center;padding:4px 0 0;font-size:12.5px;color:var(--mut)}.op-hs b{font-size:15px}
  #v_operar .op-hr{padding:9px 0}#v_operar .op-hr .op-pp2{font-variant-numeric:tabular-nums;color:var(--mut2);white-space:nowrap}
+ /* historial v3: tarjetas por día + detalle al tocar */
+ #v_operar .op-hs{padding:2px 2px 4px}
+ #v_operar .op-dg{background:#151a22;border:1px solid #1f2733;border-radius:14px;margin:10px 0 14px;padding:0 12px 4px}
+ #v_operar .op-dh{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:12px 0 10px;margin:0;font-size:inherit;text-transform:none;letter-spacing:0;background:#151a22;border-bottom:1px solid #222a36;border-radius:14px 14px 0 0}
+ #v_operar .op-dh b{display:block;font-size:14.5px;color:var(--tx);font-weight:700}#v_operar .op-dh small{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
+ #v_operar .op-dh strong{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+ #v_operar .op-hr{cursor:pointer;padding:10px 0;border-top:1px solid #1d2430}#v_operar .op-dh+.op-hr{border-top:0}
+ #v_operar .op-hr .op-pp2{display:flex;align-items:center;gap:2px}#v_operar .op-hr .op-pp2 svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+ #v_operar .op-hr.abierto .op-pp2 svg{transform:rotate(180deg)}
+ #v_operar .op-hd{display:none;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:10px;padding:10px 12px;background:#10141b;border-radius:10px}
+ #v_operar .op-hr.abierto .op-hd{display:grid}
+ #v_operar .op-hd small{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut2)}#v_operar .op-hd b{display:block;font-size:13px;font-weight:600;color:var(--tx);margin-top:1px;font-variant-numeric:tabular-nums}
  .op-rs{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;background:#1d2530;color:var(--tx2)}.op-rs.tp{background:rgba(46,189,133,.14);color:var(--verde)}.op-rs.sl{background:rgba(246,70,93,.14);color:var(--rojo)}
 }
 </style>
@@ -2171,19 +2183,32 @@ function pintarLista(){
       <div class="op-f2"><span>${COR[p.id]} · ${p.manual?"Manual":E(p.bot||"Bot")} · ${fm(p.lotes)} lots</span>${p.editable?`<button type="button" class="op-cerr" data-cerrar="${E(p.key)}">Close</button>`:p.manual?`<em>read only</em>`:`<em>bot-managed</em>`}</div>${celdasPos(p,d)}</div>`}).join(""):'<div class="vacio">No open positions.</div>');
   }else if(S.tab==="hist"){
     const H=IDS.filter(id=>S.cu==="todas"||id===S.cu).flatMap(id=>((S.acc[id]&&S.acc[id].historial)||[]).map(h=>({...h,_id:id}))).sort((a,b)=>(b.ci||0)-(a.ci||0)).slice(0,80);
+    S.hOpen=S.hOpen||new Set();
     const z=n=>String(n).padStart(2,"0"),sh=t=>new Date((t-5*3600)*1000),dk=t=>{const d=sh(t);return d.getUTCFullYear()+"-"+z(d.getUTCMonth()+1)+"-"+z(d.getUTCDate())},
       hoy=dk(Date.now()/1000),ayer=dk(Date.now()/1000-86400),
-      et=k=>k===hoy?"Today":k===ayer?"Yesterday":k?new Date(k+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}):"Earlier",
-      hh=t=>{const d=sh(t);return z(d.getUTCHours())+":"+z(d.getUTCMinutes())},RS={tp:["TP","tp"],sl:["SL","sl"],bot:["Bot",""]};
-    let out="",cur=null,sum=0,buf="";
-    const flush=()=>{if(buf)out+=`<div class="op-dh"><span>${et(cur)}</span><b class="${sum>0?"verde":sum<0?"rojo":""}">${cmp(sum)}</b></div>`+buf;buf="";sum=0};
-    for(const h of H){const k=h.ci>0?dk(h.ci):"";if(k!==cur){flush();cur=k}sum+=h.neto||0;
-      const co=h.lado==="compra",m=String(h.motivo||"").toLowerCase(),src=h.bot&&!/manual/i.test(h.bot)?" · "+E(h.bot):"",r=(m==="bot"&&src)?null:RS[m]||(m?[E(h.motivo),""]:null),dg=info(h.sim).dig;
-      buf+=`<div class="op-fila op-hr"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(h.sim)}">${E(h.sim)}</button><span class="op-ch ${co?"c":"v"}">${co?"Buy":"Sell"}</span><b class="${h.neto>0?"verde":h.neto<0?"rojo":""}">${cmp(h.neto)}</b></div>
-      <div class="op-f2"><span>${COR[h._id]}${h.ci>0?" · "+hh(h.ci):""}${src}${r?` · <i class="op-rs ${r[1]}">${r[0]}</i>`:""}</span>${h.pa>0?`<span class="op-pp2">${px(h.pa,dg)} → ${px(h.pc,dg)}</span>`:""}</div></div>`}
-    flush();
+      fdia=k=>k?new Date(k+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric",timeZone:"UTC"}):"Earlier",
+      hh=t=>{const d=sh(t);return z(d.getUTCHours())+":"+z(d.getUTCMinutes())},
+      fd=t=>t>0?sh(t).toLocaleString("en-US",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"UTC"}):"–",
+      dur=s=>!(s>=0)?"–":s<60?Math.round(s)+"s":s<3600?Math.floor(s/60)+"m":s<86400?Math.floor(s/3600)+"h "+z(Math.floor(s%3600/60))+"m":Math.floor(s/86400)+"d "+Math.floor(s%86400/3600)+"h",
+      RS={tp:["TP","tp","Take profit"],sl:["SL","sl","Stop loss"],bot:["Bot","","Closed by bot"]};
+    const grupos=[];let cur=null;
+    for(const h of H){const k=h.ci>0?dk(h.ci):"";if(!cur||cur.k!==k){cur={k,n:0,w:0,sum:0,filas:[]};grupos.push(cur)}
+      const co=h.lado==="compra",sg1=co?1:-1,m=String(h.motivo||"").toLowerCase(),src=h.bot&&!/manual/i.test(h.bot)?E(h.bot):"Manual",dg=info(h.sim).dig,
+        r=(m==="bot"&&src!=="Manual")?null:RS[m]||(m?[E(h.motivo),"",E(h.motivo)]:null),
+        up=Math.abs((h.pc-h.pa)*sg1)>0?Math.abs(h.neto/((h.pc-h.pa)*sg1)):NaN,sl0=h.sli>0?h.sli:h.sl,
+        rk=sl0>0&&h.pa>0&&Number.isFinite(up)?Math.abs(h.pa-sl0)*up:NaN,rr=rk>0?h.neto/rk:NaN,eqv=eq(h._id),
+        key=[h.ab,h._id,h.sim,h.ci,h.neto,h.bot].join("|"),abierto=S.hOpen.has(key);
+      cur.n++;cur.sum+=h.neto||0;if(h.neto>0)cur.w++;
+      const cel=[["Opened",fd(h.ab)],["Closed",fd(h.ci)],["Duration",dur(h.ci-h.ab)],["Closed by",r?r[2]:src!=="Manual"?"Closed by bot":"Manual close"],
+        ["Entry",h.pa>0?px(h.pa,dg):"–"],["Exit",h.pc>0?px(h.pc,dg):"–"],["Stop loss",sl0>0?px(sl0,dg):"–"],["Take profit",h.tp>0?px(h.tp,dg):"–"],
+        ["Risk",rk>0?"≈ "+fm(rk,0)+" $"+(eqv>0?" · "+fm(rk/eqv*100,2)+" %":""):"–"],["Result",Number.isFinite(rr)?`<span class="${rr>0?"verde":rr<0?"rojo":""}">${rr>0?"+":""}${fm(rr,2)} R</span>`:"–"],
+        ["Account",ACC[h._id]],["Source",src]];
+      cur.filas.push(`<div class="op-fila op-hr${abierto?" abierto":""}" data-k="${E(key)}"><div class="op-f1"><span class="op-fs">${E(h.sim)}</span><span class="op-ch ${co?"c":"v"}">${co?"Buy":"Sell"}</span><b class="${h.neto>0?"verde":h.neto<0?"rojo":""}">${cmp(h.neto)}</b></div>
+        <div class="op-f2"><span>${COR[h._id]} · ${h.ci>0?hh(h.ci):"–"}${r?` · <i class="op-rs ${r[1]}">${r[0]}</i>`:""}</span><span class="op-pp2">${dur(h.ci-h.ab)}<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></div>
+        <div class="op-hd">${cel.map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join("")}</div></div>`)}
     const w=H.filter(h=>h.neto>0).length,tot=H.reduce((a,h)=>a+(h.neto||0),0);
-    setH(L,H.length?`<div class="op-hs"><span>${H.length} trades · ${Math.round(w/H.length*100)}% wins</span><b class="${tot>0?"verde":tot<0?"rojo":""}">${cmp(tot)}</b></div>`+out:'<div class="vacio">No closed trades yet.</div>');
+    setH(L,H.length?`<div class="op-hs"><span>${H.length} trades · ${Math.round(w/H.length*100)}% wins</span><b class="${tot>0?"verde":tot<0?"rojo":""}">${cmp(tot)}</b></div>`
+      +grupos.map(g=>`<section class="op-dg"><header class="op-dh"><div><b>${fdia(g.k)}</b><small>${g.k===hoy?"Today · ":g.k===ayer?"Yesterday · ":""}${g.n} trade${g.n>1?"s":""} · ${g.w} win${g.w==1?"":"s"}</small></div><strong class="${g.sum>0?"verde":g.sum<0?"rojo":""}">${cmp(g.sum)}</strong></header>${g.filas.join("")}</section>`).join(""):'<div class="vacio">No closed trades yet.</div>');
   }else{
     setH(L,Q.length?Q.map(x=>`<div class="op-fila"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(x.sim)}">${E(x.sim)}</button><span class="op-ch ${x.lado==="compra"?"c":"v"}">${nomPend(x)}</span></div>
       <div class="op-f2"><span>${COR[x.cuenta]} · enters at ${px(Number(x.entrada),info(x.sim).dig==null?S.prec:info(x.sim).dig)} · risk ${fm(Number(x.riesgo),2)} %</span><button type="button" class="op-cerr" data-cancelar="${E(x.id)}|${E(x.cuenta)}">Cancel</button></div></div>`).join(""):'<div class="vacio">No pending orders.</div>');
@@ -2409,7 +2434,7 @@ function iniciarUI(){
   for(const [id,k] of [["op_en","entrada"],["op_sl","sl"],["op_tp","tp"]])$(id).oninput=e=>{const v=e.target.valueAsNumber;mover(k,Number.isFinite(v)?v:(k==="tp"?0:NaN),k!=="entrada"||true)};
   $("op_cus").onclick=e=>{const b=e.target.closest("button[data-c]");if(b){S.cu=b.dataset.c;LS.set("op_cu",S.cu);pintarLista()}};
   $("op_tabs").onclick=e=>{const b=e.target.closest("button[data-t]");if(b){if($("op_lst").classList.contains("s0")&&S.sheet)S.sheet(1);S.tab=b.dataset.t;LS.set("op_tab",S.tab);pintarLista()}};
-  $("op_lista").onclick=e=>{
+  $("op_lista").onclick=e=>{const hr=e.target.closest(".op-hr");if(hr){const k=hr.dataset.k;if(S.hOpen.has(k))S.hOpen.delete(k);else S.hOpen.add(k);hr.classList.toggle("abierto");return}
     const ir=e.target.closest("[data-ir]");if(ir){setSim(ir.dataset.ir);$("op_lst").classList.remove("abierta");if(matchMedia("(min-width:701px)").matches)$("op_graf").scrollIntoView({behavior:"smooth",block:"nearest"});return}
     const c=e.target.closest("[data-cerrar]");if(c){cerrarPos(c.dataset.cerrar);return}
     const k=e.target.closest("[data-cancelar]");if(k){const [id,cu]=k.dataset.cancelar.split("|"),x=todasPend().find(o=>String(o.id)===id&&o.cuenta===cu);if(x)cancelarUna(x)}};
