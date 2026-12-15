@@ -501,6 +501,8 @@ body[data-vista=operar] .selc{display:none}
 .op-et{position:absolute;right:0;transform:translateY(-50%);pointer-events:auto;display:flex;align-items:center;max-width:70%;background:rgba(26,32,42,.92);border:1px solid var(--c);color:var(--tx);border-radius:5px 0 0 5px;border-right:0;padding:1px 5px;font-size:10.5px;line-height:1.5;font-weight:600;white-space:nowrap;touch-action:none;user-select:none}
 .op-nv.mov .op-et{cursor:ns-resize}
 .op-tx{overflow:hidden;text-overflow:ellipsis}
+.op-tx b{font-weight:700}.op-tx .a{margin:-1px 6px -1px -5px;padding:1px 7px;background:var(--pri);color:#fff;border-radius:4px 0 0 4px}.op-nv.entrada .op-tx .p.g{color:#4fd3a0}.op-nv.entrada .op-tx .p.n{color:#ff7d8f}
+.op-nv.entrada:not(.b) .op-et{background:rgba(18,23,31,.96);box-shadow:0 1px 6px rgba(0,0,0,.45)}
 .op-x{background:none;border:0;color:var(--mut);font-size:14px;line-height:1;padding:0 0 0 6px;cursor:pointer;display:none}.op-x:hover{color:var(--tx)}.op-x[hidden]{display:none}.op-nv.sel .op-x:not([hidden]){display:block}
 .op-z{position:absolute;right:0}.op-z[hidden]{display:none}.op-z.sl{background:rgba(246,70,93,.06)}.op-z.tp{background:rgba(46,189,133,.06)}
 @media(pointer:coarse){.op-et{padding:3px 6px;font-size:11px}.op-x{padding:0 2px 0 8px;font-size:17px}}
@@ -551,6 +553,9 @@ body[data-vista=operar] .selc{display:none}
 .op-resu .ok span{color:var(--verde)}.op-resu .mal span{color:var(--rojo)}.op-resu span{text-align:right}
 /* listas */
 .op-lst{padding:12px 14px 6px}
+.op-cus{display:flex;gap:6px;align-items:center;margin:2px 0 6px;overflow-x:auto;scrollbar-width:none}.op-cus::-webkit-scrollbar{display:none}
+.op-cus button{flex:none;border:1px solid var(--ln);background:none;color:var(--mut);border-radius:99px;padding:4px 11px;font-size:12px;font-weight:600;cursor:pointer}.op-cus button.on{background:var(--raise);color:var(--tx);border-color:var(--mut2)}
+.op-cus b{margin-left:auto;flex:none;font-size:12.5px;padding-left:8px;font-variant-numeric:tabular-nums}
 .op-tabs{display:flex;gap:3px;background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:3px;margin-bottom:4px}
 .op-tabs button{flex:1;border:0;background:none;color:var(--mut);padding:8px 6px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
 .op-tabs button.on{background:var(--raise);color:var(--tx)}.op-tabs em{font-style:normal;color:var(--mut2);margin-left:3px}
@@ -611,7 +616,13 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
  #v_operar .op-graf{flex:1;min-height:0;height:auto;border:0;border-radius:0}
  #v_operar .op-der{display:contents}
  #v_operar .op-tk,#v_operar .op-lst{position:absolute;left:8px;right:8px;bottom:8px;z-index:8;margin:0;max-height:min(58%,470px);overflow-y:auto;overscroll-behavior:contain;border-radius:18px;padding:12px 14px;box-shadow:0 12px 40px rgba(0,0,0,.65);background:var(--card);border:1px solid var(--ln);touch-action:pan-y;animation:sube .2s cubic-bezier(.2,.8,.2,1)}
- #v_operar .op-lst{display:none;z-index:9}#v_operar .op-lst.abierta{display:block}#v_operar .op-lst-h{display:flex}
+ #v_operar .op-wrap{display:flex;flex-direction:column}
+ #v_operar .op-izq{flex:1;min-height:0;height:auto}
+ #v_operar .op-lst{position:relative;left:auto;right:auto;bottom:auto;flex:none;height:34%;max-height:none;border-radius:14px 14px 0 0;border-width:1px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.4);padding:6px 12px 0;z-index:6;animation:none;display:block}
+ #v_operar .op-lst-h{display:none}
+ #v_operar .op-tabs{position:sticky;top:0;z-index:2;margin-bottom:4px}
+ #v_operar:has(.op-tk:not([hidden])) .op-lst{display:none}
+ .op-posb{display:none}
  .op-tk-h{position:sticky;top:-12px;background:var(--card);z-index:1;margin:-4px 0 0;padding:4px 0}
  .op-f{margin-top:8px}.op-ctas{margin-top:10px}.op-cta{padding:7px 0}.op-conf{min-height:46px;margin-top:10px}
  #v_operar .op-resu{margin:6px 0 0}
@@ -787,7 +798,8 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
    </div>
    <div class="card op-lst" id="op_lst">
     <div class="op-lst-h"><b>Posiciones y pendientes</b><button type="button" id="op_lst_x" aria-label="Cerrar">×</button></div>
-    <div class="op-tabs" id="op_tabs"><button type="button" data-t="pos">Posiciones <em id="op_np">0</em></button><button type="button" data-t="pend">Pendientes <em id="op_nq">0</em></button></div>
+    <div class="op-tabs" id="op_tabs"><button type="button" data-t="pos">Posiciones <em id="op_np">0</em></button><button type="button" data-t="pend">Pendientes <em id="op_nq">0</em></button><button type="button" data-t="hist">Historial</button></div>
+    <div class="op-cus" id="op_cus"><button type="button" data-c="todas">Todas</button><button type="button" data-c="fp">Fondeada 5K</button><button type="button" data-c="10k">Challenge 10K</button><b id="op_tot"></b></div>
     <div id="op_lista"></div>
    </div>
   </div>
@@ -1597,7 +1609,7 @@ const dedo=()=>matchMedia("(pointer:coarse)").matches;
 const S={sim:LS.get("op_sim")||"EURUSD",tf:LS.get("op_tf2")||"M15",bars:[],barsKey:"",dig:2,prec:2,bid:NaN,ask:NaN,lista:[],porSim:new Map(),
   fav:jl("op_fav",["XAUUSD","EURUSD","NDX100","BTCUSD"]),quotes:{},draft:null,sending:false,rb:+LS.get("op_rb")||1.55,rbLock:null,pr:jl("op_pr",true),
   sel:jl("op_cuentas",null)||{fp:CUENTA==="fp","10k":CUENTA==="10k"},rk:Object.assign({fp:.5,"10k":.5},jl("op_riesgo",{})),
-  acc:{},fresh:{},pend:[],pendFresh:0,pos:[],tab:LS.get("op_tab")==="pend"?"pend":"pos",stamp:0,err:"",tok:0,lee:false,activo:false,
+  acc:{},fresh:{},pend:[],pendFresh:0,pos:[],tab:["pend","hist"].includes(LS.get("op_tab"))?LS.get("op_tab"):"pos",cu:["fp","10k"].includes(LS.get("op_cu"))?LS.get("op_cu"):"todas",stamp:0,err:"",tok:0,lee:false,activo:false,
   procesadas:new Map(),vistas:new Map(),calc:null,ext:[],ind:Object.assign({ema:1,st:1,pr:1,se:0},jl("op_ind2",{})),habil:new Set(IDS),simCargados:false,listo:false};
 if(!TFS.some(x=>x[0]===S.tf))S.tf="M15";
 if(S.rb!==1&&S.rb!==1.55)S.rb=1.55;
@@ -1996,13 +2008,21 @@ async function cancelarUna(x){
 }
 function pintarLista(){
   if(S.tocando)return;
-  const P=S.pos,Q=todasPend();$("op_np").textContent=P.length;$("op_nq").textContent=Q.length;$("op_nt").textContent=P.length+Q.length;
+  const ok=x=>S.cu==="todas"||(x.id||x.cuenta)===S.cu,P=S.pos.filter(ok),Q=todasPend().filter(ok);$("op_np").textContent=P.length;$("op_nq").textContent=Q.length;$("op_nt").textContent=S.pos.length+todasPend().length;
   $("op_tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===S.tab));
+  $("op_cus").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.c===S.cu));
+  {const f=P.reduce((a,p)=>a+(p.ganancia||0),0);const t=$("op_tot");t.textContent=S.tab==="pos"&&P.length?cmp(f):"";t.className=f>0?"verde":f<0?"rojo":""}
   const L=$("op_lista");
   if(S.tab==="pos"){
     setH(L,P.length?P.map(p=>{const co=p.lado==="compra",d=info(p.sim).dig;
-      return `<div class="op-fila" data-sim="${E(p.sim)}"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(p.sim)}">${E(p.sim)}</button><span class="op-ch ${co?"c":"v"}">${co?"Compra":"Venta"}</span><b class="${p.ganancia>0?"verde":p.ganancia<0?"rojo":""}">${U(p.ganancia,true)}</b></div>
+      return `<div class="op-fila" data-sim="${E(p.sim)}"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(p.sim)}">${E(p.sim)}</button><span class="op-ch ${co?"c":"v"}">${co?"Compra":"Venta"}</span><b class="${p.ganancia>0?"verde":p.ganancia<0?"rojo":""}">${cmp(p.ganancia)}</b></div>
       <div class="op-f2"><span>${COR[p.id]} · ${p.manual?"Manual":E(p.bot||"Bot")} · ${fm(p.lotes)} lotes · entrada ${px(p.entrada,d==null?S.prec:d)}</span>${p.editable?`<button type="button" class="op-cerr" data-cerrar="${E(p.key)}">Cerrar</button>`:p.manual?`<em>solo lectura</em>`:`<em>la lleva un bot</em>`}</div></div>`}).join(""):'<div class="vacio">No hay operaciones abiertas.</div>');
+  }else if(S.tab==="hist"){
+    const H=IDS.filter(id=>S.cu==="todas"||id===S.cu).flatMap(id=>((S.acc[id]&&S.acc[id].historial)||[]).map(h=>({...h,_id:id}))).sort((a,b)=>(b.ci||0)-(a.ci||0)).slice(0,60);
+    const hh=t=>{if(!(t>0))return"–";const d=new Date((t-5*3600)*1000),z=n=>String(n).padStart(2,"0");return z(d.getUTCDate())+"/"+z(d.getUTCMonth()+1)+" "+z(d.getUTCHours())+":"+z(d.getUTCMinutes())};
+    setH(L,H.length?H.map(h=>{const co=h.lado==="compra";
+      return `<div class="op-fila"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(h.sim)}">${E(h.sim)}</button><span class="op-ch ${co?"c":"v"}">${co?"Compra":"Venta"}</span><b class="${h.neto>0?"verde":h.neto<0?"rojo":""}">${cmp(h.neto)}</b></div>
+      <div class="op-f2"><span>${COR[h._id]} · ${E(h.bot||"Manual")} · ${hh(h.ci)} ${h.pa>0?" · "+h.pa+" → "+h.pc:""}${h.motivo?" · "+E(h.motivo):""}</span></div></div>`}).join(""):'<div class="vacio">Todavía no hay operaciones cerradas.</div>');
   }else{
     setH(L,Q.length?Q.map(x=>`<div class="op-fila"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(x.sim)}">${E(x.sim)}</button><span class="op-ch ${x.lado==="compra"?"c":"v"}">${nomPend(x)}</span></div>
       <div class="op-f2"><span>${COR[x.cuenta]} · entra a ${px(Number(x.entrada),info(x.sim).dig==null?S.prec:info(x.sim).dig)} · riesgo ${fm(Number(x.riesgo),2)} %</span><button type="button" class="op-cerr" data-cancelar="${E(x.id)}|${E(x.cuenta)}">Cancelar</button></div></div>`).join(""):'<div class="vacio">No hay órdenes pendientes.</div>');
@@ -2033,7 +2053,7 @@ function gestoArrastre(){
     actualizarExt();solicitar()};
   addEventListener("pointerup",e=>fin(e,true),true);addEventListener("pointercancel",e=>fin(e,false),true);
 }
-const cmp=v=>Number.isFinite(v)?(v>0?"+":v<0?"−":"")+fm(Math.abs(v),Math.abs(v)<10?2:0):"–";   // etiqueta corta: +135 / −142 / +2,26
+const cmp=v=>Number.isFinite(v)?(v>0?"+":v<0?"−":"")+fm(Math.abs(v),Math.abs(v)<10?2:0)+" $":"–";   // etiqueta corta: +135 / −142 / +2,26
 function itemsDib(){
   const L=[],d=S.draft,borr=d?{lado:d.lado,entrada:entry(),sl:d.sl,tp:d.tp}:null,tot=totalRiesgo();
   const mias=(dedo()&&d)?[]:agrupar(S.pos.filter(p=>p.sim===S.sim));
@@ -2044,7 +2064,8 @@ function itemsDib(){
       const pr=G.arr&&G.arr.item.pos&&G.arr.item.pos.key===p.key&&G.arr.item.campo===campo?G.arr.precio:p[campo];if(!(pr>0))continue;
       const imp=cmp(campo==="entrada"?p.ganancia:Number.isFinite(p.up)?(pr-p.entrada)*s*p.up:NaN);
       add({id:JSON.stringify([p.key,campo]),campo,precio:pr,cls:campo,pos:p,movible:p.editable&&campo!=="entrada",
-        etq:campo==="entrada"?imp:(campo==="sl"?"SL ":"TP ")+imp,tit:p.miembros?p.miembros.map(m=>ACC[m.id]).join(" + "):ACC[p.id]})}
+        pa:campo==="entrada"?(p.lado==="compra"?"Compra ":"Venta ")+fm(p.lotes,2):null,pb:campo==="entrada"?imp:null,sg:campo==="entrada"?Math.sign(p.ganancia)||0:0,
+        etq:campo==="entrada"?(p.lado==="compra"?"Compra ":"Venta ")+fm(p.lotes,2)+" "+imp:(campo==="sl"?"SL ":"TP ")+imp,tit:p.miembros?p.miembros.map(m=>ACC[m.id]).join(" + "):ACC[p.id]})}
   }
   if(borr){
     const s=sg(borr.lado),dist=Math.abs(borr.entrada-borr.sl),ratio=dist&&borr.tp>0?Math.abs(borr.tp-borr.entrada)/dist:NaN;
@@ -2080,7 +2101,7 @@ function dibujar(){
       let r=G.lineas.get(o.id);if(!r){r=nuevaLinea(o.id);G.lineas.set(o.id,r)}r.item=o;
       const ye=Math.min(alto-10-(gr.length-i-1)*sep,Math.max(o.y,ult+sep));ult=ye;
       r.nv.className="op-nv "+o.cls+(o.borr?" b":"")+(o.movible?" mov":"")+(r.sel?" sel":"");r.nv.style.top=o.y+"px";r.et.style.top=(ye-o.y)+"px";
-      if(r.tx.textContent!==o.etq)r.tx.textContent=o.etq;
+      if(r.tx.dataset.k!==o.etq+o.sg){r.tx.dataset.k=o.etq+o.sg;if(o.pa){r.tx.textContent="";const a=document.createElement("b"),b=document.createElement("b");a.className="a";b.className="p "+(o.sg>0?"g":o.sg<0?"n":"");a.textContent=o.pa;b.textContent=o.pb;r.tx.append(a,b)}else r.tx.textContent=o.etq}
       r.et.title=(o.tit?o.tit+" · ":"")+o.etq+(o.movible?" · arrastrá para mover":"")+(!r.x.hidden?" · tocá para ver la X":"");
       r.x.hidden=!(o.pend||(o.pos&&o.campo==="entrada"&&o.pos.editable));
       r.x.setAttribute("aria-label",o.pend?"Cancelar orden pendiente":"Cerrar operación");
@@ -2220,6 +2241,7 @@ function iniciarUI(){
     if(S.rbLock)aplicarRb();pintarTicket()};
   $("op_rb").onclick=e=>{const b=e.target.closest("button[data-r]");if(!b||!S.draft)return;S.rb=Number(b.dataset.r);LS.set("op_rb",String(S.rb));S.rbLock=S.rb;aplicarRb();pintarTicket()};
   for(const [id,k] of [["op_en","entrada"],["op_sl","sl"],["op_tp","tp"]])$(id).oninput=e=>{const v=e.target.valueAsNumber;mover(k,Number.isFinite(v)?v:(k==="tp"?0:NaN),k!=="entrada"||true)};
+  $("op_cus").onclick=e=>{const b=e.target.closest("button[data-c]");if(b){S.cu=b.dataset.c;LS.set("op_cu",S.cu);pintarLista()}};
   $("op_tabs").onclick=e=>{const b=e.target.closest("button[data-t]");if(b){S.tab=b.dataset.t;LS.set("op_tab",S.tab);pintarLista()}};
   $("op_lista").onclick=e=>{
     const ir=e.target.closest("[data-ir]");if(ir){setSim(ir.dataset.ir);$("op_lst").classList.remove("abierta");if(matchMedia("(min-width:701px)").matches)$("op_graf").scrollIntoView({behavior:"smooth",block:"nearest"});return}
