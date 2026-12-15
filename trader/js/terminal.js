@@ -146,6 +146,12 @@ window.V = window.V || {};
   }
 
   /* ---------- Borrador / ticket ---------- */
+  // Beneficio/riesgo fijo: el objetivo sigue al stop solo (por defecto 1:1,55; se guarda la última elección).
+  let rb = leer("vector_rb", 1.55), rbLock = rb;
+  function aplicarRb() {
+    if (!draft || !rbLock || !(draft.sl > 0)) return;
+    const e = entry(); if (e > 0 && e !== draft.sl) draft.tp = rounded(e + (e - draft.sl) * rbLock);
+  }
   function newDraft(side) {
     if (!(last() > 0) || sending) return;
     const sample = bars.slice(-24);
@@ -154,6 +160,7 @@ window.V = window.V || {};
     const s = direction(side);
     if (!draft) el("resultados").replaceChildren();
     draft = { lado: side, market: true, entrada: last(), sl: rounded(last() - s * distance), tp: rounded(last() + s * distance * 2) };
+    rbLock = rb; aplicarRb();
     drawTicket();
     if (matchMedia("(min-width:900px)").matches) el("sl").focus({ preventScroll: true });
   }
@@ -175,6 +182,7 @@ window.V = window.V || {};
         if (draft.tp > 0) draft.tp = rounded(draft.tp + delta);
       }
     } else draft[field] = value;
+    if (field === "tp") rbLock = null; else aplicarRb();
     drawTicket();
   }
 
@@ -250,7 +258,7 @@ window.V = window.V || {};
     const dist = plan ? Math.abs(plan.entrada - plan.sl) : 0;
     const ratio = plan?.sl > 0 && plan.tp > 0 && dist ? Math.abs((plan.tp - plan.entrada) / (plan.entrada - plan.sl)) : NaN;
     el("ratio").textContent = Number.isFinite(ratio) ? nf(2).format(ratio) + " : 1" : "-";
-    el("chips-r").querySelectorAll("button").forEach(b => b.disabled = !plan || sending);
+    el("chips-r").querySelectorAll("button").forEach(b => { b.disabled = !plan || sending; b.setAttribute("aria-pressed", String(Number(b.dataset.r) === (draft ? rbLock : rb))); });
     drawCuentas();
     const err = draft ? orderError() : "";
     el("errororden").hidden = !err; el("errororden").textContent = err;
@@ -745,8 +753,7 @@ window.V = window.V || {};
     }
     el("chips-r").querySelectorAll("button").forEach(b => b.onclick = () => {
       if (!draft) return;
-      const e = entry(), s = draft.sl, r = Number(b.dataset.r);
-      if (e > 0 && s > 0 && e !== s) moveDraft("tp", rounded(e + (e - s) * r));
+      rb = rbLock = Number(b.dataset.r); guardar("vector_rb", rb); aplicarRb(); drawTicket();
     });
     for (const [id, h] of [["d-h", "h"], ["d-t", "t"], ["d-b", "borrar"]]) el(id).onclick = () => extras.herramienta(extras.herr === h ? "cursor" : h);
     const ses = leer("vector_ses", false);
