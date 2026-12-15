@@ -623,6 +623,28 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
  #v_operar .op-lst-h{display:none}
  #v_operar .op-tabs{position:sticky;top:0;z-index:2;margin-bottom:4px}
  #v_operar:has(.op-tk:not([hidden])) .op-lst{display:none}
+ /* cabecera mínima: solo título y Pause all */
+ body[data-vista=operar] .cab{padding:calc(6px + var(--st)) 12px 6px;gap:8px}
+ body[data-vista=operar] .cab .logo,body[data-vista=operar] .cab p{display:none}
+ body[data-vista=operar] .cab h1{font-size:16px}
+ body[data-vista=operar] .cab button{padding:5px 11px;font-size:12px;min-height:0;border-radius:99px}
+ /* arriba del gráfico: símbolo y precio; Sell/Buy chicos; indicadores y PR en una sola línea */
+ #v_operar .op-hud{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:6px 10px}
+ #v_operar .op-top,#v_operar .op-bs{flex:0 0 100%}
+ #v_operar .op-sym{font-size:16px}#v_operar .op-px b{font-size:13px}#v_operar .op-px i{font-size:12px}
+ #v_operar .op-b{min-width:84px;padding:3px 10px 4px;border-radius:0}#v_operar .op-b.v{border-radius:8px 0 0 8px}#v_operar .op-b.c{border-radius:0 8px 8px 0}
+ #v_operar .op-b small{font-size:9.5px}#v_operar .op-b b{font-size:13.5px}
+ #v_operar .op-inds{gap:2px 9px;flex-wrap:nowrap}#v_operar .op-inds button{font-size:11px}
+ #v_operar .op-sw{font-size:11px;margin-left:2px}#v_operar .op-sw span{font-weight:600;color:var(--tx2)}
+ #v_operar .op-sw i{width:26px;height:16px}#v_operar .op-sw i::after{width:10px;height:10px}#v_operar .op-sw input:checked+i::after{transform:translateX(10px)}
+ /* abajo del gráfico: temporalidades y mercados, más finos y parejos */
+ #v_operar .op-bar{padding:3px 6px 0;border-top:1px solid var(--ln2);background:var(--bg)}
+ #v_operar .op-tfs{justify-content:space-between;gap:0}
+ #v_operar .op-tfs button{flex:1 1 0;padding:7px 0;font-size:12.5px;border-radius:7px;text-align:center}
+ #v_operar .op-tfs button.on{background:var(--raise);color:var(--pri)}
+ #v_operar .op-favs{padding:4px 8px 7px;gap:6px;background:var(--bg)}
+ #v_operar .op-favs button{padding:4px 11px;font-size:11.5px;border-color:var(--ln2);color:var(--mut)}
+ #v_operar .op-favs button.on{color:var(--tx);border-color:var(--pri)}
  #v_operar .op-lst{transition:height .24s cubic-bezier(.2,.8,.2,1);overflow:hidden;display:flex;flex-direction:column;padding:0 12px}#v_operar .op-lst.arr{transition:none}
  #v_operar .op-lst.s1{height:34%}#v_operar .op-lst.s2{height:74%}#v_operar .op-lst.s0{height:66px}
  #v_operar .op-lst.s0 .op-cus,#v_operar .op-lst.s0 #op_lista{display:none}
@@ -1732,7 +1754,7 @@ function armar(){
 }
 function indVis(){
   if(!G)return;const v=k=>!!S.ind[k];G.ema.applyOptions({visible:v("ema")});G.fill.on=v("st");G.fill.rq&&G.fill.rq();G.ses.on=v("se");G.ses.rq&&G.ses.rq();G.prd.on=v("pr");G.prd.rq&&G.prd.rq();G.pr.forEach(x=>x.applyOptions({visible:v("pr")}));
-  const I=[["ema","EMA 200","#f5c518"],["st","Cloud","#2ebd85"],["pr","Predictive Ranges","#2962FF"],["se","Sessions","#FF9800"]];
+  const I=[["ema","EMA 200","#f5c518"],["st","Cloud","#2ebd85"],["pr","PR","#2962FF"],["se","Sessions","#FF9800"]];
   setH($("op_inds"),I.map(([k,n,c])=>`<button type="button" data-i="${k}" class="${v(k)?"on":""}" style="--c:${c}"><i></i>${n}</button>`).join(""));
 }
 function limpiarGraf(){if(G){G.man=null;G.prd.seg=null}S.bars=[];S.barsKey="";S.calc=null;S.ext=[];if(!G)return;G.s.setData([]);G.ema.setData([]);G.pr.forEach(x=>x.setData([]));G.fill.D=[];G.fill.rq&&G.fill.rq()}
