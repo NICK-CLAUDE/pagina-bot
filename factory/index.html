@@ -489,6 +489,9 @@ body[data-vista=operar] .selc{display:none}
 .op-gmsg[hidden]{display:none}
 .op-inds{display:flex;gap:2px 10px;flex-wrap:wrap}
 .op-inds button{flex:none;display:flex;align-items:center;gap:5px;border:0;background:none;color:var(--mut);padding:1px 0;font-size:10.5px;font-weight:500;cursor:pointer;text-shadow:0 0 5px #11151b,0 0 2px #11151b}
+.op-inds .ojo{display:flex;align-items:center;justify-content:center;width:26px;height:22px;padding:0;margin-right:2px;border-radius:7px;background:rgba(26,32,42,.78);border:1px solid var(--ln2);color:var(--mut)}
+.op-inds .ojo.on{color:var(--tx)}.op-inds .ojo svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.op-inds{align-items:center}
 .op-inds i{width:6px;height:6px;border-radius:50%;background:var(--c);opacity:.35}
 .op-inds button.on{color:var(--tx2)}.op-inds button.on i{opacity:1}
 .op-few{margin:0;font-size:10.5px;color:var(--amb);text-shadow:0 0 5px #11151b}.op-few[hidden]{display:none}
@@ -501,8 +504,14 @@ body[data-vista=operar] .selc{display:none}
 .op-et{position:absolute;right:0;transform:translateY(-50%);pointer-events:auto;display:flex;align-items:center;max-width:70%;background:rgba(26,32,42,.92);border:1px solid var(--c);color:var(--tx);border-radius:5px 0 0 5px;border-right:0;padding:1px 5px;font-size:10.5px;line-height:1.5;font-weight:600;white-space:nowrap;touch-action:none;user-select:none}
 .op-nv.mov .op-et{cursor:ns-resize}
 .op-tx{overflow:hidden;text-overflow:ellipsis}
-.op-tx b{font-weight:700}.op-tx .a{margin:-1px 6px -1px -5px;padding:1px 7px;background:var(--pri);color:#fff;border-radius:4px 0 0 4px}.op-nv.entrada .op-tx .p.g{color:#4fd3a0}.op-nv.entrada .op-tx .p.n{color:#ff7d8f}
-.op-nv.entrada:not(.b) .op-et{background:rgba(18,23,31,.96);box-shadow:0 1px 6px rgba(0,0,0,.45)}
+.op-tx b{font-weight:700}
+.op-nv.entrada:not(.b) .op-et{right:12px;border:0;border-radius:7px;padding:0;background:none;box-shadow:0 2px 10px rgba(0,0,0,.5);overflow:hidden}
+.op-nv.entrada:not(.b) .op-tx{display:flex;align-items:stretch;overflow:hidden}
+.op-nv.entrada .op-tx .a{padding:4px 9px;background:#2962ff;color:#fff;font-size:11.5px}
+.op-nv.entrada .op-tx .p{padding:4px 9px;background:#2a3140;color:#dfe5ee;font-size:11.5px}
+.op-nv.entrada .op-tx .p.g{background:#1e9e6a;color:#fff}.op-nv.entrada .op-tx .p.n{background:#d8404f;color:#fff}
+.op-nv.entrada:not(.b) .op-x{padding:0 9px;background:#2a3140;color:#fff;align-self:stretch;align-items:center}.op-nv.sel.entrada .op-x:not([hidden]){display:flex}
+.op-nv.entrada:not(.b) .op-lin{opacity:.9}
 .op-x{background:none;border:0;color:var(--mut);font-size:14px;line-height:1;padding:0 0 0 6px;cursor:pointer;display:none}.op-x:hover{color:var(--tx)}.op-x[hidden]{display:none}.op-nv.sel .op-x:not([hidden]){display:block}
 .op-z{position:absolute;right:0}.op-z[hidden]{display:none}.op-z.sl{background:rgba(246,70,93,.06)}.op-z.tp{background:rgba(46,189,133,.06)}
 @media(pointer:coarse){.op-et{padding:3px 6px;font-size:11px}.op-x{padding:0 2px 0 8px;font-size:17px}}
@@ -1759,9 +1768,10 @@ function armar(){
   indVis();return true;
 }
 function indVis(){
-  if(!G)return;const v=k=>!!S.ind[k];G.ema.applyOptions({visible:v("ema")});G.fill.on=v("st");G.fill.rq&&G.fill.rq();G.ses.on=v("se");G.ses.rq&&G.ses.rq();G.prd.on=v("pr");G.prd.rq&&G.prd.rq();G.pr.forEach(x=>x.applyOptions({visible:v("pr")}));
+  if(!G)return;if(S.ojo==null)S.ojo=LS.get("op_ojo")!=="0";const v=k=>S.ojo&&!!S.ind[k];G.ema.applyOptions({visible:v("ema")});G.fill.on=v("st");G.fill.rq&&G.fill.rq();G.ses.on=v("se");G.ses.rq&&G.ses.rq();G.prd.on=v("pr");G.prd.rq&&G.prd.rq();G.pr.forEach(x=>x.applyOptions({visible:v("pr")}));
   const I=[["ema","EMA 200","#f5c518"],["st","Cloud","#2ebd85"],["pr","PR","#2962FF"],["se","Sessions","#FF9800"]];
-  setH($("op_inds"),I.map(([k,n,c])=>`<button type="button" data-i="${k}" class="${v(k)?"on":""}" style="--c:${c}"><i></i>${n}</button>`).join(""));
+  const ojo=`<button type="button" class="ojo${S.ojo?" on":""}" data-ojo aria-label="${S.ojo?"Hide indicators":"Show indicators"}" aria-pressed="${S.ojo}"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${S.ojo?"":'<path d="M4 4l16 16"/>'}</svg></button>`;
+  setH($("op_inds"),ojo+(S.ojo?I.map(([k,n,c])=>`<button type="button" data-i="${k}" class="${S.ind[k]?"on":""}" style="--c:${c}"><i></i>${n}</button>`).join(""):""));
 }
 function limpiarGraf(){if(G){G.man=null;G.prd.seg=null}S.bars=[];S.barsKey="";S.calc=null;S.ext=[];if(!G)return;G.s.setData([]);G.ema.setData([]);G.pr.forEach(x=>x.setData([]));G.fill.D=[];G.fill.rq&&G.fill.rq()}
 const pt=b=>({time:b[0],open:b[1],high:b[2],low:b[3],close:b[4]});
@@ -2281,7 +2291,7 @@ function iniciarUI(){
   $("op_symb").onclick=()=>{if(S.lista.length)selector();else cargarSimbolos().then(()=>S.lista.length&&selector())};
   $("op_favs").onclick=e=>{const b=e.target.closest("button[data-s]");if(!b)return;if(b.dataset.s)setSim(b.dataset.s);else $("op_symb").click()};
   $("op_tfs").onclick=e=>{const b=e.target.closest("button[data-tf]");if(b)setTf(b.dataset.tf)};
-  $("op_inds").onclick=e=>{const b=e.target.closest("button[data-i]");if(!b)return;S.ind[b.dataset.i]=S.ind[b.dataset.i]?0:1;js("op_ind2",S.ind);indVis()};
+  $("op_inds").onclick=e=>{if(e.target.closest("[data-ojo]")){S.ojo=!S.ojo;LS.set("op_ojo",S.ojo?"1":"0");indVis();return}const b=e.target.closest("button[data-i]");if(!b)return;S.ind[b.dataset.i]=S.ind[b.dataset.i]?0:1;js("op_ind2",S.ind);indVis()};
   $("op_tipo").onclick=e=>{const b=e.target.closest("button[data-t]"),d=S.draft;if(!b||!d||S.sending)return;
     if(b.dataset.t==="m"){d.market=true;d.entrada=last()}
     else if(d.market){const pr=prNiv(),e1=pr?(d.lado==="venta"?pr.r1:pr.s1):NaN,L=last(),dist=Math.abs(L-d.sl)*.5;d.market=false;d.entrada=rnd(Number.isFinite(e1)?e1:(L-sg(d.lado)*dist))}
