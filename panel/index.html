@@ -721,6 +721,14 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
  #v_operar .op-grab{height:24px}
  #v_operar .op-tabs button{padding:7px 4px 9px;font-size:13px}
  #v_operar .op-hide{display:none}
+ /* panel de abajo v4: barra fija + pantalla completa (sin deslizar) */
+ #v_operar .op-lst{transition:none!important;height:auto!important;flex:none}
+ #v_operar .op-lst.s0{height:auto!important;padding-top:6px}
+ #v_operar .op-grab{display:none!important}
+ #v_operar .op-lst.full{position:absolute;left:0;right:0;top:0;bottom:0;height:auto!important;border-radius:0;border-width:0;z-index:20;padding-top:50px;background:#11151b;box-shadow:none}
+ #v_operar .op-lst.full .op-hide{display:flex;position:absolute;left:8px;top:8px;right:auto;width:auto;height:34px;padding:0 12px 0 6px;gap:2px;color:var(--tx2);font-size:14px;font-weight:600}
+ #v_operar .op-lst.full .op-hide svg{transform:rotate(90deg)}
+ #v_operar .op-lst.full .op-hide::after{content:"Chart"}
  /* panel de abajo v3: una sola barra (pestañas + total), filas sin cajas */
  #v_operar .op-lst{padding:0 14px}
  #v_operar .op-grab{height:22px;margin:0 auto;width:100%}#v_operar .op-grab i{width:36px;height:4px;background:#3a4452;opacity:1}
@@ -2387,22 +2395,13 @@ function iniciarUI(){
   addEventListener("pointerdown",aud,{once:true});addEventListener("keydown",aud,{once:true});
   addEventListener("resize",solicitar);
   const medir=()=>{const v=$("v_operar");v.style.setProperty("--cabh",$("cab").offsetHeight+"px");v.style.setProperty("--navh",$("menu").offsetHeight+"px")};
-  const hs=()=>{let h=0;for(const id of ["op_tk","op_lst"]){const e=$(id);if(e.offsetParent!==null&&getComputedStyle(e).position==="absolute")h=Math.max(h,e.offsetHeight+8)}$("v_operar").style.setProperty("--tkh",h+"px");solicitar()};
+  const hs=()=>{let h=0;for(const id of ["op_tk","op_lst"]){const e=$(id);if(e.offsetParent!==null&&!e.classList.contains("full")&&getComputedStyle(e).position==="absolute")h=Math.max(h,e.offsetHeight+8)}$("v_operar").style.setProperty("--tkh",h+"px");solicitar()};
   medir();addEventListener("resize",()=>{medir();hs()});setTimeout(medir,400);
   if(window.ResizeObserver){const ro=new ResizeObserver(hs);ro.observe($("op_tk"));ro.observe($("op_lst"))}
-  {const L=$("op_lst"),g=$("op_grab"),W=()=>$("v_operar").clientHeight,MIN=74;
-   let f=parseFloat(LS.get("op_shf"));if(!(f>=.2&&f<=.92))f=.34;let oc=LS.get("op_shc")==="1",d=null;
-   const aplicar=()=>{L.classList.remove("s1","s2");L.classList.toggle("s0",oc);L.style.height=oc?"":Math.round(W()*f)+"px";$("op_hide").classList.toggle("abajo",oc);$("op_hide").setAttribute("aria-label",oc?"Show panel":"Hide panel")};
-   const guardar=()=>{LS.set("op_shf",String(f));LS.set("op_shc",oc?"1":"0")};
-   S.sheet=i=>{oc=i===0;guardar();aplicar()};aplicar();addEventListener("resize",aplicar);
-   $("op_hide").onclick=()=>{oc=!oc;guardar();aplicar()};
-   g.addEventListener("pointerdown",e=>{d={y:e.clientY,h:L.offsetHeight,m:false};try{g.setPointerCapture(e.pointerId)}catch(z){}L.classList.add("arr")});
-   g.addEventListener("pointermove",e=>{if(!d)return;const dy=d.y-e.clientY;if(!d.m&&Math.abs(dy)>4){d.m=true;L.classList.remove("s0")}
-     if(d.m)L.style.height=Math.max(MIN,Math.min(W()*.92,d.h+dy))+"px"});
-   const fin=()=>{if(!d)return;const m=d.m,h=L.offsetHeight;d=null;L.classList.remove("arr");
-     if(!m){oc=!oc;guardar();aplicar();return}
-     if(h<MIN+36)oc=true;else{oc=false;f=Math.min(.92,h/W())}guardar();aplicar()};
-   g.addEventListener("pointerup",fin);g.addEventListener("pointercancel",fin)}
+  {const L=$("op_lst");let oc=true;   // barra fija abajo; al tocarla se abre a pantalla completa (sin arrastrar ni deslizar)
+   const aplicar=()=>{L.classList.toggle("s0",oc);L.classList.toggle("full",!oc);L.style.height="";$("op_hide").setAttribute("aria-label",oc?"Open positions":"Back to chart")};
+   S.sheet=i=>{oc=i===0;aplicar()};aplicar();
+   $("op_hide").onclick=()=>S.sheet(0);$("op_tot").onclick=()=>{if(oc)S.sheet(1)};$("op_grab").onclick=()=>S.sheet(1)}
   $("op_fs").onclick=()=>{const on=!document.body.classList.contains("opfull");document.body.classList.toggle("opfull",on);$("op_fs").setAttribute("aria-pressed",on);setTimeout(()=>{medir();hs();dispatchEvent(new Event("resize"))},60)};
   $("op_posb").onclick=()=>{$("op_lst").classList.toggle("abierta")};$("op_lst_x").onclick=()=>$("op_lst").classList.remove("abierta");
 }
