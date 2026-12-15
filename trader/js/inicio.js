@@ -11,7 +11,7 @@
   const cab = dom("header", null, "inicio-cab");
   cab.append(dom("h1", "Mis cuentas"), fecha);
   const seccionBots = dom("section", null, "inicio-bots");
-  seccionBots.append(dom("h2", "Bots"), grupos);
+  seccionBots.append(grupos);
   const pestanas = dom("div", null, "inicio-pestanas"); pestanas.setAttribute("role", "tablist"); pestanas.setAttribute("aria-label", "Cuenta");
   const guardada = (() => { try { return localStorage.getItem("vector_inicio_cuenta"); } catch { return null; } })();
   let sel = ["fp", "10k"].includes(guardada) ? guardada : "fp";
@@ -221,103 +221,84 @@
     avisos.replaceChildren(dom("h2", "Avisos"), lista);
   }
 
-  function confirmarCambio(id, n) {
-    const d = cuentas[id];
-    if (!d || !vigente(id) || !nombres(d).includes(n) || enviados.has(llave(id, n))) return;
-    const reanudar = pausado(d, n);
-    const accion = reanudar ? "reanudar" : "pausar";
-    const verbo = reanudar ? "Reanudar" : "Pausar";
-    const cuerpo = dom("div", null, "hoja-cuerpo inicio-confirmacion");
-    cuerpo.append(dom("b", ACC[id]), dom("p", reanudar ? "El bot podrá volver a abrir operaciones." : "El bot dejará de abrir operaciones. Las posiciones abiertas siguen como están."));
-    const requierePin = !!d.pin_requerido;
-    let pin;
-    if (requierePin) {
-      const label = dom("label", "PIN del panel"); pin = dom("input");
-      pin.type = "password"; pin.autocomplete = "off";
-      label.append(pin); cuerpo.append(label);
-    }
-    const error = dom("p", null, "validation"); error.setAttribute("role", "alert"); error.hidden = true; cuerpo.append(error);
-    const pie = dom("footer", null, "hoja-pie");
-    const cancelar = dom("button", "Cancelar", "sec"), aceptar = dom("button", verbo, "primary");
-    pie.append(cancelar, aceptar);
-    const m = modal({ titulo: verbo + " " + n, clase: "chica", cuerpo, pie, alCerrar: () => { if (pin) pin.value = ""; } });
-    cancelar.onclick = m.cerrar;
-    m.confirm = async () => {
-      if (m.enviando || aceptar.disabled) return;
-      const actual = cuentas[id];
-      if (!actual || !vigente(id) || !nombres(actual).includes(n) || pausado(actual, n) !== reanudar || !!actual.pin_requerido !== requierePin) {
-        error.textContent = "El estado cambió. Cerrá y revisá la cuenta."; error.hidden = false; aceptar.disabled = true; return;
+  /* Estrategias (como el panel de bots): nombre, estado, mercados y riesgo, operación abierta y resultado acumulado. Solo lectura. */
+  const catalogo = {};   // id -> { bots: {nombre: {mercados, riesgo}}, t }
+  function pedirCatalogo(id) {
+    const c = catalogo[id] ??= { bots: {}, t: 0, pidiendo: false };
+    if (c.pidiendo || Date.now() - c.t < 300000) return;
+    c.pidiendo = true;
+    panelApi.get("bots.json", id).then(r => {
+      for (const b of r.bots || []) {
+        const g = b.graficos || [];
+        c.bots[nombreActual(b.nombre)] = { mercados: [...new Set(g.flatMap(x => x.mercados || [x.sim]))], riesgos: g.map(x => ({ sim: x.sim, riesgo: x.riesgo })) };
       }
-      if (requierePin && !pin.value) { error.textContent = "Ingresá el PIN del panel."; error.hidden = false; pin.focus(); return; }
-      const pedido = { accion, bot: n, bots: [n], cerrar: false };
-      if (pin) { pedido.pin = pin.value; pin.value = ""; }
-      m.enviando = true; aceptar.disabled = cancelar.disabled = true; error.hidden = true;
-      try {
-        await panelApi.post("control", id, pedido);
-        // Un sondeo iniciado antes del POST puede traer todavía el estado anterior.
-        enviados.set(llave(id, n), { pausa: !reanudar, hasta: Date.now() + 12000 });
-        pintarBots(id);
-        m.enviando = false; m.cerrar();
-        toast(reanudar ? "Reanudación solicitada." : "Pausa solicitada.");
-        V.terminal.actualizarCuentas();
-      } catch (e) {
-        error.textContent = e.status === 403 ? "El PIN es incorrecto." : e.status === 429 ? "Esperá 15 minutos antes de volver a ingresar el PIN." :
-          e.sinConfirmar ? "Sin confirmación del servidor. Revisá el estado del bot." : e.message;
-        error.hidden = false;
-        aceptar.disabled = !!e.sinConfirmar || e.status === 429;
-      } finally { m.enviando = false; cancelar.disabled = false; }
-    };
-    aceptar.onclick = m.confirm;
+      c.t = Date.now(); c.pidiendo = false; if (cuentas[id]) pintarBots(id);
+    }).catch(() => { c.t = Date.now() - 240000; c.pidiendo = false; });
   }
-
-  function pintarBots(id) {
-    const d = cuentas[id], bots = nombres(d);
-    if (!listas.has(id)) {
-      const grupo = dom("section", null, "inicio-grupo");
-      grupo.dataset.cuenta = id;
-      const lista = dom("div"), sin = dom("p", null, "inicio-sin");
-      grupo.append(dom("h3", ACC[id]), lista, sin); grupos.append(grupo);
-      listas.set(id, { lista, sin, filas: new Map() });
-    }
-    const { lista, sin, filas } = listas.get(id);
-    sin.hidden = !!bots.length;
-    sin.textContent = d && vigente(id) ? "Sin bots en esta cuenta." : "Sin datos de los bots.";
-    for (const [n, fila] of filas) if (!bots.includes(n)) { fila.el.remove(); filas.delete(n); }
+  const iniciales = n => n.split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
+  const svgNS = "http://www.w3.org/2000/svg";
+  function spark(valores) {
+    const v = (valores || []).filter(conocido);
+    if (v.length < 2) return null;
+    const min = Math.min(0, ...v), max = Math.max(0, ...v), W = 300, H = 56, y = x => H - 4 - (x - min) / ((max - min) || 1) * (H - 8);
+    const pts = v.map((x, i) => [i / (v.length - 1) * W, y(x)]);
+    const svg = document.createElementNS(svgNS, "svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("preserveAspectRatio", "none"); svg.classList.add("est-spark", v.at(-1) >= 0 ? "pos" : "neg");
+    const linea = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+    const area = document.createElementNS(svgNS, "path"); area.setAttribute("d", linea + ` L${W} ${H} L0 ${H} Z`); area.setAttribute("class", "area");
+    const l = document.createElementNS(svgNS, "path"); l.setAttribute("d", linea); l.setAttribute("class", "linea");
+    svg.append(area, l); return svg;
+  }
+  const hora = t => conocido(t) ? new Date((t + SHIFT) * 1000).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) : "";
+  function caja(titulo, valor) { const c = dom("div", null, "est-dato"); c.append(dom("span", titulo), dom("b", valor)); return c; }
+  function pintarBots() {
+    const id = sel, d = cuentas[id], bots = nombres(d);
+    grupos.replaceChildren();
+    pedirCatalogo(id);
+    const encab = dom("h2", "Estrategias"); grupos.append(encab);
+    if (!bots.length) { grupos.append(dom("p", d && vigente(id) ? "Sin estrategias en esta cuenta." : "Sin datos de las estrategias.", "inicio-sin")); return; }
+    const info = catalogo[id]?.bots || {}, lista = dom("div", null, "est-lista"); grupos.append(lista);
     for (const n of bots) {
-      if (!filas.has(n)) {
-        const fila = dom("div", null, "inicio-bot"), detalle = dom("div"), estado = dom("small");
-        detalle.append(dom("b", n), estado);
-        const boton = dom("button", null, "inicio-interruptor"); boton.type = "button";
-        boton.setAttribute("role", "switch"); boton.dataset.bot = n;
-        boton.onclick = () => confirmarCambio(id, n);
-        boton.append(dom("i")); fila.append(detalle, boton); lista.append(fila);
-        filas.set(n, { el: fila, estado, boton });
+      const bd = (d.bots || []).find(b => nombreActual(b.nombre) === n) || {}, cat = info[n];
+      const hist = (d.historial || []).filter(h => nombreActual(h.bot) === n);
+      const gan = hist.filter(h => h.neto > 0), per = hist.filter(h => h.neto < 0);
+      const sumG = gan.reduce((s, h) => s + h.neto, 0), sumP = -per.reduce((s, h) => s + h.neto, 0);
+      const tarjeta = dom("article", null, "est-card"); tarjeta.dataset.bot = n;
+      const cab3 = dom("header", null, "est-card-cab"), av = dom("span", iniciales(n), "est-av"), tit = dom("div", null, "est-medio");
+      const p = pausado(d, n), chip = dom("span", null, "est-chip " + (p ? "pausa" : "on")); chip.append(dom("i"), document.createTextNode(p ? "Pausado" : "Activo"));
+      const t1 = dom("div", null, "est-titulo"); t1.append(dom("b", n), chip); tit.append(t1);
+      const riesgos = cat?.riesgos || [], mismos = riesgos.length && riesgos.every(r => r.riesgo === riesgos[0].riesgo);
+      const sub = cat ? (mismos ? cat.mercados.join(" · ") + " · " + nf(2).format(riesgos[0].riesgo) + " % de riesgo" : riesgos.map(r => nf(2).format(r.riesgo) + " % " + r.sim).join(" · ") + " de riesgo") : "";
+      if (sub) tit.append(dom("span", sub, "est-sub"));
+      cab3.append(av, tit); tarjeta.append(cab3);
+      const total = Number(bd.cerrado), pnl = dom("div", null, "est-pnl");
+      pnl.append(dom("span", "Resultado acumulado"), dom("b", dinero(total, true), signo(total))); tarjeta.append(pnl);
+      const sp = spark(bd.spark); if (sp) tarjeta.append(sp);
+      const datos = dom("div", null, "est-datos");
+      datos.append(caja("Operaciones", String(bd.ops ?? hist.length)), caja("Aciertos", hist.length ? Math.round(100 * gan.length / hist.length) + " %" : "—"), caja("Factor de ganancia", sumP > 0 ? nf(2).format(sumG / sumP) : sumG > 0 ? "∞" : "—"), caja("Abiertas", String(bd.abiertas ?? 0)));
+      tarjeta.append(datos);
+      for (const x of (d.posiciones || []).filter(x => nombreActual(x.bot) === n)) {
+        const l = dom("div", null, "est-abierta"), g = Number(x.gan ?? x.profit);
+        l.append(document.createTextNode("Abierta ahora: " + (x.sim ?? x.symbol) + " " + (x.lado ?? x.side) + " "), dom("b", dinero(g, true), signo(g))); tarjeta.append(l);
       }
-      const { estado, boton } = filas.get(n);
-      const k = llave(id, n), pausa = pausado(d, n), enviado = enviados.get(k);
-      if (enviado && (pausa === enviado.pausa || Date.now() >= enviado.hasta)) enviados.delete(k);
-      const esperando = enviados.has(k), solicitado = esperando ? enviado.pausa : pausa;
-      const visto = d.pausa_bots?.[n] ?? (n === "Williams Ruptura" ? d.pausa_bots?.["Williams Nasdaq"] : undefined);
-      const pendiente = esperando || (visto != null ? solicitado !== (visto > 0) : solicitado);
-      let texto = solicitado ? "Pausado" : "Activo";
-      if (pendiente) texto = solicitado ? "Pausa solicitada" : "Reanudación solicitada";
-      else if (!solicitado && (d.algo_terminal === false || d.algo_cuenta === false)) texto = "Automatización apagada";
-      if (!vigente(id)) texto = "Sin actualizar";
-      else if (d.conectado === false) texto += " · Sin conexión";
-      estado.textContent = texto;
-      boton.setAttribute("aria-checked", String(!solicitado));
-      boton.setAttribute("aria-label", (solicitado ? "Reanudar " : "Pausar ") + n + " en " + ACC[id]);
-      boton.disabled = !vigente(id) || esperando;
+      tarjeta.append(dom("h4", "Últimas operaciones"));
+      const ult = [...hist].sort((a, b) => b.ci - a.ci).slice(0, 3);
+      if (!ult.length) tarjeta.append(dom("p", "Todavía no cerró operaciones.", "inicio-sin"));
+      for (const h of ult) {
+        const f = dom("div", null, "est-op"), izq = dom("div"), compra = h.lado === "compra";
+        const l1 = dom("div", null, "est-op-t"); l1.append(dom("b", h.sim), dom("span", compra ? "Compra" : "Venta", "est-lado " + (compra ? "c" : "v")));
+        izq.append(l1, dom("small", hora(h.ci) + " (Argentina)"));
+        f.append(izq, dom("b", dinero(h.neto, true), "est-neto " + signo(h.neto))); tarjeta.append(f);
+      }
+      lista.append(tarjeta);
     }
   }
-
   function pintar(datos, ready) {
     cuentas = datos; vigente = ready;
     fecha.textContent = fechaAR.format(Date.now());
     resumenes.replaceChildren(tarjeta(sel));
     for (const b of pestanas.children) { const on = b.dataset.pestana === sel; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
     pintarAvisos();
-    IDS.forEach(pintarBots);
+    pintarBots();
   }
   V.inicio = { pintar };
   pintar({}, () => false);

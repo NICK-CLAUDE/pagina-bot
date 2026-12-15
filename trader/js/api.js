@@ -6,7 +6,7 @@
   const copia = "https://nick-claude.github.io/pagina-bot/panel/tunel.txt";
   const leer = nombre => { try { return localStorage.getItem(nombre) || ""; } catch { return ""; } };
   const guardar = (nombre, valor) => { try { localStorage.setItem(nombre, valor); } catch {} };
-  const RUTAS = /^(?:control|estado\.json|velas_(?:M3|M5|M15|H1|H4|D1)\.json|api\/(?:cuentas_manual|pendientes|operar|pendiente|simbolos|velas|journal|journal_nota)|api\/journal_img\/[^/?#]+)$/;
+  const RUTAS = /^(?:control|bots\.json|estado\.json|velas_(?:M3|M5|M15|H1|H4|D1)\.json|api\/(?:cuentas_manual|pendientes|operar|pendiente|simbolos|velas|journal|journal_nota)|api\/journal_img\/[^/?#]+)$/;
 
   function tunelValido(valor) {
     const url = valor.trim().replace(/\/$/, "");
