@@ -17,7 +17,7 @@
 <style>
 /* Diseño v3 (2026-10-16): tema oscuro de app de trading, primero para el celular; desde 900 px, menú lateral */
 :root{--bg:#0b0e11;--card:#14181f;--card2:#1a1f27;--raise:#202631;--ln:#252c37;--ln2:#1c222b;
-  --tx:#eaecef;--tx2:#b7bdc6;--mut:#848e9c;--mut2:#5e6673;
+  --tx:#eaecef;--tx2:#b7bdc6;--mut:#848e9c;--mut2:#7a8391;
   --pri:#4f8cff;--prib:rgba(79,140,255,.14);--verde:#2ebd85;--verdeb:rgba(46,189,133,.13);--rojo:#f6465d;--rojob:rgba(246,70,93,.13);--amb:#f0b90b;--ambb:rgba(240,185,11,.13);
   --r:16px;--sb:env(safe-area-inset-bottom);--st:env(safe-area-inset-top)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -451,8 +451,10 @@ svg.hero-gr{height:132px;margin:14px 0 2px}
 #c_ops .toque{display:none}
 @media(min-width:900px){
  .ovg{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"av av" "hero obj" "hero ops" "bots ops" "ch ch";grid-template-rows:auto auto 1fr auto auto;gap:16px 18px}
+ #ch_l{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;align-items:start}#ch_l .nota{grid-column:1/-1}.ch-g+.ch-g .fbl{margin-top:0!important}
  .ovg>#c_chances{grid-area:ch}.ovg>#c_avisos{grid-area:av}.ovg>.hero{grid-area:hero}.ovg>.c-obj{grid-area:obj}.ovg>#c_ops{grid-area:ops}.ovg>.c-bots{grid-area:bots}
  svg.hero-gr{height:200px}.eqv{font-size:46px}
+ @media(max-width:1199px){.ovg{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
 }
 .mini small,.tag,.ld,.grp,.cmpr.hd,.sub,.est,.cal .dn,.pos-c div,.hst em,.av em,.tot small,.mk-c{font-size:12px}
 .side>button{font-size:11.5px}
@@ -2778,9 +2780,9 @@ let CHT=0;async function cargarChances(){
   if(Date.now()-CHT<600000)return;CHT=Date.now();
   try{const d=await (await api("/chances")).json();if(!d.escaleras)return;
     const fila=(a,b,c)=>`<div style="padding:10px 0;border-top:1px solid var(--ln2)"><div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline"><b style="font-size:14px">${a}</b><span class="num" style="white-space:nowrap">${b}</span></div>${c?`<div class="mut" style="font-size:12px;margin-top:2px">${c}</div>`:""}</div>`;   // 3/12: renglón simple (la grilla .obj espera un ícono y en el celular apretaba el nombre)
-    $("ch_l").innerHTML='<div class="fbl">Risk ladder (whole portfolio)</div>'+d.escaleras.map(x=>fila(x.nombre,`<b>${x.pasa}%</b> pass · ${x.dias} d`,`fails ${x.falla}%${x.nota?" · "+x.nota:""}`)).join("")
-      +'<div class="fbl" style="margin-top:10px">Without each bot (today&#39;s ladder)</div>'+d.bots.map(x=>fila(x.nombre,`${x.sin}% · ${x.sin_dias} d`,x.aporta>0?`adds ${x.aporta} pts`:x.aporta<0?`removing it: ${-x.aporta} pts more passes but ${x.sin_dias-x.dias_hoy} days slower`:"no change")).join("")
-      +`<p class="nota">${d.nota}</p>`;
+    $("ch_l").innerHTML='<div class="ch-g"><div class="fbl">Risk ladder (whole portfolio)</div>'+d.escaleras.map(x=>fila(x.nombre,`<b>${x.pasa}%</b> pass · ${x.dias} d`,`fails ${x.falla}%${x.nota?" · "+x.nota:""}`)).join("")
+      +'</div><div class="ch-g"><div class="fbl">Without each bot (today&#39;s ladder)</div>'+d.bots.map(x=>fila(x.nombre,`${x.sin}% · ${x.sin_dias} d`,x.aporta>0?`adds ${x.aporta} pts`:x.aporta<0?`removing it: ${-x.aporta} pts more passes but ${x.sin_dias-x.dias_hoy} days slower`:"no change")).join("")
+      +`</div><p class="nota">${d.nota}</p>`;
     $("ch_f").textContent=d.fecha;$("c_chances").hidden=false;
     const e=d.escaleras.find(x=>x.nota==="loaded")||d.escaleras[0],kp=(b,s)=>`<div class="kpi"><b>${b}</b><small>${s}</small></div>`;   // 3/12: resumen de Strategies = la escalera cargada
     $("bs_t").textContent=e.arranques+" simulated challenges · "+d.fecha.slice(0,10);
