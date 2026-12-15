@@ -94,6 +94,8 @@ window.V = window.V || {};
   if (!TFS.includes(tf)) tf = "M15";
   let favoritos = leer("vector_fav", ["EURUSD", "XAUUSD", "BTCUSD"]);
   let indCfg = { ...JSON.parse(JSON.stringify(V.IND_DEF)), ...leer("vector_ind", {}) };
+  // 15/12: vuelve a prender una vez EMA 200 + nube y Predictive Ranges (en el celu del usuario habían quedado apagados).
+  if (!leer("vector_ind_v2", false)) { for (const k of ["nube", "pr"]) indCfg[k] = { ...indCfg[k], on: true }; guardar("vector_ind", indCfg); guardar("vector_ind_v2", true); }
   let bars = [], dig = 5, precision = 5, bid = NaN, ask = NaN, hover = null;
   let draft = null, sending = false, polling = false, marketStamp = 0, lastError = "", lastFeed = "";
   let positions = [], tab = "posiciones", tokenV = 0, viejo = false, lastNotice = "";
