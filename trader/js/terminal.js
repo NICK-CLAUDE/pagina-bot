@@ -892,7 +892,7 @@ window.V = window.V || {};
     if (pila.some(m => m.ind)) return;
     const cuerpo = dom("div", null, "hoja-cuerpo ind-lista");
     const m = modal({ titulo: "Indicadores", clase: "media", cuerpo }); m.ind = true;
-    let grupo = "", estiloAbierto = "";
+    let grupo = "";
     function pintar() {
       cuerpo.replaceChildren();
       grupo = "";
@@ -913,29 +913,6 @@ window.V = window.V || {};
             l.append(i); ps.append(l);
           }
           fila.append(ps);
-        }
-        if (c.on && V.ESTILO[def.id]) {
-          const abierto = estiloAbierto === def.id, bt = dom("button", abierto ? "Ocultar estilo" : "Estilo: color, opacidad…", "sec estilo-bt");
-          bt.type = "button"; bt.onclick = () => { estiloAbierto = abierto ? "" : def.id; pintar(); };
-          fila.append(bt);
-          if (abierto) {
-            const caja = dom("div", null, "estilo-caja"), guardarEst = (k, v) => { c.est = { ...(c.est || {}), [k]: v }; guardarInd(); ind.cambio(indCfg, def.id); leyenda(); };
-            for (const it of V.ESTILO[def.id]) {
-              const l = dom("label", null, "estilo-fila"), val = c.est?.[it.k] ?? it.def;
-              l.append(dom("span", it.etq));
-              const i = dom("input"); i.setAttribute("aria-label", def.nombre + " " + it.etq);
-              if (it.tipo === "color") { i.type = "color"; i.value = val; i.onchange = () => guardarEst(it.k, i.value); l.append(i); }
-              else {
-                i.type = "range"; const v = dom("b", it.tipo === "op" ? Math.round(val * 100) + " %" : String(val));
-                if (it.tipo === "op") { i.min = 0; i.max = 100; i.step = 1; i.value = Math.round(val * 100); i.oninput = () => v.textContent = i.value + " %"; i.onchange = () => guardarEst(it.k, Number(i.value) / 100); }
-                else { i.min = 1; i.max = 4; i.step = 0.5; i.value = val; i.oninput = () => v.textContent = i.value; i.onchange = () => guardarEst(it.k, Number(i.value)); }
-                l.append(i, v);
-              }
-              caja.append(l);
-            }
-            const rs = dom("button", "Restaurar estilo", "sec"); rs.type = "button"; rs.onclick = () => { delete c.est; guardarInd(); ind.cambio(indCfg, def.id); leyenda(); pintar(); };
-            caja.append(rs); fila.append(caja);
-          }
         }
         cuerpo.append(fila);
       }

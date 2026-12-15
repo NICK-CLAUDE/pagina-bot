@@ -3,7 +3,7 @@ window.V = window.V || {};
 (() => {
   "use strict";
   const LW = LightweightCharts;
-  const VERDE = "#2ebd85", ROJO = "#f6465d";
+  const VERDE = "#089981", ROJO = "#f23645";
   const rgba = (c, a) => c.replace(")", `,${a})`).replace("rgb(", "rgba(");
 
   V.CATALOGO = [
@@ -24,20 +24,7 @@ window.V = window.V || {};
     bb: { on: false, len: 20, mult: 2 }, vwap: { on: false }, st: { on: false, len: 10, mult: 3 }, vol: { on: false },
     rsi: { on: false, len: 14 }, macd: { on: false, f: 12, s: 26, g: 9 }, atr: { on: false, len: 14 }
   };
-  /* Estilo que se puede cambiar desde Indicadores (tipo: color | op = opacidad | ancho = grosor). */
-  const COL = (k, etq, def) => ({ k, etq, tipo: "color", def }), OP = (def, etq = "Opacidad") => ({ k: "op", etq, tipo: "op", def }), AN = (def) => ({ k: "ancho", etq: "Grosor", tipo: "ancho", def });
-  V.ESTILO = {
-    nube: [COL("up", "Color arriba", "#2ebd85"), COL("dn", "Color abajo", "#f6465d"), OP(0.13, "Opacidad de la nube"), AN(2)],
-    pr: [COL("r", "Resistencias R1 / R2", "#f23645"), COL("s", "Soportes S1 / S2", "#089981"), COL("avg", "Línea del medio", "#8fa0bd"), OP(0.09, "Opacidad de las zonas"), AN(1.5)],
-    ema: [COL("color", "Color", "#f5a623"), AN(1.5)], sma: [COL("color", "Color", "#5b9cf6"), AN(1.5)],
-    bb: [COL("color", "Bandas", "#5b9cf6"), COL("med", "Media", "#e0a030"), OP(0.08, "Opacidad del relleno"), AN(1)],
-    vwap: [COL("color", "Color", "#ff7ab6"), AN(1.5)],
-    st: [COL("up", "Color subiendo", "#2ebd85"), COL("dn", "Color bajando", "#f6465d"), AN(2)],
-    vol: [COL("up", "Vela alcista", "#2ebd85"), COL("dn", "Vela bajista", "#f6465d"), OP(0.55)],
-    rsi: [COL("color", "Color", "#b28cff"), AN(1.5)],
-    macd: [COL("m", "Línea MACD", "#5b9cf6"), COL("s", "Señal", "#e0a030"), COL("up", "Histograma +", "#2ebd85"), COL("dn", "Histograma −", "#f6465d"), OP(0.7, "Opacidad del histograma"), AN(1.5)],
-    atr: [COL("color", "Color", "#4dd0e1"), AN(1.5)]
-  };  const OSC = ["vol", "rsi", "macd", "atr"];
+  const OSC = ["vol", "rsi", "macd", "atr"];
 
   class Relleno {
     constructor(g) { this.g = g; this.items = new Map(); this.p = null; }
@@ -105,67 +92,60 @@ window.V = window.V || {};
       return out;
     };
 
-    /* Estilo editable (color, opacidad, grosor): cfg[id].est[clave] pisa el valor por defecto de V.ESTILO. */
-    const E = (c, id, k) => c?.est?.[k] ?? V.ESTILO[id].find(x => x.k === k).def;
-    const ha = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
-
     /* Cada indicador define cómo se crea y cómo se calcula. */
     const DEF = {
       nube: {
-        crear: c => ({ ema: linea({ lineWidth: E(c, "nube", "ancho") }) }),
+        crear: c => ({ ema: linea({ lineWidth: 2 }) }),
         calc: (b, c) => {
-          const ema = V.ind.ema(V.ind.cierres(b), c.len), o4 = V.ind.ohlc4(b), up = E(c, "nube", "up"), dn = E(c, "nube", "dn"), op = E(c, "nube", "op");
-          rel.poner("nube", { a: o4, b: ema, up: ha(up, op), dn: ha(dn, op) });
-          return { ema: { arr: ema, col: ema.map((e, i) => e == null ? null : o4[i] >= e ? up : dn) } };
+          const ema = V.ind.ema(V.ind.cierres(b), c.len), o4 = V.ind.ohlc4(b);
+          rel.poner("nube", { a: o4, b: ema, up: "rgba(8,153,129,.13)", dn: "rgba(242,54,69,.13)" });
+          return { ema: { arr: ema, col: ema.map((e, i) => e == null ? null : o4[i] >= e ? VERDE : ROJO) } };
         }
       },
       pr: {
-        crear: c => {
-          const r = E(c, "pr", "r"), s = E(c, "pr", "s"), w = E(c, "pr", "ancho");
-          return {
-            r2: linea({ color: ha(r, .9), lineWidth: w }), r1: linea({ color: ha(r, .7), lineWidth: w, lineStyle: LW.LineStyle.Dashed }),
-            avg: linea({ color: E(c, "pr", "avg"), lineWidth: w, lineStyle: LW.LineStyle.Dotted }),
-            s1: linea({ color: ha(s, .75), lineWidth: w, lineStyle: LW.LineStyle.Dashed }), s2: linea({ color: ha(s, .95), lineWidth: w })
-          };
-        },
+        crear: () => ({
+          r2: linea({ color: rgba("rgb(242,54,69)", .9) }), r1: linea({ color: rgba("rgb(242,54,69)", .7), lineStyle: LW.LineStyle.Dashed }),
+          avg: linea({ color: "#8fa0bd", lineStyle: LW.LineStyle.Dotted }),
+          s1: linea({ color: rgba("rgb(8,153,129)", .75), lineStyle: LW.LineStyle.Dashed }), s2: linea({ color: rgba("rgb(8,153,129)", .95) })
+        }),
         calc: (b, c) => {
-          const r = V.ind.predictivos(b, c.len, c.mult), op = E(c, "pr", "op");
-          rel.poner("pr_r", { a: r.r2, b: r.r1, up: ha(E(c, "pr", "r"), op) });
-          rel.poner("pr_s", { a: r.s1, b: r.s2, up: ha(E(c, "pr", "s"), op) });
+          const r = V.ind.predictivos(b, c.len, c.mult);
+          rel.poner("pr_r", { a: r.r2, b: r.r1, up: "rgba(242,54,69,.09)" });
+          rel.poner("pr_s", { a: r.s1, b: r.s2, up: "rgba(8,153,129,.09)" });
           return { r2: { arr: r.r2 }, r1: { arr: r.r1 }, avg: { arr: r.avg }, s1: { arr: r.s1 }, s2: { arr: r.s2 } };
         },
         limpiar: () => { rel.poner("pr_r"); rel.poner("pr_s"); },
         paso: true
       },
-      ema: { crear: c => ({ l: linea({ color: E(c, "ema", "color"), lineWidth: E(c, "ema", "ancho") }) }), calc: (b, c) => ({ l: { arr: V.ind.ema(V.ind.cierres(b), c.len) } }) },
-      sma: { crear: c => ({ l: linea({ color: E(c, "sma", "color"), lineWidth: E(c, "sma", "ancho") }) }), calc: (b, c) => ({ l: { arr: V.ind.sma(V.ind.cierres(b), c.len) } }) },
+      ema: { crear: () => ({ l: linea({ color: "#f5a623" }) }), calc: (b, c) => ({ l: { arr: V.ind.ema(V.ind.cierres(b), c.len) } }) },
+      sma: { crear: () => ({ l: linea({ color: "#5b9cf6" }) }), calc: (b, c) => ({ l: { arr: V.ind.sma(V.ind.cierres(b), c.len) } }) },
       bb: {
-        crear: c => { const w = E(c, "bb", "ancho"), col = E(c, "bb", "color"); return { up: linea({ color: col, lineWidth: w }), m: linea({ color: E(c, "bb", "med"), lineWidth: w, lineStyle: LW.LineStyle.Dashed }), lo: linea({ color: col, lineWidth: w }) }; },
+        crear: () => ({ up: linea({ color: "#5b9cf6", lineWidth: 1 }), m: linea({ color: "#e0a030", lineWidth: 1, lineStyle: LW.LineStyle.Dashed }), lo: linea({ color: "#5b9cf6", lineWidth: 1 }) }),
         calc: (b, c) => {
           const r = V.ind.bollinger(V.ind.cierres(b), c.len, c.mult);
-          rel.poner("bb", { a: r.up, b: r.lo, up: ha(E(c, "bb", "color"), E(c, "bb", "op")) });
+          rel.poner("bb", { a: r.up, b: r.lo, up: "rgba(91,156,246,.08)" });
           return { up: { arr: r.up }, m: { arr: r.basis }, lo: { arr: r.lo } };
         },
         limpiar: () => rel.poner("bb")
       },
-      vwap: { crear: c => ({ l: linea({ color: E(c, "vwap", "color"), lineWidth: E(c, "vwap", "ancho") }) }), calc: b => ({ l: { arr: V.ind.vwap(b) } }) },
+      vwap: { crear: () => ({ l: linea({ color: "#ff7ab6" }) }), calc: b => ({ l: { arr: V.ind.vwap(b) } }) },
       st: {
-        crear: c => ({ l: linea({ lineWidth: E(c, "st", "ancho") }) }),
+        crear: () => ({ l: linea({ lineWidth: 2 }) }),
         calc: (b, c) => {
-          const r = V.ind.supertrend(b, c.len, c.mult), up = E(c, "st", "up"), dn = E(c, "st", "dn");
-          return { l: { arr: r.linea, col: r.dir.map(d => d === 1 ? up : dn) } };
+          const r = V.ind.supertrend(b, c.len, c.mult);
+          return { l: { arr: r.linea, col: r.dir.map(d => d === 1 ? VERDE : ROJO) } };
         }
       },
       vol: {
         panel: "Volumen",
         crear: () => ({ h: g.chart.addHistogramSeries(osc("vol", { priceFormat: { type: "volume" } })) }),
-        calc: (b, c) => { const up = ha(E(c, "vol", "up"), E(c, "vol", "op")), dn = ha(E(c, "vol", "dn"), E(c, "vol", "op")); return { h: { arr: b.map(x => x[5] || 0), col: b.map(x => x[4] >= x[1] ? up : dn) } }; },
+        calc: b => ({ h: { arr: b.map(x => x[5] || 0), col: b.map(x => x[4] >= x[1] ? "rgba(8,153,129,.55)" : "rgba(242,54,69,.55)") } }),
         valor: b => nf.format(b.at(-1)?.[5] || 0)
       },
       rsi: {
         panel: c => "RSI " + c.len,
-        crear: c => {
-          const s = g.chart.addLineSeries(osc("rsi", { color: E(c, "rsi", "color"), lineWidth: E(c, "rsi", "ancho"), crosshairMarkerVisible: false, autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) }));
+        crear: () => {
+          const s = g.chart.addLineSeries(osc("rsi", { color: "#b28cff", lineWidth: 1.5, crosshairMarkerVisible: false, autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) }));
           [30, 70].forEach(p => s.createPriceLine({ price: p, color: "#4a5265", lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: false }));
           return { l: s };
         },
@@ -174,24 +154,25 @@ window.V = window.V || {};
       },
       macd: {
         panel: c => `MACD ${c.f} ${c.s} ${c.g}`,
-        crear: c => ({
+        crear: () => ({
           h: g.chart.addHistogramSeries(osc("macd")),
-          m: g.chart.addLineSeries(osc("macd", { color: E(c, "macd", "m"), lineWidth: E(c, "macd", "ancho"), crosshairMarkerVisible: false })),
-          s: g.chart.addLineSeries(osc("macd", { color: E(c, "macd", "s"), lineWidth: E(c, "macd", "ancho"), crosshairMarkerVisible: false }))
+          m: g.chart.addLineSeries(osc("macd", { color: "#5b9cf6", lineWidth: 1.5, crosshairMarkerVisible: false })),
+          s: g.chart.addLineSeries(osc("macd", { color: "#e0a030", lineWidth: 1.5, crosshairMarkerVisible: false }))
         }),
         calc: (b, c) => {
-          const r = V.ind.macd(V.ind.cierres(b), c.f, c.s, c.g), up = ha(E(c, "macd", "up"), E(c, "macd", "op")), dn = ha(E(c, "macd", "dn"), E(c, "macd", "op"));
-          return { h: { arr: r.hist, col: r.hist.map(v => v == null ? null : v >= 0 ? up : dn) }, m: { arr: r.macd }, s: { arr: r.senal } };
+          const r = V.ind.macd(V.ind.cierres(b), c.f, c.s, c.g);
+          return { h: { arr: r.hist, col: r.hist.map(v => v == null ? null : v >= 0 ? "rgba(8,153,129,.7)" : "rgba(242,54,69,.7)") }, m: { arr: r.macd }, s: { arr: r.senal } };
         },
         valor: (b, c, r) => nf.format(Math.round((r.m.arr.at(-1) ?? 0) * 1e4) / 1e4)
       },
       atr: {
         panel: c => "ATR " + c.len,
-        crear: c => ({ l: g.chart.addLineSeries(osc("atr", { color: E(c, "atr", "color"), lineWidth: E(c, "atr", "ancho"), crosshairMarkerVisible: false })) }),
+        crear: () => ({ l: g.chart.addLineSeries(osc("atr", { color: "#4dd0e1", lineWidth: 1.5, crosshairMarkerVisible: false })) }),
         calc: (b, c) => ({ l: { arr: V.ind.atr(b, c.len) } }),
         valor: (b, c, r) => nf.format(Math.round((r.l.arr.at(-1) ?? 0) * 1e5) / 1e5)
       }
     };
+
     function crear(id) {
       const d = DEF[id], series = d.crear(cfg[id]);
       if (d.paso) for (const s of Object.values(series)) s.applyOptions({ lineType: LW.LineType.WithSteps });
