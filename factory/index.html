@@ -1851,7 +1851,7 @@ $("pc_bots").onclick=async()=>{const b=$("pc_bots");b.disabled=true;b.textConten
 $("nt_auto").onclick=()=>ponerFan("auto");$("nt_boost").onclick=()=>ponerFan("boost");
 $("panico").onclick=()=>pedirCambio("todos","pausar");
 // selector de cuenta: cambia a qué MT5 le pide todo la página (datos, velas y pausa) y borra lo bajado de la otra
-function pintarCuentas(){$("b_operar").hidden=CUENTA!=="10k";if(CUENTA!=="10k"&&VISTA==="operar")irA("resumen");document.querySelectorAll("#selc button").forEach(b=>{const on=b.dataset.c===CUENTA;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)})}
+function pintarCuentas(){$("b_operar").hidden=true;if(VISTA==="operar")irA("resumen");document.querySelectorAll("#selc button").forEach(b=>{const on=b.dataset.c===CUENTA;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)})}
 document.querySelectorAll("#selc button").forEach(b=>b.onclick=()=>{if(b.dataset.c===CUENTA)return;
   CUENTA=b.dataset.c;LS.set("panel_cuenta",CUENTA);pintarCuentas();
   GEN++;VELAS=null;TFDATA={};TFHORA={};ULTV=0;   // las velas se piden de nuevo a la otra cuenta

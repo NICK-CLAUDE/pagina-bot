@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#131722"><title>Vector · Terminal de trading</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%237ce2cf'/%3E%3Cpath d='m5 11 10 19h6L11 11zm13 0 6 12 8-17h-6l-3 7-1-2z' fill='%23121921'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 3v4m0 8v6m7-18v10m0 6v2m7-18v2m0 8v8"/><rect x="3" y="7" width="4" height="8" rx="1"/><rect x="10" y="13" width="4" height="6" rx="1"/><rect x="17" y="5" width="4" height="8" rx="1"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 17 13-11M9 6h9v9"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m5 7 13 11m-9 0h9V9"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-adjust" viewBox="0 0 24 24"><path d="M4 7h7m5 0h4M4 17h3m5 0h8"/><circle cx="13.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5zm0 5 9 5 9-5M3 17l9 5 9-5"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M5 18v-3m5 3v-7m5 7V8m5 10V4"/></symbol>
+</defs></svg>
+<header class="topbar"><div class="shell topinner">
+  <a class="brand" href="#terminal" aria-label="Vector, terminal"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#78dfcb"/><path d="m5 10 9 17h5l-9-17zm10 0 6 12L30 6h-6l-3 7-1-3z" fill="#102324"/></svg><b>Vector</b></a>
+  <nav aria-label="Secciones"><a class="navsel" href="#terminal"><svg><use href="#i-chart"/></svg>Terminal</a><a href="#actividad"><svg><use href="#i-activity"/></svg>Actividad</a></nav>
+  <div class="headright"><span id="modo" hidden>Simulador</span><span class="clock"><svg><use href="#i-clock"/></svg><time id="hora">—</time> <small>UTC−3</small></span></div>
+</div></header>
+<main class="shell" id="terminal">
+  <section class="intro"><div><div class="eyebrow"><span class="shortline"></span> OPERATIVA MANUAL</div><h1>Terminal de trading</h1></div>
+    <div class="stats"><div><span>Patrimonio seleccionado</span><strong id="capital">—</strong></div><div><span>Resultado abierto</span><strong id="pnl">—</strong></div></div>
+  </section>
+  <div class="workspace">
+    <section class="card market" aria-label="Gráfico de mercado">
+      <div class="instrument"><div class="inst-main"><span class="coin" id="coin" aria-hidden="true">€</span><div><div class="chooser"><select id="simbolo" aria-label="Símbolo"><option>Cargando</option></select><svg><use href="#i-chevron"/></svg></div><span id="instrumento">Mercado</span></div></div>
+        <div class="quote"><strong id="precio">—</strong><span id="variacion">—</span></div></div>
+      <div class="charttools"><div id="plazos" aria-label="Intervalo de velas"></div><button id="ajustar" class="subtle" title="Ajustar gráfico" aria-label="Ajustar gráfico"><svg><use href="#i-fit"/></svg></button></div>
+      <div class="chartbody"><div class="ohlc" id="ohlc" aria-label="Valores de la vela"></div><div id="chart"></div><p id="chartmsg" class="chartmsg">Cargando velas…</p></div>
+      <div class="chartfoot"><span class="status" id="estado" role="status">Conectando</span><a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener">TradingView Lightweight Charts ↗</a></div>
+    </section>
+    <aside class="card order" aria-labelledby="titulo-orden">
+      <div class="cardhead"><span class="iconbox"><svg><use href="#i-adjust"/></svg></span><h2 id="titulo-orden">Nueva orden</h2><span class="order-type" id="tipo">A mercado</span></div>
+      <div class="orderbody"><div class="sides"><button id="comprar" aria-pressed="false"><svg><use href="#i-up"/></svg>Comprar</button><button id="vender" aria-pressed="false"><svg><use href="#i-down"/></svg>Vender</button></div>
+        <div class="fields"><label class="entry"><span>Entrada</span><input id="entrada" inputmode="decimal" type="number" min="0" step="any" aria-label="Precio de entrada"><button type="button" id="mercado" title="Usar precio actual">Mercado</button></label>
+        <label><span><i class="dot red"></i>Stop loss</span><input id="sl" aria-label="Stop loss" type="number" min="0" step="any" inputmode="decimal"></label>
+        <label><span><i class="dot green"></i>Objetivo</span><input id="tp" aria-label="Objetivo" type="number" min="0" step="any" inputmode="decimal"></label></div>
+        <div class="riskhead"><label for="riesgo">Riesgo por cuenta</label><div class="pct"><input id="riesgo" type="number" min="0.1" max="1" step="0.1" value="0.5" inputmode="decimal"><span>%</span></div></div>
+        <div class="estimate"><span>Riesgo estimado <b id="riesgousd">—</b></span><span>Beneficio / riesgo <b id="ratio">—</b></span></div>
+        <fieldset><legend>Cuentas de destino</legend><label class="account"><input type="checkbox" id="c10" checked><span>Challenge 10k</span><small id="equity10">—</small></label><label class="account"><input type="checkbox" id="cfp" disabled><span>Fondeada 5k</span><small id="equityfp">falta habilitar</small></label></fieldset>
+        <div id="errororden" class="validation" role="status" hidden></div><button id="revisar" class="primary" disabled>Revisar orden <svg><use href="#i-next"/></svg></button>
+      </div></aside>
+  </div>
+  <section class="card activity" id="actividad"><div class="activityhead"><span class="iconbox"><svg><use href="#i-layers"/></svg></span><h2>Actividad</h2><span class="total" id="total">—</span></div>
+    <div class="tabs"><button data-tab="posiciones" aria-pressed="true">Posiciones abiertas <b id="n-pos">0</b></button><button data-tab="pendientes" aria-pressed="false">Pendientes <b id="n-pend">0</b></button></div>
+    <div class="tablewrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div><p id="vacio" class="empty">Cargando actividad…</p></section>
+</main>
+<dialog id="confirmacion" aria-labelledby="accion-titulo"><h2 id="accion-titulo"></h2><div id="resumen"></div><p id="confirm-error" class="validation" hidden></p><div class="dialogbtn"><button id="volver">Volver</button><button id="confirmar" class="primary">Confirmar</button></div></dialog>
+<div id="avisos" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body></html>
