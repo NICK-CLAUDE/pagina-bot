@@ -3454,7 +3454,7 @@ function offSrv(){if(ULT&&typeof ULT.off==="number")return ULT.off;const n=new D
 function relojVela(){const V=VELAS&&VELAS[MERC]?getV():null,el=$("g_cd");if(!V||!V.v||!V.v.length){el.textContent="";return}
   const tf=TF_SEG[V.tf]||14400,ahora=Math.floor(Date.now()/1000)+offSrv(),r=tf-ahora%tf,h=Math.floor(r/3600),m=Math.floor(r%3600/60),s=r%60,z=x=>String(x).padStart(2,"0");
   el.textContent=(h?h+":"+z(m):z(m))+":"+z(s)}
-setInterval(relojVela,1000);
+setInterval(()=>{if(!document.hidden&&VISTA==="graficos")relojVela()},1000);
 // 30/11 tarjeta "Chances of passing" (challenge de 10k): probabilidades.json de la Fábrica, se pide cada 10 min
 let CHT=0;async function cargarChances(){
   if(Date.now()-CHT<600000)return;CHT=Date.now();
@@ -3469,7 +3469,7 @@ let CHT=0;async function cargarChances(){
     $("bs_k").innerHTML=kp(e.pasa+"%","passed")+kp(e.dias+" d","typical time to pass")+kp(Math.round(100*e.quiebras/e.arranques)+"%","broke a firm rule")+kp(Math.round(100*e.frenados/e.arranques)+"%","stopped by the bots' limits")}catch(e){}
 }
 let OCUP=false;async function ciclo(){if(OCUP)return;OCUP=true;try{await cargar();await refrescarGraficos();await cargarPC();cargarChances()}catch(e){}OCUP=false}   // sin pedidos apilados si la conexión se atasca
-if(!SOLO){ciclo();setInterval(ciclo,3000)}   // la app Factory no pide los datos de los bots
+if(!SOLO){let TK=0;ciclo();setInterval(()=>{if(document.hidden)return;if(VISTA==="operar"&&++TK%4)return;ciclo()},3000)}   // la app Factory no pide los datos de los bots
 // deslizar hacia abajo para actualizar (Dashboard, Journal y, en Trade, solo desde la barra de abajo o la lista de posiciones arriba del todo; nunca sobre el gráfico)
 if(!SOLO){const sp=document.createElement("div");sp.id="ptr";sp.innerHTML="<i></i>";document.body.append(sp);
   let y0=null,x0=0,pull=0,bus=false;const TOP=80;
@@ -3477,7 +3477,7 @@ if(!SOLO){const sp=document.createElement("div");sp.id="ptr";sp.innerHTML="<i></
   const ver=h=>{sp.style.opacity=h>6?1:0;sp.style.transform="translateY("+(h-40)+"px) rotate("+h*4+"deg)"};
   // arriba del todo no se deja que el navegador "se lleve" el gesto hacia abajo (si no, deja de avisar y no hay forma de saber cuánto se tiró)
   const ta=()=>{document.documentElement.style.touchAction=((VISTA==="resumen"||VISTA==="historial")&&arriba())?"pan-x pan-up":"";const l=$("op_lst");l.style.touchAction=l.scrollTop<=0?"pan-x pan-up":""};
-  addEventListener("scroll",ta,{passive:true});$("op_lst").addEventListener("scroll",ta,{passive:true});document.addEventListener("click",()=>setTimeout(ta,50));setInterval(ta,1000);ta();
+  addEventListener("scroll",ta,{passive:true});$("op_lst").addEventListener("scroll",ta,{passive:true});document.addEventListener("click",()=>setTimeout(ta,50));setInterval(()=>{if(!document.hidden)ta()},1500);ta();
   addEventListener("touchstart",e=>{y0=null;pull=0;if(bus||e.touches.length!==1)return;const t=e.target;if(!t.closest||t.closest("dialog,#op_graf,#op_tk,#masmenu"))return;
     if(VISTA==="operar"){const l=$("op_lst");if(!((l.classList.contains("abierta")&&t.closest("#op_lst")&&l.scrollTop<=0)||t.closest(".op-bar,.op-favs")))return}
     else if(VISTA!=="resumen"&&VISTA!=="historial"||!arriba())return;
