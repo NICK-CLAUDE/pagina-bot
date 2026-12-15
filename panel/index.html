@@ -39,7 +39,7 @@ svg{flex:none}
 /* ---- estructura ---- */
 .main{padding:0 14px calc(96px + var(--sb));max-width:1200px;margin:0 auto;min-width:0}
 .cab{position:sticky;top:0;z-index:9;display:flex;align-items:center;gap:12px;margin:0 -14px 14px;padding:calc(10px + var(--st)) 14px 10px;
-  background:rgba(11,14,17,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--ln2)}
+  background:#0b0e11;border-bottom:1px solid var(--ln2)}
 .logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,#14365a,#0c1828);border:1px solid #20456a}
 .logo svg{width:21px;height:21px;stroke:#5cc8ff;fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 .cab-t{flex:1;min-width:0}
@@ -60,7 +60,7 @@ body.cargando .vista{opacity:.3;transition:opacity .15s}
 
 /* barra de pestañas (celular) */
 .side{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;padding:6px 4px calc(6px + var(--sb));
-  background:rgba(20,24,31,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--ln2)}
+  background:#14181f;border-top:1px solid var(--ln2)}
 .side>button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--mut);font-size:11px;font-weight:500;padding:3px 0;cursor:pointer;min-height:52px}
 .side>button span.ic{display:grid;place-items:center;width:52px;height:30px;border-radius:99px;transition:background .2s}
 .side>button.on{color:var(--tx);font-weight:600}.side>button.on span.ic{background:var(--prib)}
@@ -522,6 +522,8 @@ body[data-vista=operar] .selc{display:none}
 .op-spr{background:#1b2230;color:var(--tx2);font-size:10.5px;font-weight:600;padding:0 5px;align-self:stretch;display:flex;align-items:center;border-top:1px solid #11151b;border-bottom:1px solid #11151b}.op-spr:empty{display:none}
 .op-b.sel{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--tx)}.op-b:disabled{opacity:.4;cursor:not-allowed}
 .op-fsb{position:absolute;right:8px;top:6px;z-index:7;width:30px;height:30px;border-radius:9px;border:1px solid var(--ln2);background:rgba(26,32,42,.8);color:var(--tx2);display:none;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.op-ayb{right:44px;font-size:15px;font-weight:700}
+#op_help{max-width:min(92vw,420px)}.op-ayl{margin:10px 0 14px;padding-left:18px;font-size:13.5px;line-height:1.45;color:var(--tx2)}.op-ayl li{margin:7px 0}.op-ayl b{color:var(--tx)}
 .op-fsb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.op-fsb .co{display:none}
 body.opfull .op-fsb .ex{display:none}body.opfull .op-fsb .co{display:inline}
 .op-sw{flex:none;display:flex;align-items:center;gap:6px;cursor:pointer;font-size:10.5px;color:var(--mut);text-shadow:0 0 5px #11151b}
@@ -831,7 +833,8 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
       </div>
       <div class="op-inds" id="op_inds"></div>
       
-      <button type="button" class="op-fsb" id="op_fs" aria-label="Full-screen chart" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="ex" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="co" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+      <button type="button" class="op-fsb op-ayb" id="op_ayb" aria-label="How to use this screen">?</button>
+       <button type="button" class="op-fsb" id="op_fs" aria-label="Full-screen chart" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="ex" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="co" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
        <button type="button" class="op-posb" id="op_posb" aria-label="Posiciones y pendientes">Posiciones <em id="op_nt">0</em></button>
       <div class="op-few" id="op_few" hidden>Pocas velas: los Predictive Ranges y la EMA 200 son aproximados.</div>
      </div>
@@ -865,7 +868,17 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
    </div>
   </div>
  </div>
- <dialog id="op_dlg"><h2 id="op_dlg_t"></h2><div class="op-dlg-f" id="op_dlg_f"></div><p class="err" id="op_dlg_e"></p><div class="acc"><button class="btn" id="op_dlg_no" type="button">Cancelar</button><button class="btn" id="op_dlg_si" type="button">Confirmar</button></div></dialog>
+ <dialog id="op_help"><h2>Cómo usar Trade</h2>
+   <ul class="op-ayl">
+    <li><b>Operar:</b> tocá <b>Sell</b> o <b>Buy</b>. Se abre la ventanita: poné el stop loss (SL), el take profit (TP) y confirmá.</li>
+    <li><b>Mover SL o TP:</b> arrastrá su línea en el gráfico hacia arriba o abajo.</li>
+    <li><b>Gráfico:</b> un dedo lo mueve · dos dedos hacen zoom · arrastrar sobre los precios (derecha) lo estira · doble toque en los precios lo deja automático.</li>
+    <li><b>Orden pendiente:</b> mantené apretado un punto del gráfico y elegí.</li>
+    <li><b>Panel de abajo:</b> arrastrá la rayita para subirlo o bajarlo; la flechita lo esconde. Ahí ves tus operaciones, la historia y el botón <b>Close</b>.</li>
+    <li><b>Pantalla completa:</b> el ícono de arriba a la derecha. <b>Ojito:</b> esconde los nombres de los indicadores.</li>
+    <li><b>Actualizar:</b> bajá con el dedo desde la fila de temporalidades (1m, 5m…).</li>
+   </ul><div class="acc"><button class="btn azul" id="op_help_x" type="button">Entendido</button></div></dialog>
+  <dialog id="op_dlg"><h2 id="op_dlg_t"></h2><div class="op-dlg-f" id="op_dlg_f"></div><p class="err" id="op_dlg_e"></p><div class="acc"><button class="btn" id="op_dlg_no" type="button">Cancelar</button><button class="btn" id="op_dlg_si" type="button">Confirmar</button></div></dialog>
  <dialog id="op_sel"><div class="op-sel"><div class="op-sel-h"><b>Mercados</b><button type="button" id="op_sel_x" aria-label="Cerrar">×</button></div><input id="op_sel_q" type="search" placeholder="Buscar (ej. oro, GER40, bitcoin)" autocomplete="off" aria-label="Buscar mercado"><div class="op-sel-t" id="op_sel_t"></div><ul class="op-sel-l" id="op_sel_l"></ul></div></dialog>
  <div class="op-toasts" id="op_toasts" aria-live="polite"></div>
 </section>
@@ -1765,7 +1778,8 @@ function armar(){
   const ema=ch.addLineSeries({...q,color:"#f5c518",lineWidth:2});
   const fill={D:[],on:true,attached(p){this.ts=p.chart.timeScale();this.se=p.series;this.rq=p.requestUpdate},detached(){this.rq=null},updateAllViews(){},
     paneViews(){const f=this;return[{zOrder:()=>"bottom",renderer:()=>({draw(t){if(!f.on||!f.ts)return;t.useMediaCoordinateSpace(({context:c,mediaSize:m})=>{
-      const P=f.D.map(d=>{const x=f.ts.timeToCoordinate(d.t);return x==null?null:{x,a:f.se.priceToCoordinate(d.src),b:f.se.priceToCoordinate(d.ln),tr:d.tr}});
+      const lr=f.ts.getVisibleLogicalRange();if(!lr||!f.D.length)return;const i0=Math.max(0,Math.floor(lr.from)-2),i1=Math.min(f.D.length-1,Math.ceil(lr.to)+2),P=[];
+      for(let i=i0;i<=i1;i++){const d=f.D[i],x=f.ts.logicalToCoordinate(i);P.push(x==null?null:{x,a:f.se.priceToCoordinate(d.src),b:f.se.priceToCoordinate(d.ln),tr:d.tr})}
       for(const tr of [1,-1]){c.fillStyle=tr===1?"rgba(46,189,133,.15)":"rgba(246,70,93,.15)";c.beginPath();
         for(let i=1;i<P.length;i++){const p=P[i-1],q=P[i];if(!p||!q||p.tr!==tr||q.tr!==tr||p.a==null||q.a==null||p.b==null||q.b==null||q.x<-20||p.x>m.width+20)continue;
           c.moveTo(p.x,p.a);c.lineTo(q.x,q.a);c.lineTo(q.x,q.b);c.lineTo(p.x,p.b);c.closePath()}
@@ -2164,7 +2178,7 @@ function dibujar(){
   // etiquetas de precio pintadas en el eje (como TradingView): TP verde, SL rojo, entrada azul, pendientes
   {const A=G.eje||(G.eje=new Map()),vivos=new Set(),col=o=>o.cls.startsWith("sl")?"#f6465d":o.cls.startsWith("tp")?"#2ebd85":o.cls.startsWith("pend")?(o.pend.lado==="compra"?"#2ebd85":"#f6465d"):"#2962ff";
    for(const o of todos){vivos.add(o.id);const px=G.arr&&G.arr.id===o.id?G.arr.precio:o.precio,c=col(o),a=A.get(o.id);
-     if(!a)A.set(o.id,{c,l:G.s.createPriceLine({price:px,color:c,lineVisible:false,axisLabelVisible:true,title:""})});else{a.l.applyOptions({price:px,color:c})}}
+     if(!a)A.set(o.id,{c,px,l:G.s.createPriceLine({price:px,color:c,lineVisible:false,axisLabelVisible:true,title:""})});else if(a.px!==px||a.c!==c){a.px=px;a.c=c;a.l.applyOptions({price:px,color:c})}}
    for(const [id,a] of A)if(!vivos.has(id)){try{G.s.removePriceLine(a.l)}catch(e){}A.delete(id)}}
   // zonas verde (hasta el objetivo) y roja (hasta el stop) de la orden que se arma y de las operaciones abiertas
   const Z=[],ent=todos.find(o=>o.borr&&o.campo==="entrada");
@@ -2349,11 +2363,12 @@ function iniciarUI(){
      if(!m){oc=!oc;guardar();aplicar();return}
      if(h<MIN+36)oc=true;else{oc=false;f=Math.min(.92,h/W())}guardar();aplicar()};
    g.addEventListener("pointerup",fin);g.addEventListener("pointercancel",fin)}
+  $("op_ayb").onclick=()=>$("op_help").showModal();$("op_help_x").onclick=()=>$("op_help").close();
   $("op_fs").onclick=()=>{const on=!document.body.classList.contains("opfull");document.body.classList.toggle("opfull",on);$("op_fs").setAttribute("aria-pressed",on);setTimeout(()=>{medir();hs();dispatchEvent(new Event("resize"))},60)};
   $("op_posb").onclick=()=>{$("op_lst").classList.toggle("abierta")};$("op_lst_x").onclick=()=>$("op_lst").classList.remove("abierta");
 }
 function mostrar(){
-  if(S.activo)return;S.activo=true;iniciarUI();
+  if(S.activo)return;S.activo=true;iniciarUI();if(!LS.get("op_ayuda"))setTimeout(()=>{try{$("op_help").showModal()}catch(e){}LS.set("op_ayuda","1")},1200);
   (async()=>{
     const mi=++lazo;
     while(S.activo&&mi===lazo&&!armar())await dormir(250);
