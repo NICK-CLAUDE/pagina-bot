@@ -7,4 +7,32 @@
   if ("serviceWorker" in navigator && (location.protocol === "https:" || local)) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
+  // Aviso de versión nueva: compara version.txt (lo escribe publicar_pagina.sh) al abrir la app y al volver a ella.
+  let ver = null, avisado = false;
+  const actualizar = async () => {
+    try {
+      const urls = ["./", "index.html", "style.css", "manifest.json", "sw.js", ...[...document.scripts].map(s => s.src).filter(Boolean)];
+      await Promise.all(urls.map(u => fetch(u, { cache: "reload" }).catch(() => {})));
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (reg) await reg.unregister();
+      if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+    } finally { location.reload(); }
+  };
+  const revisar = async () => {
+    if (avisado) return;
+    try {
+      const r = await fetch("version.txt", { cache: "no-store" }); if (!r.ok) return;
+      const v = (await r.text()).trim();
+      if (ver === null) { ver = v; return; }
+      if (v !== ver) {
+        avisado = true;
+        const d = document.createElement("div"); d.className = "aviso-upd"; d.setAttribute("role", "alert");
+        d.innerHTML = '<span>Hay una versión nueva de la app</span><button>Actualizar</button>';
+        d.querySelector("button").onclick = e => { e.target.disabled = true; e.target.textContent = "Actualizando…"; actualizar(); };
+        document.body.append(d);
+      }
+    } catch {}
+  };
+  revisar();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) revisar(); });
 })();
