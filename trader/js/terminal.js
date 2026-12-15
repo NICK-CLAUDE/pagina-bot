@@ -181,7 +181,7 @@ window.V = window.V || {};
     if (!draft || !rbLock || !(draft.sl > 0)) return;
     const e = entry(); if (e > 0 && e !== draft.sl) draft.tp = rounded(e + (e - draft.sl) * rbLock);
   }
-  function newDraft(side) {
+  function newDraft(side, pr = false) {
     if (!cotizacionVigente() || sending) return;
     const sample = bars.slice(-24);
     const extent = Math.max(...sample.map(b => b[2])) - Math.min(...sample.map(b => b[3]));
@@ -195,6 +195,13 @@ window.V = window.V || {};
       const pr = V.ind.predictivos(bars, 200, 6), i = bars.length - 1, extra = Math.abs(pr.r2[i] - pr.r1[i]) * 0.1;
       const sl = side === "venta" ? pr.r2[i] + extra : pr.s2[i] - extra;
       if (Number.isFinite(sl) && (last() - sl) * s > 0) draft.sl = rounded(sl);
+    } catch {}
+    // Estrategia PR (pedido 15/12): entrada pendiente en la línea punteada R1 (venta) o S1 (compra); el stop se corre con la entrada y el objetivo sigue 1:1 / 1:1,55.
+    if (pr) try {
+      const p = V.ind.predictivos(bars, 200, 6), i = bars.length - 1, e = side === "venta" ? p.r1[i] : p.s1[i];
+      if (Number.isFinite(e)) {
+        draft.market = false; draft.entrada = rounded(e);
+      }
     } catch {}
     rbLock = rb; aplicarRb();
     drawTicket();
@@ -873,7 +880,12 @@ window.V = window.V || {};
     el("btn-ind").onclick = panelIndicadores;
     el("btn-pantalla").onclick = () => pantalla(!fsActivo);
     el("ajustar").onclick = () => graph?.ajustar();
-    el("comprar").onclick = () => newDraft("compra"); el("vender").onclick = () => newDraft("venta");
+    el("pr-auto").onclick = () => {
+    const c = V.ind.cierres(bars), ema = V.ind.ema(c, 200), o4 = V.ind.ohlc4(bars), i = bars.length - 1;
+    if (ema[i] == null) return;
+    newDraft(o4[i] >= ema[i] ? "compra" : "venta", true);
+  };
+  el("comprar").onclick = () => newDraft("compra"); el("vender").onclick = () => newDraft("venta");
     el("t-compra").onclick = () => newDraft("compra"); el("t-venta").onclick = () => newDraft("venta");
     el("t-cerrar").onclick = cancelDraft;
     el("mercado").onclick = () => moveDraft("entrada", last());

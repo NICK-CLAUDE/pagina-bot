@@ -85,6 +85,7 @@ nav button[aria-current]{background:var(--accent-d);color:var(--accent)}
 .fast-btn b{font:700 14px var(--mono)}
 .fast-btn.sell{background:#7a2530;border-radius:7px 0 0 7px;border:1px solid #a63645;border-right:0;color:#ffe9ec}
 .fast-btn.buy{background:#0b6b5c;border-radius:0 7px 7px 0;border:1px solid #14907c;border-left:0;color:#e8fbf7}
+.fast-btn.pr{background:#2a3350;border:1px solid #4a5a8c;border-left:0;border-right:0;color:#e6ecff;min-width:70px}
 .fast-btn:hover:enabled{filter:brightness(1.18)}
 .fast-btn:active:enabled{transform:translateY(1px)}
 .fast-btn:disabled{opacity:.45}
@@ -373,6 +374,7 @@ td:first-child,th:first-child{padding-left:16px}
   body.con-orden .fast{display:none}
   .fast-btn{flex:1;height:50px;min-width:0;flex-direction:row;gap:10px;justify-content:center}
   .fast-btn span{font-size:14px}.fast-btn b{font-size:16px}
+  .fast-btn.pr{flex:0 0 56px;padding:0}.fast-btn.pr span{display:none}
   .spread{min-width:44px}
   .chartwrap{flex:1}
   .ticket{grid-column:auto;width:auto;max-height:58dvh;border-left:0;border-top:1px solid var(--line);flex:none;animation:subeT .2s var(--ease)}
