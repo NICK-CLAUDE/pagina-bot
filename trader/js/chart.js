@@ -21,8 +21,18 @@ V.crearGrafico = function crearGrafico(host, callbacks) {
       vertLine: { color: "#677387", labelBackgroundColor: "#394256" },
       horzLine: { color: "#677387", labelBackgroundColor: "#394256" }
     },
-    handleScroll: { vertTouchDrag: false }
+    handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
+    handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: { time: true, price: true }, axisDoubleClickReset: { time: true, price: true } },
+    kineticScroll: { touch: true, mouse: false }
   });
+  // Dedo como en TradingView: si arrastrás en vertical se suelta la escala automática y el gráfico se mueve libre (el botón Ajustar la vuelve).
+  let y0 = null;
+  superficie.addEventListener("touchstart", e => { y0 = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+  superficie.addEventListener("touchmove", e => {
+    if (y0 !== null && e.touches.length === 1 && Math.abs(e.touches[0].clientY - y0) > 12) {
+      const ps = grafico.priceScale("right"); if (ps.options().autoScale) ps.applyOptions({ autoScale: false }); y0 = null;
+    }
+  }, { passive: true, capture: true });
   let extremos = [];
   const serie = grafico.addCandlestickSeries({
     upColor: "#089981", downColor: "#F23645", wickUpColor: "#089981", wickDownColor: "#F23645",

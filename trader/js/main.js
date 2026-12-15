@@ -23,12 +23,13 @@
     try {
       const r = await fetch("version.txt", { cache: "no-store" }); if (!r.ok) return;
       const v = (await r.text()).trim();
-      if (ver === null) { ver = v; return; }
+      ver = localStorage.getItem("vector_ver");
+      if (!ver) { localStorage.setItem("vector_ver", v); return; }
       if (v !== ver) {
         avisado = true;
         const d = document.createElement("div"); d.className = "aviso-upd"; d.setAttribute("role", "alert");
         d.innerHTML = '<span>Hay una versión nueva de la app</span><button>Actualizar</button>';
-        d.querySelector("button").onclick = e => { e.target.disabled = true; e.target.textContent = "Actualizando…"; actualizar(); };
+        d.querySelector("button").onclick = e => { e.target.disabled = true; e.target.textContent = "Actualizando…"; localStorage.setItem("vector_ver", v); actualizar(); };
         document.body.append(d);
       }
     } catch {}
