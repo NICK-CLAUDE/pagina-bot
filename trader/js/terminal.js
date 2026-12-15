@@ -376,8 +376,38 @@ window.V = window.V || {};
     node.textContent = prefix + usd(value, true);
     node.classList.toggle("pos", value > 0); node.classList.toggle("neg", value < 0);
   }
+  /* Aviso de objetivo (TP) tocado: sonido de monedas + notificación (pedido 15/12). Solo suena si la posición desapareció estando pegada al objetivo. */
+  let audioCtx = null, vistas = new Map();
+  const desbloquearAudio = () => { try { audioCtx ??= new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume?.(); if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch {} };
+  addEventListener("pointerdown", desbloquearAudio, { once: true }); addEventListener("keydown", desbloquearAudio, { once: true });
+  function sonidoMonedas() {
+    if (!audioCtx) return;
+    const t0 = audioCtx.currentTime;
+    [[1318.5, 0], [1760, 0.09], [1318.5, 0.2], [1976, 0.29], [2637, 0.4]].forEach(([f, d]) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "square"; o.frequency.setValueAtTime(f, t0 + d);
+      g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.16, t0 + d + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.28);
+      o.connect(g).connect(audioCtx.destination); o.start(t0 + d); o.stop(t0 + d + 0.3);
+    });
+  }
+  function revisarObjetivos(nuevas) {
+    const ahora = new Map(nuevas.map(p => [p.key + "|" + nuevas.filter(q => q.key === p.key).indexOf(p), p]));
+    const tocadas = [];
+    for (const [k, p] of vistas) {
+      if (ahora.has(k) || !(Date.now() - freshness[p.id] < 8000) || !(p.tp > 0)) continue;
+      const rec = Math.abs(p.tp - p.entrada);
+      if (rec > 0 && Math.abs(p.tp - p.actual) <= rec * 0.2 && p.ganancia > 0) tocadas.push(p);
+    }
+    if (vistas.size) for (const p of tocadas) {
+      const msg = "Objetivo tocado · " + p.sim + " · " + ACC[p.id] + " · " + usd(p.ganancia, true);
+      toast(msg); sonidoMonedas();
+      try { if ("Notification" in window && Notification.permission === "granted") new Notification("Objetivo tocado", { body: p.sim + " " + ACC[p.id] + " " + usd(p.ganancia, true), tag: "tp-" + p.key }); } catch {}
+    }
+    vistas = ahora;
+  }
   function drawAccounts() {
     positions = Object.entries(accounts).flatMap(([id, d]) => (d.posiciones ?? d.positions ?? []).map(p => normalize(id, p)));
+    revisarObjetivos(positions);
     for (const p of positions) {
       p.editable = p.manual && !!p.lado && ready(p.id) && habil.has(p.id) &&
         positions.filter(q => q.id === p.id && q.sim === p.sim && q.manual).length === 1;
