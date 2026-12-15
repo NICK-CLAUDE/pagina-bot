@@ -28,7 +28,7 @@
       if (v !== ver) {
         avisado = true;
         const d = document.createElement("div"); d.className = "aviso-upd"; d.setAttribute("role", "alert");
-        d.innerHTML = '<span>Hay una versión nueva de la app</span><button>Actualizar</button>';
+        d.innerHTML = '<span>Versión nueva lista</span><button>Actualizar</button>';
         d.querySelector("button").onclick = e => { e.target.disabled = true; e.target.textContent = "Actualizando…"; localStorage.setItem("vector_ver", v); actualizar(); };
         document.body.append(d);
       }

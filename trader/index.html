@@ -82,7 +82,6 @@
       <div class="fast" id="fast">
         <button id="vender" class="fast-btn sell" aria-label="Vender"><span>Vender</span><b id="px-bid">-</b></button>
         <span id="spread" class="spread" title="Diferencia entre compra y venta">-</span>
-        <button id="pr-auto" class="fast-btn pr" title="Estrategia PR: entrada en R1 (tendencia roja) o S1 (verde), stop y objetivo automáticos" aria-label="Estrategia PR"><span>Estrategia</span><b>PR</b></button>
         <button id="comprar" class="fast-btn buy" aria-label="Comprar"><span>Comprar</span><b id="px-ask">-</b></button>
       </div>
     </div>
@@ -99,6 +98,7 @@
         <h2 id="t-titulo" class="sr">Nueva orden</h2>
         <button id="t-cerrar" class="icon" aria-label="Cancelar orden (Esc)"><svg><use href="#i-close"/></svg></button>
       </header>
+      <div class="tk-pr"><button id="pr-entrada" class="pr-toggle" type="button" aria-pressed="true" title="Entrada en S1 (compra) o R1 (venta) de Predictive Ranges"><span class="pr-dot"></span>Entrada PR <small>S1 / R1</small></button></div>
       <div class="tk-body">
         <div class="tk-sim"><span id="t-ico"></span><b id="t-sim">-</b><span class="tipo" id="tipo">A mercado</span></div>
         <div class="niveles">
@@ -122,7 +122,7 @@
   </section>
 </main>
 
-<main id="vista-diario" class="diario" hidden></main>
+<main id="vista-diario" class="diario" aria-label="Diario de operaciones" hidden></main>
 
 <nav class="tabbar" id="tabbar" aria-label="Navegación">
   <button data-vista="terminal" aria-current="page"><svg><use href="#i-chart"/></svg>Gráfico</button>

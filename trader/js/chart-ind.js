@@ -98,7 +98,7 @@ window.V = window.V || {};
         crear: c => ({ ema: linea({ lineWidth: 2 }) }),
         calc: (b, c) => {
           const ema = V.ind.ema(V.ind.cierres(b), c.len), o4 = V.ind.ohlc4(b);
-          rel.poner("nube", { a: o4, b: ema, up: "rgba(8,153,129,.30)", dn: "rgba(242,54,69,.30)" });
+          rel.poner("nube", { a: o4, b: ema, up: "rgba(8,153,129,.13)", dn: "rgba(242,54,69,.13)" });
           return { ema: { arr: ema, col: ema.map((e, i) => e == null ? null : o4[i] >= e ? VERDE : ROJO) } };
         }
       },

@@ -9,9 +9,10 @@ window.V = window.V || {};
   const ERRORES = ["Entré tarde", "Moví el stop", "Sin plan", "Sobreoperé", "Horario prohibido"];
   const SUB = [["calendario", "Calendario", "i-cal"], ["stats", "Estadísticas", "i-bars"], ["lista", "Operaciones", "i-list"]];
   const CUENTAS = [["todas", "Ambas"], ["10k", "Challenge 10k"], ["fp", "Fondeada 5k"]];
+  const PASOS = { M3: 180, M15: 900, H1: 3600, H4: 14400, D1: 86400 };
 
   let raiz, datos = { trades: [] }, cargado = false, errorCarga = "", cargando = false, ultimaLectura = null;
-  let sub = "calendario", filtro = { cuenta: "todas", sim: "", res: "", setup: "", tag: "", desde: "", hasta: "" };
+  let sub = "lista", filtro = { cuenta: "todas", sim: "", res: "", setup: "", tag: "", desde: "", hasta: "" };
   let mes = null, diaSel = "", timer = 0, revisionNotas = 0;
   const hoy = () => new Date(Date.now() - 3 * 3600 * 1000); // hoy en Argentina (UTC-3), leer con getUTC*
   const activo = () => document.body.dataset.vista === "diario";
@@ -226,34 +227,62 @@ window.V = window.V || {};
   }
 
   /* ---------- Lista ---------- */
+  const fechaLarga = new Intl.DateTimeFormat("es-AR", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const hora = ts => { const d = art(ts); return pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()); };
+  const motivo = t => ({ TP: "Objetivo tocado", SL: "Stop tocado", MANUAL: "Cierre manual" }[String(t.motivo).toUpperCase()] || t.motivo || "Motivo sin registrar");
+  function precio(t, p) {
+    if (!Number.isFinite(p)) return "—";
+    const dig = V.terminal.info(t.sim).dig ?? Math.max(...[t.pa, t.pc].map(v => String(v).split(".")[1]?.length || 0));
+    return U().nf(dig).format(p);
+  }
   function filas(lista) {
     const ul = dom("ul", null, "op-lista");
     for (const t of lista) {
       const li = dom("li"), b = dom("button", null, "op-fila");
+      b.dataset.id = t.id;
       const ico = dom("span", null, "ico-wrap"); ico.innerHTML = V.icono({ sim: t.sim, grupo: V.terminal.info(t.sim).grupo });
-      const f = art(t.ci), ab = art(t.ab);
-      const fecha = dom("span", null, "op-fecha"); fecha.append(dom("b", `${pad(f.getUTCDate())}/${pad(f.getUTCMonth() + 1)} ${pad(f.getUTCHours())}:${pad(f.getUTCMinutes())}`), dom("small", U().ACC[t.cuenta] || t.cuenta));
+      const fecha = dom("span", hora(t.ci) + " · " + (U().ACC[t.cuenta] || t.cuenta), "op-fecha");
       const sim = dom("span", null, "op-sim"); sim.append(ico, dom("b", t.sim), dom("span", t._lado > 0 ? "Compra" : "Venta", "chip" + (t._lado > 0 ? "" : " sell")));
       const neto = dom("b", usd(t.neto), "op-neto " + cls(t.neto));
-      const r = dom("span", t._R == null ? "-" : (t._R > 0 ? "+" : "") + nf2.format(t._R) + " R", "op-r " + cls(t._R));
+      const precios = dom("span", null, "op-precios");
+      for (const [etiqueta, valor] of [["Entrada", t.pa], ["Salida", t.pc]]) {
+        const item = dom("span", etiqueta + " ");
+        item.append(dom("b", precio(t, valor)));
+        precios.append(item);
+      }
       const nota = dom("span", null, "op-nota");
       if (t._setup) nota.append(dom("span", t._setup, "etq"));
       for (const x of t._tags.slice(0, 2)) nota.append(dom("span", x, "etq tag"));
       if (t.nota?.calificacion) nota.append(dom("span", "★".repeat(t.nota.calificacion), "est"));
-      if (!t.nota) nota.append(dom("span", "sin notas", "sin-nota"));
-      b.setAttribute("aria-label", `${t.sim} ${t._lado > 0 ? "compra" : "venta"}, ${usd(t.neto)}, abrir ficha`);
-      b.append(fecha, sim, dom("span", nf2.format(t.lote) + " lotes", "op-lote"), neto, r, nota);
+      const cierre = dom("span", motivo(t), "op-cierre");
+      if (t._R != null) cierre.append(" · ", dom("span", nf2.format(t._R) + " R"));
+      b.append(sim, neto, fecha, dom("span", nf2.format(t.lote) + " lotes", "op-lote"), precios, cierre);
+      if (nota.childNodes.length) b.append(nota);
       b.onclick = () => ficha(t);
-      void ab;
       li.append(b); ul.append(li);
     }
     return ul;
   }
   function pintarLista(host) {
     const l = filtrar();
-    const gan = l.filter(t => t.neto > 0).length;
-    host.append(dom("p", `${l.length} operaciones · ${usd(suma(l))} · ${l.length ? Math.round(gan / l.length * 100) : 0} % ganadoras`, "lista-res"));
-    host.append(l.length ? filas(l) : dom("p", "Ninguna operación coincide con los filtros.", "empty"));
+    const fecha = hoy(), dia = clave(fecha);
+    fecha.setUTCDate(fecha.getUTCDate() - (fecha.getUTCDay() + 6) % 7);
+    const lunes = clave(fecha), resumen = dom("dl", null, "op-totales");
+    for (const [titulo, inicio] of [["Hoy", dia], ["Esta semana", lunes]]) {
+      const total = suma(l.filter(t => t._dia >= inicio && t._dia <= dia));
+      const item = dom("div");
+      item.append(dom("dt", titulo), dom("dd", usd(total), cls(total)));
+      resumen.append(item);
+    }
+    host.append(resumen, dom("h2", "Historial de operaciones", "op-titulo"));
+    if (!l.length) { host.append(dom("p", "Ninguna operación coincide con los filtros.", "empty")); return; }
+    for (const { k, ls, v } of grupos(l, t => t._dia, (a, b) => b.k.localeCompare(a.k))) {
+      const dia = dom("section", null, "op-dia"), titulo = dom("h3");
+      const fecha = dom("time", fechaLarga.format(art(ls[0].ci)));
+      fecha.dateTime = k;
+      titulo.append(fecha, dom("span", usd(v), cls(v)));
+      dia.append(titulo, filas(ls)); host.append(dia);
+    }
   }
 
   /* ---------- Estadísticas ---------- */
@@ -409,10 +438,19 @@ window.V = window.V || {};
       ["Duración", duracion(t.ci - t.ab), ""], ["Lote", nf2.format(t.lote), ""], ["Cuenta", U().ACC[t.cuenta] || t.cuenta, ""]
     ];
     cabecera.append(dom("span", null, "f-titulo"));
-    cabecera.firstChild.append(icoW, dom("b", t.sim), dom("span", t._lado > 0 ? "Compra" : "Venta", "chip" + (t._lado > 0 ? "" : " sell")), dom("small", t.motivo ? "Cierre: " + t.motivo : ""));
+    cabecera.firstChild.append(icoW, dom("b", t.sim), dom("span", t._lado > 0 ? "Compra" : "Venta", "chip" + (t._lado > 0 ? "" : " sell")), dom("small", motivo(t)));
     const kv = dom("dl", null, "f-kv");
     for (const [k, v, c] of datosR) { const d = dom("div"); d.append(dom("dt", k), dom("dd", v, c)); kv.append(d); }
     const grafHost = dom("div", null, "f-graf"), grafMsg = dom("p", "Cargando velas…", "f-msg");
+    const dur = t.ci - t.ab;
+    const tf = dur < 10800 ? "M3" : dur <= 86400 ? "M15" : "H1";
+    const tituloGraf = dom("h3", tf + " · Hora argentina", "f-intervalo");
+    const ejecuciones = dom("div", null, "f-ejecuciones");
+    for (const [etiqueta, ts, p] of [["Entrada", t.ab, t.pa], ["Salida", t.ci, t.pc]]) {
+      const item = dom("div"), fecha = art(ts);
+      item.append(dom("span", etiqueta), dom("b", precio(t, p)), dom("small", pad(fecha.getUTCDate()) + "/" + pad(fecha.getUTCMonth() + 1) + " · " + hora(ts)));
+      ejecuciones.append(item);
+    }
     grafHost.append(grafMsg);
     const nota = Object.assign({ nota: "", setup: "", etiquetas: [], emocion: "", calificacion: 0, errores: [] }, t.nota || {});
     const est = { ...nota, etiquetas: [...nota.etiquetas], errores: [...nota.errores], captura: undefined };
@@ -491,46 +529,87 @@ window.V = window.V || {};
         U().toast("Notas guardadas."); m.cerrar(); pintar();
       } catch (er) { msg.textContent = er.message; msg.hidden = false; guardar.disabled = false; guardar.textContent = "Guardar notas"; }
     };
-    cuerpo.append(cabecera, kv, grafHost, form);
+    cuerpo.append(cabecera, tituloGraf, grafHost, ejecuciones, kv, form);
     let grafico = null;
     const m = U().modal({ titulo: "Operación " + t.sim, clase: "full ficha-hoja", cuerpo, alCerrar: () => { grafico?.remove(); if (urlGuardada) URL.revokeObjectURL(urlGuardada); } });
-    cargarMini(t, grafHost, grafMsg).then(g => { grafico = g; });
+    cargarMini(t, grafHost, grafMsg, tf, tituloGraf).then(g => { grafico = g; });
   }
-  async function cargarMini(t, host, msg) {
-    const orden = ["M5", "M15", "H1", "H4", "D1"], dur = t.ci - t.ab, SH = U().SHIFT;
-    let i = dur <= 3 * 3600 ? 0 : dur <= 12 * 3600 ? 1 : dur <= 3 * 86400 ? 2 : 3, d = null;
-    const cuenta = t.cuenta === "fp" ? "fp" : "10k";
-    for (; i < orden.length; i++) {
-      for (let n = 0; n < 8; n++) {
-        if (!host.isConnected) return null;
-        try { d = await panelApi.get("api/velas", cuenta, { sim: t.sim, tf: orden[i] }); } catch (e) { msg.textContent = "No se pudieron cargar las velas: " + e.message; return null; }
-        if (!host.isConnected) return null;
-        if (!d.cargando) break;
-        await U().dormir(700);
-      }
-      if (d?.v?.length && d.v[0][0] <= t.ab) break;
+  async function cargarMini(t, host, msg, tf, titulo) {
+    const paso = PASOS[tf];
+    const inicio = Math.floor(t.ab / paso) * paso, fin = Math.floor(t.ci / paso) * paso;
+    const margen = 12 * paso, desde = inicio - margen;
+    let d;
+    for (let n = 0; n < 8 && host.isConnected; n++) {
+      try { d = await panelApi.get("api/velas", t.cuenta, { sim: t.sim, tf, desde }); }
+      catch (e) { msg.textContent = "No se pudieron cargar las velas. " + e.message; return; }
+      if (!host.isConnected) return;
+      if (!d?.cargando) break;
+      await U().dormir(700);
     }
-    if (!d?.v?.length) { msg.textContent = "No hay velas disponibles para mostrar esta operación."; return null; }
-    const b = d.v.map(r => [r[0] + SH, r[1], r[2], r[3], r[4]]), ab = t.ab + SH, ci = t.ci + SH;
-    const paso = b.length > 1 ? b[1][0] - b[0][0] : 900, pad2 = Math.max((ci - ab) * 0.6, 30 * paso);
-    const vis = b.filter(x => x[0] >= ab - pad2 && x[0] <= ci + pad2);
-    if (vis.length < 3 || ab < b[0][0]) { msg.textContent = "Esta operación es más vieja que las velas que guarda el servidor."; return null; }
+    if (!host.isConnected) return;
+    const velas = [], shift = U().SHIFT;
+    for (const r of d?.v || []) {
+      if (!Array.isArray(r) || r.length < 5 || !r.slice(0, 5).every(Number.isFinite) || r[0] < desde || r[0] > fin + margen) continue;
+      const time = r[0] + shift;
+      if (!velas.length || time > velas.at(-1).time) velas.push({ time, open: r[1], high: r[2], low: r[3], close: r[4] });
+    }
+    const entrada = inicio + shift, salida = fin + shift;
+    if (![entrada, salida].every(time => velas.some(b => b.time === time))) {
+      // Algunos servidores sólo conservan las últimas velas de cada intervalo.
+      if (d?.v?.[0]?.[0] > inicio) {
+        const mayor = Object.keys(PASOS).find(k => PASOS[k] > paso);
+        if (mayor) return cargarMini(t, host, msg, mayor, titulo);
+      }
+      msg.textContent = "El servidor no tiene velas de " + tf + " para toda esta operación."; return;
+    }
+    titulo.textContent = tf + " · Hora argentina";
+    const color = nombre => getComputedStyle(host).getPropertyValue("--" + nombre).trim();
+    const verde = color("green"), rojo = color("red");
+    const resultado = t.neto > 0 ? verde : t.neto < 0 ? rojo : color("sub");
     msg.remove();
     const g = LightweightCharts.createChart(host, {
-      autoSize: true, layout: { background: { color: "#131722" }, textColor: "#9aa3b5", fontSize: 11 },
-      grid: { vertLines: { color: "#1b202d" }, horzLines: { color: "#1f2432" } },
-      timeScale: { timeVisible: true, borderColor: "#2a3040" }, rightPriceScale: { borderColor: "#2a3040" }, localization: { locale: "es-AR" }
+      autoSize: true, layout: { background: { color: color("bar") }, textColor: color("sub"), fontSize: 11 },
+      grid: { vertLines: { color: color("panel2") }, horzLines: { color: color("line2") } },
+      timeScale: { timeVisible: true, secondsVisible: false, minBarSpacing: .01, borderColor: color("line") },
+      rightPriceScale: { borderColor: color("line"), scaleMargins: { top: .18, bottom: .18 } }, localization: { locale: "es-AR" }
     });
-    const s = g.addCandlestickSeries({ upColor: "#089981", downColor: "#F23645", wickUpColor: "#089981", wickDownColor: "#F23645", borderVisible: false, priceFormat: { type: "price", precision: d.dig ?? 2, minMove: 10 ** -(d.dig ?? 2) } });
-    s.setData(b.map(x => ({ time: x[0], open: x[1], high: x[2], low: x[3], close: x[4] })));
-    const marca = tiempo => { let k = 0; for (let j = 0; j < b.length; j++) if (b[j][0] <= tiempo) k = j; return b[k][0]; };
+    const dig = d.dig ?? V.terminal.info(t.sim).dig ?? 2;
+    const stop = t.sl || t.sli, niveles = [t.pa, t.pc, stop, t.tp].filter(p => p > 0);
+    const s = g.addCandlestickSeries({
+      upColor: verde, downColor: rojo, wickUpColor: verde, wickDownColor: rojo, borderVisible: false,
+      priceFormat: { type: "price", precision: dig, minMove: 10 ** -dig }, lastValueVisible: false, priceLineVisible: false,
+      autoscaleInfoProvider: original => {
+        const info = original();
+        if (info?.priceRange) {
+          info.priceRange.minValue = Math.min(info.priceRange.minValue, ...niveles);
+          info.priceRange.maxValue = Math.max(info.priceRange.maxValue, ...niveles);
+        }
+        return info;
+      }
+    });
+    s.setData(velas);
     s.setMarkers([
-      { time: marca(ab), position: t._lado > 0 ? "belowBar" : "aboveBar", shape: t._lado > 0 ? "arrowUp" : "arrowDown", color: "#5b9cf6", text: "Entrada" },
-      { time: marca(ci), position: t._lado > 0 ? "aboveBar" : "belowBar", shape: "circle", color: t.neto >= 0 ? "#089981" : "#f23645", text: "Salida" }
-    ].sort((a, c) => a.time - c.time));
-    const linea = (price, color, title) => price > 0 && s.createPriceLine({ price, color, lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true, title });
-    linea(t.pa, "#5b9cf6", "Entrada"); linea(t.pc, t.neto >= 0 ? "#089981" : "#f23645", "Salida"); linea(t.sl, "#f23645", "SL"); linea(t.tp, "#089981", "TP");
-    g.timeScale().setVisibleRange({ from: vis[0][0], to: vis.at(-1)[0] });
+      { time: entrada, position: t._lado > 0 ? "belowBar" : "aboveBar", shape: t._lado > 0 ? "arrowUp" : "arrowDown", color: "#79adff", text: "Entrada" },
+      { time: salida, position: t._lado > 0 ? "aboveBar" : "belowBar", shape: "circle", color: resultado, text: "Salida" }
+    ]);
+    for (const [price, color, title] of [[stop, rojo, "SL"], [t.tp, verde, "TP"]]) {
+      if (price > 0) s.createPriceLine({ price, color, title, lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dashed });
+    }
+    // Dibujar en coordenadas del gráfico mantiene el tramo unido a las velas al mover o ampliar.
+    const renderer = { draw(target) {
+      target.useMediaCoordinateSpace(({ context }) => {
+        const escala = g.timeScale(), x = escala.timeToCoordinate(entrada), xFin = escala.timeToCoordinate(salida);
+        const y = s.priceToCoordinate(t.pa), yFin = s.priceToCoordinate(t.pc);
+        if ([x, xFin, y, yFin].some(v => v == null)) return;
+        const ancho = escala.options().barSpacing;
+        context.fillStyle = resultado;
+        context.globalAlpha = .26;
+        context.fillRect(x - ancho / 2, Math.min(y, yFin), xFin - x + ancho, Math.max(2, Math.abs(yFin - y)));
+      });
+    } };
+    s.attachPrimitive({ paneViews: () => [{ zOrder: () => "bottom", renderer: () => renderer }] });
+    const escala = g.timeScale();
+    escala.setVisibleLogicalRange({ from: -1, to: velas.length + 2 });
     return g;
   }
 

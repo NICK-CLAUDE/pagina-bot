@@ -181,7 +181,8 @@ window.V = window.V || {};
     if (!draft || !rbLock || !(draft.sl > 0)) return;
     const e = entry(); if (e > 0 && e !== draft.sl) draft.tp = rounded(e + (e - draft.sl) * rbLock);
   }
-  function newDraft(side, pr = false) {
+  let prOn = leer("vector_pr", true);
+  function newDraft(side, pr = prOn) {
     if (!cotizacionVigente() || sending) return;
     const sample = bars.slice(-24);
     const extent = Math.max(...sample.map(b => b[2])) - Math.min(...sample.map(b => b[3]));
@@ -622,7 +623,7 @@ window.V = window.V || {};
     if (d.parcial && !reset && bars.length) {
       let k = bars.length;
       while (k > 0 && bars[k - 1][0] >= f[0][0]) k--;
-      bars = bars.slice(0, k).concat(f).slice(-5000);
+      bars = bars.slice(0, k).concat(f).slice(-20000);   // como TradingView con el gráfico abierto: la primera vela queda fija (no se desliza) y los Predictive Ranges no cambian solos
     } else bars = f;
     dig = d.dig;
     bid = d.bid > 0 ? Number(d.bid) : NaN; ask = d.ask > 0 ? Number(d.ask) : NaN;
@@ -910,11 +911,8 @@ window.V = window.V || {};
     el("btn-ind").onclick = panelIndicadores;
     el("btn-pantalla").onclick = () => pantalla(!fsActivo);
     el("ajustar").onclick = () => graph?.ajustar();
-    el("pr-auto").onclick = () => {
-    const c = V.ind.cierres(bars), ema = V.ind.ema(c, 200), o4 = V.ind.ohlc4(bars), i = bars.length - 1;
-    if (ema[i] == null) return;
-    newDraft(o4[i] >= ema[i] ? "compra" : "venta", true);
-  };
+    el("pr-entrada").onclick = () => { prOn = !prOn; guardar("vector_pr", prOn); el("pr-entrada").setAttribute("aria-pressed", String(prOn)); if (draft) newDraft(draft.lado); };
+    el("pr-entrada").setAttribute("aria-pressed", String(prOn));
   el("comprar").onclick = () => newDraft("compra"); el("vender").onclick = () => newDraft("venta");
     el("t-compra").onclick = () => newDraft("compra"); el("t-venta").onclick = () => newDraft("venta");
     el("t-cerrar").onclick = cancelDraft;
