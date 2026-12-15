@@ -3476,10 +3476,10 @@ if(!SOLO){const sp=document.createElement("div");sp.id="ptr";sp.innerHTML="<i></
   const arriba=()=>(document.scrollingElement||document.documentElement).scrollTop<=0;
   const ver=h=>{sp.style.opacity=h>6?1:0;sp.style.transform="translateY("+(h-40)+"px) rotate("+h*4+"deg)"};
   // arriba del todo no se deja que el navegador "se lleve" el gesto hacia abajo (si no, deja de avisar y no hay forma de saber cuánto se tiró)
-  const ta=()=>{document.documentElement.style.touchAction=((VISTA==="resumen"||VISTA==="historial")&&arriba())?"pan-x pan-up":"";const l=$("op_lst");l.style.touchAction=l.scrollTop<=0?"pan-x pan-up":""};
-  addEventListener("scroll",ta,{passive:true});$("op_lst").addEventListener("scroll",ta,{passive:true});document.addEventListener("click",()=>setTimeout(ta,50));setInterval(()=>{if(!document.hidden)ta()},1500);ta();
-  addEventListener("touchstart",e=>{y0=null;pull=0;if(bus||e.touches.length!==1)return;const t=e.target;if(!t.closest||t.closest("dialog,#op_graf,#op_tk,#masmenu"))return;
-    if(VISTA==="operar"){const l=$("op_lst");if(!((l.classList.contains("abierta")&&t.closest("#op_lst")&&l.scrollTop<=0)||t.closest(".op-bar,.op-favs")))return}
+  const ta=()=>{};   // OJO: no tocar el touch-action de la página: con "pan-up" arriba del todo el navegador no deja deslizar hacia abajo la primera vez
+  addEventListener("scroll",ta,{passive:true});document.addEventListener("click",()=>setTimeout(ta,50));setInterval(()=>{if(!document.hidden)ta()},1500);ta();
+  addEventListener("touchstart",e=>{y0=null;pull=0;if(bus||e.touches.length!==1)return;const t=e.target;if(!t.closest||t.closest("dialog,#op_graf,#op_tk,#masmenu,#op_grab"))return;
+    if(VISTA==="operar"){if(!((t.closest("#op_lista")&&$("op_lista").scrollTop<=0)||t.closest(".op-bar,.op-favs")))return}
     else if(VISTA!=="resumen"&&VISTA!=="historial"||!arriba())return;
     y0=e.touches[0].clientY;x0=e.touches[0].clientX},{passive:true});
   addEventListener("touchmove",e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0,dx=e.touches[0].clientX-x0;
