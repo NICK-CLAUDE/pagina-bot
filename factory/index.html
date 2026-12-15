@@ -565,6 +565,12 @@ body[data-vista=operar] .selc{display:none}
 .op-fs{background:none;border:0;color:var(--tx);font-weight:700;font-size:14.5px;padding:0;cursor:pointer}
 .op-ch{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px}.op-ch.c{background:var(--verdeb);color:var(--verde)}.op-ch.v{background:var(--rojob);color:var(--rojo)}
 .op-f2{display:flex;align-items:center;gap:10px;margin-top:5px;font-size:12.5px;color:var(--mut)}.op-f2 span{flex:1;min-width:0}.op-f2 em{font-style:normal;font-size:11.5px;color:var(--mut2)}
+.op-f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}
+.op-c{background:var(--bg);border:1px solid var(--ln2);border-radius:9px;padding:5px 8px;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.op-c small{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut2)}
+.op-c b{font-size:13px;font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums}
+.op-c em{font-style:normal;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.op-c.s small{color:var(--rojo)}.op-c.s em{color:var(--rojo)}.op-c.t small{color:var(--verde)}.op-c.t em{color:var(--verde)}
 .op-cerr{flex:none;border:1px solid var(--rojo);background:none;color:var(--rojo);border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer}.op-cerr:hover{background:var(--rojob)}
 /* avisos, menú de precio, confirmación y selector */
 #ptr{position:fixed;left:50%;top:calc(var(--st) + 64px);z-index:50;width:34px;height:34px;margin-left:-17px;border-radius:50%;background:var(--raise);border:1px solid var(--ln);display:grid;place-items:center;transform:translateY(-40px);opacity:0;pointer-events:none;transition:opacity .15s}
@@ -2038,6 +2044,10 @@ async function cancelarUna(x){
     ()=>todasPend().some(o=>o.id===x.id&&o.cuenta===x.cuenta)?"":"La orden ya no está. Mirá la lista de nuevo.");
   if(ok)await enviarUno(x.cuenta,"api/pendiente",{accion:"cancelar",id:x.id});
 }
+function celdasPos(p,d){   // Entry / SL / TP: precio y cuánto se gana o pierde, en una sola fila
+  const s=sg(p.lado),dd=d==null?S.prec:d,usd=pr=>Number.isFinite(p.up)?cmp((pr-p.entrada)*s*p.up):"",
+    c=(t,k,pr,m)=>`<div class="op-c ${k}"><small>${t}</small><b>${pr>0?px(pr,dd):"–"}</b>${m?`<em>${m}</em>`:""}</div>`;
+  return `<div class="op-f3">${c("Entry","e",p.entrada,"")}${c("SL","s",p.sl,p.sl>0?usd(p.sl):"")}${c("TP","t",p.tp,p.tp>0?usd(p.tp):"")}</div>`}
 function pintarLista(){
   if(S.tocando)return;
   const ok=x=>S.cu==="todas"||(x.id||x.cuenta)===S.cu,P=S.pos.filter(ok),Q=todasPend().filter(ok);$("op_np").textContent=P.length;$("op_nq").textContent=Q.length;$("op_nt").textContent=S.pos.length+todasPend().length;
@@ -2048,7 +2058,7 @@ function pintarLista(){
   if(S.tab==="pos"){
     setH(L,P.length?P.map(p=>{const co=p.lado==="compra",d=info(p.sim).dig;
       return `<div class="op-fila" data-sim="${E(p.sim)}"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(p.sim)}">${E(p.sim)}</button><span class="op-ch ${co?"c":"v"}">${co?"Buy":"Sell"}</span><b class="${p.ganancia>0?"verde":p.ganancia<0?"rojo":""}">${cmp(p.ganancia)}</b></div>
-      <div class="op-f2"><span>${COR[p.id]} · ${p.manual?"Manual":E(p.bot||"Bot")} · ${fm(p.lotes)} lots · entry ${px(p.entrada,d==null?S.prec:d)}</span>${p.editable?`<button type="button" class="op-cerr" data-cerrar="${E(p.key)}">Close</button>`:p.manual?`<em>read only</em>`:`<em>bot-managed</em>`}</div></div>`}).join(""):'<div class="vacio">No open positions.</div>');
+      <div class="op-f2"><span>${COR[p.id]} · ${p.manual?"Manual":E(p.bot||"Bot")} · ${fm(p.lotes)} lots</span>${p.editable?`<button type="button" class="op-cerr" data-cerrar="${E(p.key)}">Close</button>`:p.manual?`<em>read only</em>`:`<em>bot-managed</em>`}</div>${celdasPos(p,d)}</div>`}).join(""):'<div class="vacio">No open positions.</div>');
   }else if(S.tab==="hist"){
     const H=IDS.filter(id=>S.cu==="todas"||id===S.cu).flatMap(id=>((S.acc[id]&&S.acc[id].historial)||[]).map(h=>({...h,_id:id}))).sort((a,b)=>(b.ci||0)-(a.ci||0)).slice(0,60);
     const hh=t=>{if(!(t>0))return"–";const d=new Date((t-5*3600)*1000),z=n=>String(n).padStart(2,"0");return z(d.getUTCDate())+"/"+z(d.getUTCMonth()+1)+" "+z(d.getUTCHours())+":"+z(d.getUTCMinutes())};
