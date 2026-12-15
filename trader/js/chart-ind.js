@@ -99,7 +99,7 @@ window.V = window.V || {};
         calc: (b, c) => {
           const ema = V.ind.ema(V.ind.cierres(b), c.len), o4 = V.ind.ohlc4(b);
           rel.poner("nube", { a: o4, b: ema, up: "rgba(8,153,129,.13)", dn: "rgba(242,54,69,.13)" });
-          return { ema: { arr: ema, col: ema.map((e, i) => e == null ? null : o4[i] >= e ? VERDE : ROJO) } };
+          return { ema: { arr: ema, col: ema.map(e => e == null ? null : "#f5c518") } };   // 15/12: la línea EMA 200 va amarilla (la nube sigue verde/roja)
         }
       },
       pr: {
