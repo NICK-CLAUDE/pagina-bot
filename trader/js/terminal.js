@@ -312,8 +312,9 @@ window.V = window.V || {};
     const manual = /^manual/i.test(raw.bot || "") || (!raw.bot && Number(raw.magic) === 0 && raw.magic != null);
     const key = JSON.stringify([id, simb, raw.ticket ?? raw.desde ?? entrada, raw.bot || ""]);
     let usdPorPunto = null;
-    if (Number(raw.nocional) > 0 && entrada > 0) usdPorPunto = raw.nocional / entrada;
-    else if (Number(raw.riesgo) > 0 && sl > 0 && sl !== entrada) usdPorPunto = Math.abs(raw.riesgo / (entrada - sl));
+    // Primero el riesgo en dólares que da la MT5 (sirve para el yen); el nocional viene en la moneda cotizada y fallaba en USDJPY.
+    if (Number(raw.riesgo) > 0 && sl > 0 && sl !== entrada) usdPorPunto = Math.abs(raw.riesgo / (entrada - sl));
+    else if (Number(raw.nocional) > 0 && entrada > 0 && !/JPY$/.test(simb)) usdPorPunto = raw.nocional / entrada;
     else if (actual > 0 && actual !== entrada && ganancia) usdPorPunto = Math.abs(ganancia / (actual - entrada));
     return { id, key, sim: simb, entrada, sl, tp, actual, lado, ganancia, lotes, manual, usdPorPunto, cuentaNombre: ACC[id], editable: false };
   }
@@ -797,5 +798,5 @@ window.V = window.V || {};
     bucleVelas();
   }
   V.terminal = { iniciar, setSim, info, ACC, getHabil: () => habil, feed };
-  V.debug = { ind: () => ind?.diag(), barras: () => graph?.barras.length || 0, sim: () => sim, tf: () => tf };
+  V.debug = { ind: () => ind?.diag(), barras: () => graph?.barras.length || 0, sim: () => sim, tf: () => tf, rango: () => graph?.chart.timeScale().getVisibleLogicalRange(), auto: () => graph?.chart.priceScale("right").options().autoScale };
 })();

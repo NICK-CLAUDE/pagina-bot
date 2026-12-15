@@ -33,6 +33,7 @@ V.crearGrafico = function crearGrafico(host, callbacks) {
       const ps = grafico.priceScale("right"); if (ps.options().autoScale) ps.applyOptions({ autoScale: false }); y0 = null;
     }
   }, { passive: true, capture: true });
+  const dedo = () => matchMedia("(pointer:coarse)").matches;
   let extremos = [];
   const serie = grafico.addCandlestickSeries({
     upColor: "#089981", downColor: "#F23645", wickUpColor: "#089981", wickDownColor: "#F23645",
@@ -119,7 +120,7 @@ V.crearGrafico = function crearGrafico(host, callbacks) {
   }
 
   function actualizarExtremos() {
-    const valores = [datos.borrador, ...datos.posiciones].filter(Boolean)
+    const valores = (dedo() && datos.borrador ? [datos.borrador] : [datos.borrador, ...datos.posiciones]).filter(Boolean)
       .flatMap(p => [p.entrada, p.sl, p.tp]).filter(v => Number.isFinite(v) && v > 0);
     const nuevos = valores.length ? [Math.min(...valores), Math.max(...valores)] : [];
     if (nuevos.join() === extremos.join()) return;
@@ -156,7 +157,8 @@ V.crearGrafico = function crearGrafico(host, callbacks) {
 
   function descriptores() {
     const items = [];
-    const fuentes = datos.posiciones.map(p => ({ posicion: p, esBorrador: false }));
+    // En el celu, con una orden armándose, solo se ven sus líneas (las otras tapaban todo).
+    const fuentes = (dedo() && datos.borrador ? [] : datos.posiciones).map(p => ({ posicion: p, esBorrador: false }));
     if (datos.borrador) fuentes.push({ posicion: datos.borrador, esBorrador: true });
     for (const { posicion, esBorrador } of fuentes) {
       const signo = posicion.lado === "compra" ? 1 : -1;
@@ -180,7 +182,7 @@ V.crearGrafico = function crearGrafico(host, callbacks) {
           importe = dinero(Number.isFinite(factor) ? (precio - posicion.entrada) * signo * factor : null);
           if (esBorrador && campo === "tp" && Number.isFinite(ratio)) importe += " · " + unidades.format(ratio) + ":1";
         }
-        const movible = esBorrador || (posicion.editable && campo !== "entrada");
+        const movible = esBorrador ? !(campo === "entrada" && dedo()) : (posicion.editable && campo !== "entrada");
         const etiqueta = titulo + (campo === "entrada" && !esBorrador ? " | " : " · ") + importe;
         items.push({ id, esBorrador, campo, posicion, movible, etiqueta, y, precio });
       }
