@@ -695,6 +695,20 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
  .op-toasts{bottom:calc(var(--navh,66px) + 12px)}
 }
 @media(min-width:701px){.op-posb{display:none}.op-lst-h{display:none}}
+ /* ajustes de indicadores */
+dialog#op_cfg{padding:0;width:100%;max-width:480px}
+#op_cfg .cf-b{overflow-y:auto;max-height:60vh;padding-bottom:6px}
+#op_cfg h3{margin:14px 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+#op_cfg .cf-r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--ln2);font-size:14px}
+#op_cfg .cf-r>div{display:flex;align-items:center;gap:8px}
+#op_cfg .cf-r small{color:var(--mut2);font-size:11px}
+#op_cfg input[type=color]{width:38px;height:30px;padding:0;border:1px solid var(--ln);border-radius:8px;background:none;cursor:pointer}
+#op_cfg input[type=number]{width:84px;min-height:34px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);padding:0 8px;font-size:15px;text-align:right}
+#op_cfg input[type=checkbox]{width:22px;height:22px;accent-color:var(--pri)}
+#op_cfg .cf-seg{display:flex;background:var(--bg);border:1px solid var(--ln);border-radius:9px;padding:2px}
+#op_cfg .cf-seg button{border:0;background:none;color:var(--mut);padding:5px 9px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer}
+#op_cfg .cf-seg button.on{background:var(--raise);color:var(--tx)}
+#op_cfg .cf-f{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 0 8px}
 /* ---- rediseño 15/12: más gráfico, menos ruido ---- */
 @media(max-width:700px){
  body[data-vista=operar] .cab{padding:var(--st) 0 0;min-height:0;border:0;background:#11151b}
@@ -947,6 +961,7 @@ dialog#op_sel{padding:0;width:100%;max-width:480px}
  </div>
  <dialog id="op_dlg"><h2 id="op_dlg_t"></h2><div class="op-dlg-f" id="op_dlg_f"></div><p class="err" id="op_dlg_e"></p><div class="acc"><button class="btn" id="op_dlg_no" type="button">Cancel</button><button class="btn" id="op_dlg_si" type="button">Confirm</button></div></dialog>
  <dialog id="op_sel"><div class="op-sel"><div class="op-sel-h"><b>Markets</b><button type="button" id="op_sel_x" aria-label="Close">×</button></div><input id="op_sel_q" type="search" placeholder="Search (e.g. gold, GER40, bitcoin)" autocomplete="off" aria-label="Search market"><div class="op-sel-t" id="op_sel_t"></div><ul class="op-sel-l" id="op_sel_l"></ul></div></dialog>
+ <dialog id="op_cfg"><div class="op-sel"><div class="op-sel-h"><b>Indicator settings</b><button type="button" id="op_cfg_x" aria-label="Close">×</button></div><div class="cf-b" id="op_cfg_b"></div><div class="cf-f"><button type="button" class="btn" id="op_cfg_r">Reset</button><button type="button" class="btn azul" id="op_cfg_ok">Done</button></div></div></dialog>
  <div class="op-toasts" id="op_toasts" aria-live="polite"></div>
 </section>
 
@@ -1780,16 +1795,21 @@ const setH=(e,h)=>{if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}};
 function gmsg(t){$("op_gmsg").textContent=t||"";$("op_gmsg").hidden=!t}
 
 /* ---------- cálculo de indicadores (el del panel de siempre, sin tocar): EMA 200, nube y Predictive Ranges 200/6 ---------- */
+const CFG0={ema:{len:200,c:"#f5c518",w:2,st:0},pr:{len:200,mult:6,fill:true,r2:{c:"#F23645",st:0},r1:{c:"#FF9800",st:1},avg:{c:"#2962FF",st:0},s1:{c:"#26C6DA",st:1},s2:{c:"#26A69A",st:0}},cl:{up:"#2ebd85",dn:"#f6465d"}};
+const cfgMezcla=(a,b)=>{const o={};for(const k in a)o[k]=(a[k]&&typeof a[k]==="object")?cfgMezcla(a[k],(b&&b[k])||{}):(b&&b[k]!=null?b[k]:a[k]);return o};
+function cfg(){return S.cfg||(S.cfg=cfgMezcla(CFG0,jl("op_cfg",{})))}
+const rgba=(h,a)=>{const m=/^#(..)(..)(..)$/.exec(h)||[0,"ff","ff","ff"];return `rgba(${parseInt(m[1],16)},${parseInt(m[2],16)},${parseInt(m[3],16)},${a})`};
+const DASH=[[],[2,3],[6,4]];
 function calc(V){
-  const n=V.length,Em=[],PR=[[],[],[],[],[]],FD=[];
+  const n=V.length,Em=[],PR=[[],[],[],[],[]],FD=[],K=cfg(),EL=K.ema.len,PL=K.pr.len,PM=K.pr.mult;
   const rma=(len,x,i,prev)=>i<len?((prev==null?0:prev*i)+x)/(i+1):(prev*(len-1)+x)/len;
   let e=0,a200=null,tr=1,avg=0,hold=0,ph=0;
   for(let i=0;i<n;i++){
     const [t,,h,l,c]=V[i],pc=i?V[i-1][4]:c,T=i?Math.max(h-l,Math.abs(h-pc),Math.abs(l-pc)):h-l;
-    e=i?e+(c-e)*2/201:c;Em.push({time:t,value:e});
-    a200=rma(200,T,i,a200);
+    e=i?e+(c-e)*2/(EL+1):c;Em.push({time:t,value:e});
+    a200=rma(PL,T,i,a200);
     const o4=(V[i][1]+h+l+c)/4;tr=o4>e?1:-1;FD.push({t,src:o4,ln:e,tr});   // nube: ohlc4 contra la EMA
-    const at=i>=199?a200*6:0;
+    const at=i>=PL-1?a200*PM:0;
     if(!i)avg=c;else avg=c-avg>at?avg+at:avg-c>at?avg-at:avg;
     if(!i||avg!==ph)hold=at/2;ph=avg;
     [avg+2*hold,avg+hold,avg,avg-hold,avg-2*hold].forEach((v,k)=>PR[k].push({time:t,value:v}));
@@ -1797,7 +1817,7 @@ function calc(V){
   return {E:Em,PR,FD};
 }
 function prNiv(){
-  const c=S.calc;if(!c||S.bars.length<200)return null;const i=c.PR[0].length-1,g=k=>c.PR[k][i].value;
+  const c=S.calc;if(!c||S.bars.length<cfg().pr.len)return null;const i=c.PR[0].length-1,g=k=>c.PR[k][i].value;
   const o={r2:g(0),r1:g(1),avg:g(2),s1:g(3),s2:g(4)};return Object.values(o).every(Number.isFinite)?o:null;
 }
 
@@ -1847,7 +1867,7 @@ function armar(){
     paneViews(){const f=this;return[{zOrder:()=>"bottom",renderer:()=>({draw(t){if(!f.on||!f.ts)return;t.useMediaCoordinateSpace(({context:c,mediaSize:m})=>{
       const lr=f.ts.getVisibleLogicalRange();if(!lr||!f.D.length)return;const i0=Math.max(0,Math.floor(lr.from)-2),i1=Math.min(f.D.length-1,Math.ceil(lr.to)+2),P=[];
       for(let i=i0;i<=i1;i++){const d=f.D[i],x=f.ts.logicalToCoordinate(i);P.push(x==null?null:{x,a:f.se.priceToCoordinate(d.src),b:f.se.priceToCoordinate(d.ln),tr:d.tr})}
-      for(const tr of [1,-1]){c.fillStyle=tr===1?"rgba(46,189,133,.08)":"rgba(246,70,93,.08)";c.beginPath();
+      for(const tr of [1,-1]){c.fillStyle=tr===1?rgba(cfg().cl.up,.08):rgba(cfg().cl.dn,.08);c.beginPath();
         for(let i=1;i<P.length;i++){const p=P[i-1],q=P[i];if(!p||!q||p.tr!==tr||q.tr!==tr||p.a==null||q.a==null||p.b==null||q.b==null||q.x<-20||p.x>m.width+20)continue;
           c.moveTo(p.x,p.a);c.lineTo(q.x,q.a);c.lineTo(q.x,q.b);c.lineTo(p.x,p.b);c.closePath()}
         c.fill()}})}})}]}};
@@ -1860,21 +1880,53 @@ function armar(){
     paneViews(){const f=this;return[{zOrder:()=>"bottom",renderer:()=>({draw(t){if(!f.on||!f.ts||!f.seg)return;t.useMediaCoordinateSpace(({context:c,mediaSize:m})=>{
       const g=f.seg,x0=f.ts.timeToCoordinate(g.t0),x1=f.ts.timeToCoordinate(g.t1);if(x1==null)return;const xa=Math.max(0,x0==null?0:x0),xb=Math.min(m.width,x1);if(xb<=xa)return;
       const Y=g.v.map(v=>f.se.priceToCoordinate(v));if(Y.some(y=>y==null))return;
-      c.fillStyle="rgba(242,54,69,.09)";c.fillRect(xa,Math.min(Y[0],Y[1]),xb-xa,Math.abs(Y[1]-Y[0]));
-      c.fillStyle="rgba(38,166,154,.09)";c.fillRect(xa,Math.min(Y[3],Y[4]),xb-xa,Math.abs(Y[4]-Y[3]));
-      ["rgba(242,54,69,.7)","rgba(242,54,69,.9)","rgba(41,98,255,.9)","rgba(38,166,154,.9)","rgba(38,166,154,.7)"].forEach((col,k)=>{c.strokeStyle=col;c.lineWidth=1;c.beginPath();c.moveTo(xa,Math.round(Y[k])+.5);c.lineTo(xb,Math.round(Y[k])+.5);c.stroke()})})}})}]}};
+      const K=cfg().pr;
+      if(K.fill){c.fillStyle=rgba(K.r2.c,.09);c.fillRect(xa,Math.min(Y[0],Y[1]),xb-xa,Math.abs(Y[1]-Y[0]));
+        c.fillStyle=rgba(K.s2.c,.09);c.fillRect(xa,Math.min(Y[3],Y[4]),xb-xa,Math.abs(Y[4]-Y[3]))}
+      ["r2","r1","avg","s1","s2"].forEach((kk,k)=>{const o=K[kk];c.strokeStyle=rgba(o.c,.95);c.lineWidth=1;c.setLineDash(DASH[o.st]||[]);c.beginPath();c.moveTo(xa,Math.round(Y[k])+.5);c.lineTo(xb,Math.round(Y[k])+.5);c.stroke()});c.setLineDash([])})}})}]}};
   s.attachPrimitive(prd);
   s.attachPrimitive({updateAllViews:solicitar,paneViews:()=>[]});   // cada vez que el gráfico se mueve o cambia de escala, se vuelven a poner las líneas
   ch.timeScale().subscribeVisibleLogicalRangeChange(solicitar);
   G={ch,s,ema,fill,ses,pr,prd,host,sup,capa:$("op_capa"),ejep:$("op_ejep"),man:null,lineas:new Map(),zonas:[],arr:null};
   ch.subscribeCrosshairMove(e=>{const v=e.seriesData&&e.seriesData.get(s);G.hover=v&&v.open!=null?v:null});
   gestoPrecio();gestoArrastre();gestoTactil();new ResizeObserver(solicitar).observe(host);
-  indVis();return true;
+  aplicarCfg();return true;
 }
+function aplicarCfg(){if(!G)return;const K=cfg();G.ema.applyOptions({color:K.ema.c,lineWidth:K.ema.w,lineStyle:K.ema.st});["r2","r1","avg","s1","s2"].forEach((kk,i)=>G.pr[i].applyOptions({color:rgba(K.pr[kk].c,.9)}));G.fill.rq&&G.fill.rq();G.prd.rq&&G.prd.rq();indVis()}
+
+/* ---------- ajustes de indicadores: color, estilo de línea, largo y factor ---------- */
+function cfgSet(path,v){const p=path.split(".");let o=cfg();for(let i=0;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=v;js("op_cfg",S.cfg)}
+let cfgT=0;
+function cfgRecalc(){clearTimeout(cfgT);cfgT=setTimeout(()=>{if(S.bars.length)pintarGraf(true);aplicarCfg()},250)}
+function abrirCfg(){
+  const K=cfg(),d=$("op_cfg"),ST=["Solid","Dotted","Dashed"];
+  const seg=(id,v)=>`<span class="cf-seg" data-seg="${id}">${ST.map((n,i)=>`<button type="button" data-v="${i}" class="${v===i?"on":""}">${n}</button>`).join("")}</span>`,
+    col=(id,v)=>`<input type="color" data-col="${id}" value="${v}" aria-label="Color">`,
+    num=(id,v,st)=>`<input type="number" data-num="${id}" value="${v}" step="${st}" inputmode="decimal">`,
+    fila=(t,x)=>`<div class="cf-r"><span>${t}</span><div>${x}</div></div>`,
+    lv=[["r2","Resistance 2 (R2)"],["r1","Resistance 1 (R1)"],["avg","Average"],["s1","Support 1 (S1)"],["s2","Support 2 (S2)"]];
+  $("op_cfg_b").innerHTML=`<h3>EMA</h3>`+fila("Length",num("ema.len",K.ema.len,1))+fila("Color",col("ema.c",K.ema.c))+fila("Line",seg("ema.st",K.ema.st))
+    +`<h3>Predictive Ranges</h3>`+fila("Length",num("pr.len",K.pr.len,1))+fila("Factor <small>(TradingView: 6)</small>",num("pr.mult",K.pr.mult,.1))
+    +fila("Fill zones",`<input type="checkbox" data-chk="pr.fill" ${K.pr.fill?"checked":""}>`)
+    +lv.map(([k,n])=>fila(n,col("pr."+k+".c",K.pr[k].c)+seg("pr."+k+".st",K.pr[k].st))).join("")
+    +`<h3>Cloud</h3>`+fila("Up color",col("cl.up",K.cl.up))+fila("Down color",col("cl.dn",K.cl.dn));
+  if(!d.open)d.showModal();
+}
+{const b=()=>$("op_cfg_b");
+ document.addEventListener("input",e=>{const t=e.target;if(!t.closest||!t.closest("#op_cfg"))return;
+   if(t.dataset.col){cfgSet(t.dataset.col,t.value);aplicarCfg()}});
+ document.addEventListener("change",e=>{const t=e.target;if(!t.closest||!t.closest("#op_cfg"))return;
+   if(t.dataset.chk){cfgSet(t.dataset.chk,t.checked);aplicarCfg()}
+   if(t.dataset.num){const k=t.dataset.num,v=Number(t.value),ok=k==="pr.mult"?v>=.5&&v<=30:Number.isInteger(v)&&v>=2&&v<=1000;
+     if(!ok){abrirCfg();return}cfgSet(k,v);cfgRecalc()}});
+ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("#op_cfg");if(!t)return;
+   const sb=e.target.closest(".cf-seg button");if(sb){const sg=sb.parentNode;cfgSet(sg.dataset.seg,Number(sb.dataset.v));sg.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===sb));aplicarCfg();return}
+   if(e.target.closest("#op_cfg_x,#op_cfg_ok"))$("op_cfg").close();
+   if(e.target.closest("#op_cfg_r")){S.cfg=cfgMezcla(CFG0,{});js("op_cfg",S.cfg);abrirCfg();cfgRecalc()}})}
 function indVis(){
   if(!G)return;if(S.ojo==null)S.ojo=LS.get("op_ojo")!=="0";const v=k=>!!S.ind[k];G.ema.applyOptions({visible:v("ema")});G.fill.on=v("st");G.fill.rq&&G.fill.rq();G.ses.on=v("se");G.ses.rq&&G.ses.rq();G.prd.on=v("pr");G.prd.rq&&G.prd.rq();G.pr.forEach(x=>x.applyOptions({visible:v("pr")}));
-  const I=[["ema","EMA 200","#f5c518"],["st","Cloud","#2ebd85"],["pr","PR","#2962FF"],["se","Sessions","#FF9800"]];
-  const ojo=`<button type="button" class="ojo${S.ojo?" on":""}" data-ojo aria-label="${S.ojo?"Hide indicator names":"Show indicator names"}" aria-pressed="${S.ojo}"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${S.ojo?"":'<path d="M4 4l16 16"/>'}</svg></button>`;
+  const I=[["ema","EMA "+cfg().ema.len,cfg().ema.c],["st","Cloud",cfg().cl.up],["pr","PR",cfg().pr.avg.c],["se","Sessions","#FF9800"]];
+  const ojo=`<button type="button" class="ojo${S.ojo?" on":""}" data-ojo aria-label="${S.ojo?"Hide indicator names":"Show indicator names"}" aria-pressed="${S.ojo}"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${S.ojo?"":'<path d="M4 4l16 16"/>'}</svg></button><button type="button" class="ojo" data-cfg aria-label="Indicator settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`;
   setH($("op_inds"),ojo+(S.ojo?I.map(([k,n,c])=>`<button type="button" data-i="${k}" class="${S.ind[k]?"on":""}" style="--c:${c}"><i></i>${n}</button>`).join(""):""));
 }
 function limpiarGraf(){if(G){G.man=null;G.prd.seg=null}S.bars=[];S.barsKey="";S.calc=null;S.ext=[];if(!G)return;G.s.setData([]);G.ema.setData([]);G.pr.forEach(x=>x.setData([]));G.fill.D=[];G.fill.rq&&G.fill.rq()}
@@ -1889,9 +1941,9 @@ function pintarGraf(reset,desde){
   else for(let i=desde;i<B.length;i++){G.s.update(pt(B[i]));G.ema.update(C.E[i]);G.pr.forEach((x,k)=>x.update(C.PR[k][i]))}
   G.fill.D=C.FD;G.fill.rq&&G.fill.rq();
   {const A=C.PR[2],n=A.length;let i=n-1;while(i>0&&A[i-1].value===A[i].value)i--;   // tramo vigente: desde la última vez que cambió el nivel medio
-   G.prd.seg=n>=200?{t0:A[i].time,t1:A[n-1].time,v:[0,1,2,3,4].map(k=>C.PR[k][n-1].value)}:null;G.prd.rq&&G.prd.rq()}
+   G.prd.seg=n>=cfg().pr.len?{t0:A[i].time,t1:A[n-1].time,v:[0,1,2,3,4].map(k=>C.PR[k][n-1].value)}:null;G.prd.rq&&G.prd.rq()}
   if(reset)ajustar();
-  $("op_few").hidden=B.length>=200;
+  $("op_few").hidden=B.length>=cfg().pr.len;
   solicitar();
 }
 function ajustar(){
@@ -2425,7 +2477,7 @@ function iniciarUI(){
   $("op_symb").onclick=()=>{if(S.lista.length)selector();else cargarSimbolos().then(()=>S.lista.length&&selector())};
   $("op_favs").onclick=e=>{const b=e.target.closest("button[data-s]");if(!b)return;if(b.dataset.s)setSim(b.dataset.s);else $("op_symb").click()};
   $("op_tfs").onclick=e=>{const b=e.target.closest("button[data-tf]");if(b)setTf(b.dataset.tf)};
-  $("op_inds").onclick=e=>{if(e.target.closest("[data-ojo]")){S.ojo=!S.ojo;LS.set("op_ojo",S.ojo?"1":"0");indVis();return}const b=e.target.closest("button[data-i]");if(!b)return;S.ind[b.dataset.i]=S.ind[b.dataset.i]?0:1;js("op_ind2",S.ind);indVis()};
+  $("op_inds").onclick=e=>{if(e.target.closest("[data-cfg]")){abrirCfg();return}if(e.target.closest("[data-ojo]")){S.ojo=!S.ojo;LS.set("op_ojo",S.ojo?"1":"0");indVis();return}const b=e.target.closest("button[data-i]");if(!b)return;S.ind[b.dataset.i]=S.ind[b.dataset.i]?0:1;js("op_ind2",S.ind);indVis()};
   $("op_tipo").onclick=e=>{const b=e.target.closest("button[data-t]"),d=S.draft;if(!b||!d||S.sending)return;
     if(b.dataset.t==="m"){d.market=true;d.entrada=last()}
     else if(d.market){const pr=prNiv(),e1=pr?(d.lado==="venta"?pr.r1:pr.s1):NaN,L=last(),dist=Math.abs(L-d.sl)*.5;d.market=false;d.entrada=rnd(Number.isFinite(e1)?e1:(L-sg(d.lado)*dist))}
