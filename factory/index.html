@@ -1791,7 +1791,7 @@ const S={sim:LS.get("op_sim")||"EURUSD",tf:LS.get("op_tf2")||"M15",bars:[],barsK
   fav:jl("op_fav",["XAUUSD","EURUSD","NDX100","BTCUSD"]),quotes:{},draft:null,sending:false,rb:+LS.get("op_rb")||1.55,rbLock:null,pr:jl("op_pr",true),
   sel:jl("op_cuentas",null)||{fp:CUENTA==="fp","10k":CUENTA==="10k"},rk:Object.assign({fp:.5,"10k":.5},jl("op_riesgo",{})),
   acc:{},fresh:{},pend:[],pendFresh:0,pos:[],tab:["pend","hist"].includes(LS.get("op_tab"))?LS.get("op_tab"):"pos",cu:["fp","10k"].includes(LS.get("op_cu"))?LS.get("op_cu"):"todas",stamp:0,err:"",tok:0,lee:false,activo:false,
-  procesadas:new Map(),vistas:new Map(),calc:null,ext:[],ind:Object.assign({ema:1,st:1,pr:1,se:0},jl("op_ind2",{})),habil:new Set(IDS),simCargados:false,listo:false};
+  procesadas:new Map(),vistas:new Map(),calc:null,ext:[],ind:Object.assign({ema:1,st:1,pr:0,se:0},jl("op_ind3",{})),habil:new Set(IDS),simCargados:false,listo:false};
 if(!TFS.some(x=>x[0]===S.tf))S.tf="M15";
 if(S.rb!==1&&S.rb!==1.55)S.rb=1.55;
 let G=null,UIok=false,lazo=0,frame=0,audioCtx=null;
@@ -2499,7 +2499,7 @@ function iniciarUI(){
   $("op_symb").onclick=()=>{if(S.lista.length)selector();else cargarSimbolos().then(()=>S.lista.length&&selector())};
   $("op_favs").onclick=e=>{const b=e.target.closest("button[data-s]");if(!b)return;if(b.dataset.s)setSim(b.dataset.s);else $("op_symb").click()};
   $("op_tfs").onclick=e=>{const b=e.target.closest("button[data-tf]");if(b)setTf(b.dataset.tf)};
-  $("op_inds").onclick=e=>{if(e.target.closest("[data-cfg]")){abrirCfg();return}if(e.target.closest("[data-ojo]")){S.ojo=!S.ojo;LS.set("op_ojo",S.ojo?"1":"0");indVis();return}const b=e.target.closest("button[data-i]");if(!b)return;S.ind[b.dataset.i]=S.ind[b.dataset.i]?0:1;js("op_ind2",S.ind);indVis()};
+  $("op_inds").onclick=e=>{if(e.target.closest("[data-cfg]")){abrirCfg();return}if(e.target.closest("[data-ojo]")){S.ojo=!S.ojo;LS.set("op_ojo",S.ojo?"1":"0");indVis();return}const b=e.target.closest("button[data-i]");if(!b)return;S.ind[b.dataset.i]=S.ind[b.dataset.i]?0:1;js("op_ind3",S.ind);indVis()};
   $("op_tipo").onclick=e=>{const b=e.target.closest("button[data-t]"),d=S.draft;if(!b||!d||S.sending)return;
     if(b.dataset.t==="m"){d.market=true;d.entrada=last()}
     else if(d.market){const pr=prNiv(),e1=pr?(d.lado==="venta"?pr.r1:pr.s1):NaN,L=last(),dist=Math.abs(L-d.sl)*.5;d.market=false;d.entrada=rnd(Number.isFinite(e1)?e1:(L-sg(d.lado)*dist))}
