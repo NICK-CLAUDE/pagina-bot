@@ -960,7 +960,7 @@ dialog#op_cfg{padding:0;width:100%;max-width:480px}
     <div class="op-f"><span class="op-l">PR</span><label class="op-sw" title="Entrada PR: compra en S1 · venta en R1"><input type="checkbox" id="op_pr"><i></i><span>Enter at PR level (buy S1 · sell R1)</span></label></div>
     <div class="op-f"><span class="op-l">Stop loss</span><div class="op-in"><input id="op_sl" type="number" step="any" inputmode="decimal" aria-label="Stop loss"></div></div>
     <div class="op-f"><span class="op-l">Take profit</span>
-     <div class="op-in"><input id="op_tp" type="number" step="any" inputmode="decimal" aria-label="Take profit"><div class="op-seg2" id="op_rb"><button type="button" data-r="1">1 : 1</button><button type="button" data-r="1.55">1 : 1,55</button></div></div></div>
+     <div class="op-in"><input id="op_tp" type="number" step="any" inputmode="decimal" aria-label="Take profit"><div class="op-seg2" id="op_rb"><button type="button" data-r="m">Middle</button><button type="button" data-r="1">1 : 1</button><button type="button" data-r="1.55">1 : 1,55</button></div></div></div>
     <div class="op-ctas" id="op_ctas"></div>
     <p class="op-fr" id="op_fr" hidden>You are close to a market open or close (15 min). You can still trade.</p>
     <p class="op-err" id="op_err" hidden></p>
@@ -2039,11 +2039,11 @@ function nuevo(lado,usaPR,fijo){
   const s=sg(lado),L=last(),B=S.bars.slice(-24),ext=Math.max(...B.map(b=>b[2]))-Math.min(...B.map(b=>b[3])),dist=Math.max(ext*.23,12*Math.pow(10,-S.prec));
   S.procesadas.clear();$("op_resu").replaceChildren();
   const d={lado,market:true,entrada:L,sl:rnd(L-s*dist),tp:0},pr=prNiv();
-  if(pr){   // stop: un poco más allá de la zona R2 (venta) o S2 (compra): el margen es el 10 % del tramo R1-R2
-    const extra=Math.abs(pr.r2-pr.r1)*.1,sl=lado==="venta"?pr.r2+extra:pr.s2-extra;if(Number.isFinite(sl)&&(L-sl)*s>0)d.sl=rnd(sl);
+  if(pr){   // stop: un poco más allá de la zona R2 (venta) o S2 (compra): el margen es el 3 % del tramo R1-R2, como Valentin
+    const extra=Math.abs(pr.r2-pr.r1)*.03,sl=lado==="venta"?pr.r2+extra:pr.s2-extra;if(Number.isFinite(sl)&&(L-sl)*s>0)d.sl=rnd(sl);
     if(usaPR&&fijo==null){const e=lado==="venta"?pr.r1:pr.s1;if(Number.isFinite(e)){d.market=false;d.entrada=rnd(e)}}}
   if(fijo!=null){d.market=false;d.entrada=rnd(fijo);if(!((fijo-d.sl)*s>0)||Math.abs(fijo-d.sl)>dist*6)d.sl=rnd(fijo-s*dist)}
-  S.draft=d;S.rbLock=S.rb;aplicarRb();if(G){G.man=null;G.ch.priceScale("right").applyOptions({autoScale:true})}pintarTicket();
+  S.draft=d;S.rbLock=S.rb;aplicarRb();if(pr&&Number.isFinite(pr.avg)&&(pr.avg-d.entrada)*s>0){S.rbLock=0;d.tp=rnd(pr.avg)}if(G){G.man=null;G.ch.priceScale("right").applyOptions({autoScale:true})}pintarTicket();
   if(matchMedia("(min-width:701px) and (max-width:1099px)").matches)setTimeout(()=>$("op_tk").scrollIntoView({behavior:"smooth",block:"nearest"}),60);
 }
 function descartar(){if(S.sending)return;S.draft=null;S.procesadas.clear();$("op_resu").replaceChildren();pintarTicket()}
@@ -2504,7 +2504,7 @@ function iniciarUI(){
     if(b.dataset.t==="m"){d.market=true;d.entrada=last()}
     else if(d.market){const pr=prNiv(),e1=pr?(d.lado==="venta"?pr.r1:pr.s1):NaN,L=last(),dist=Math.abs(L-d.sl)*.5;d.market=false;d.entrada=rnd(Number.isFinite(e1)?e1:(L-sg(d.lado)*dist))}
     if(S.rbLock)aplicarRb();pintarTicket()};
-  $("op_rb").onclick=e=>{const b=e.target.closest("button[data-r]");if(!b||!S.draft)return;S.rb=Number(b.dataset.r);LS.set("op_rb",String(S.rb));S.rbLock=S.rb;aplicarRb();pintarTicket()};
+  $("op_rb").onclick=e=>{const b=e.target.closest("button[data-r]");if(!b||!S.draft)return;if(b.dataset.r==="m"){const pr=prNiv(),d=S.draft;if(pr&&Number.isFinite(pr.avg)){S.rbLock=0;d.tp=rnd(pr.avg)}pintarTicket();return}S.rb=Number(b.dataset.r);LS.set("op_rb",String(S.rb));S.rbLock=S.rb;aplicarRb();pintarTicket()};
   for(const [id,k] of [["op_en","entrada"],["op_sl","sl"],["op_tp","tp"]])$(id).oninput=e=>{const v=e.target.valueAsNumber;mover(k,Number.isFinite(v)?v:(k==="tp"?0:NaN),k!=="entrada"||true)};
   $("op_cus").onclick=e=>{const b=e.target.closest("button[data-c]");if(b){S.cu=b.dataset.c;LS.set("op_cu",S.cu);pintarLista()}};
   $("op_tabs").onclick=e=>{const b=e.target.closest("button[data-t]");if(b){if($("op_lst").classList.contains("s0")&&S.sheet)S.sheet(1);S.tab=b.dataset.t;LS.set("op_tab",S.tab);pintarLista()}};
