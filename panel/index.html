@@ -2509,7 +2509,7 @@ function iniciarUI(){
   $("op_cus").onclick=e=>{const b=e.target.closest("button[data-c]");if(b){S.cu=b.dataset.c;LS.set("op_cu",S.cu);pintarLista()}};
   $("op_tabs").onclick=e=>{const b=e.target.closest("button[data-t]");if(b){if($("op_lst").classList.contains("s0")&&S.sheet)S.sheet(1);S.tab=b.dataset.t;LS.set("op_tab",S.tab);pintarLista()}};
   $("op_lista").onclick=e=>{const hr=e.target.closest(".op-hr");if(hr){const k=hr.dataset.k;if(S.hOpen.has(k))S.hOpen.delete(k);else S.hOpen.add(k);hr.classList.toggle("abierto");return}
-    const ir=e.target.closest("[data-ir]");if(ir){setSim(ir.dataset.ir);$("op_lst").classList.remove("abierta");if(matchMedia("(min-width:701px)").matches)$("op_graf").scrollIntoView({behavior:"smooth",block:"nearest"});return}
+    const ir=e.target.closest("[data-ir]")||(S.tab==="pos"&&!e.target.closest("button,input,select,textarea,label,a")?e.target.closest(".op-fila[data-sim]"):null);if(ir){setSim(ir.dataset.ir||ir.dataset.sim);$("op_lst").classList.remove("abierta");S.sheet&&S.sheet(0);if(matchMedia("(min-width:701px)").matches)$("op_graf").scrollIntoView({behavior:"smooth",block:"nearest"});return}
     const c=e.target.closest("[data-cerrar]");if(c){cerrarPos(c.dataset.cerrar);return}
     const k=e.target.closest("[data-cancelar]");if(k){const [id,cu]=k.dataset.cancelar.split("|"),x=todasPend().find(o=>String(o.id)===id&&o.cuenta===cu);if(x)cancelarUna(x)}};
   const solt=()=>setTimeout(()=>{if(S.tocando){S.tocando=false;pintarLista()}},350);
