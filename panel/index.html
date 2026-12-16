@@ -745,6 +745,19 @@ dialog#op_cfg{padding:0;width:100%;max-width:480px}
  .op-all{display:none}
  #v_operar .op-lst.full .op-all:not([hidden]){display:flex;position:absolute;right:12px;top:9px;height:32px;align-items:center;padding:0 14px;border-radius:99px;border:1px solid rgba(246,70,93,.5);background:rgba(246,70,93,.1);color:#ff6b7f;font-size:13px;font-weight:700;cursor:pointer}
  #v_operar .op-lst.full .op-hide::after{content:"Chart"}
+ /* barra de abajo v5: resumen por cuenta */
+ .op-sum{display:none}
+ #v_operar .op-lst.s0 .op-tabs{display:none}
+ #v_operar .op-lst.s0{height:auto!important;padding:0 14px}
+ #v_operar .op-lst.s0 .op-sum{display:flex;align-items:center;gap:14px;width:100%;height:58px;border:0;background:none;color:var(--tx);cursor:pointer;padding:0;text-align:left}
+ .op-sn{display:flex;align-items:baseline;gap:5px}.op-sn b{font-size:22px;font-weight:700}.op-sn small{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+ .op-sa{flex:1;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mut);min-width:0}.op-sa em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;margin-left:2px}
+ .op-st2{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+ .op-sn0{flex:1;color:var(--mut);font-size:14px}
+ .op-sum svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--mut);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transform:rotate(180deg)}
+ #v_operar .op-lst.full .op-sum{display:none}
+ #v_operar .op-bar{padding:4px 10px 0}#v_operar .op-tfs button{padding:5px 0}
+ #v_operar .op-favs{padding:5px 10px 7px}#v_operar .op-favs button{padding:4px 11px}
  /* panel de abajo v3: una sola barra (pestañas + total), filas sin cajas */
  #v_operar .op-lst{padding:0 14px}
  #v_operar .op-grab{height:22px;margin:0 auto;width:100%}#v_operar .op-grab i{width:36px;height:4px;background:#3a4452;opacity:1}
@@ -777,10 +790,13 @@ dialog#op_cfg{padding:0;width:100%;max-width:480px}
  #v_operar .op-hr{padding:9px 0}#v_operar .op-hr .op-pp2{font-variant-numeric:tabular-nums;color:var(--mut2);white-space:nowrap}
  /* historial v3: tarjetas por día + detalle al tocar */
  #v_operar .op-hs{padding:2px 2px 4px}
- #v_operar .op-dg{background:#151a22;border:1px solid #1f2733;border-radius:14px;margin:10px 0 14px;padding:0 12px 4px}
+ #v_operar .op-dg{background:#141922;border:1px solid #1f2733;border-radius:14px;margin:6px 0 22px;padding:0 12px 4px;overflow:visible}
  #v_operar .op-dh{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:12px 0 10px;margin:0;font-size:inherit;text-transform:none;letter-spacing:0;background:#151a22;border-bottom:1px solid #222a36;border-radius:14px 14px 0 0}
- #v_operar .op-dh b{display:block;font-size:14.5px;color:var(--tx);font-weight:700}#v_operar .op-dh small{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
- #v_operar .op-dh strong{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+ #v_operar .op-dh{background:#1a212c;margin:0 -12px;padding:12px 12px 10px;border-radius:13px 13px 0 0;border-left:4px solid #3a4452}
+ #v_operar .op-dh.up{border-left-color:var(--verde)}#v_operar .op-dh.dn{border-left-color:var(--rojo)}
+ #v_operar .op-dh b i{font-style:normal;font-size:10px;letter-spacing:.06em;text-transform:uppercase;background:var(--prib);color:var(--pri);border-radius:5px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+ #v_operar .op-dh b{display:block;font-size:17px;color:var(--tx);font-weight:700}#v_operar .op-dh small{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
+ #v_operar .op-dh strong{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
  #v_operar .op-hr{cursor:pointer;padding:10px 0;border-top:1px solid #1d2430}#v_operar .op-dh+.op-hr{border-top:0}
  #v_operar .op-hr .op-pp2{display:flex;align-items:center;gap:2px}#v_operar .op-hr .op-pp2 svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
  #v_operar .op-hr.abierto .op-pp2 svg{transform:rotate(180deg)}
@@ -952,7 +968,7 @@ dialog#op_cfg{padding:0;width:100%;max-width:480px}
     <ul class="op-resu" id="op_resu"></ul>
    </div>
    <div class="card op-lst" id="op_lst"><div class="op-grab" id="op_grab" role="slider" aria-label="Drag to resize the panel"><i></i></div><button type="button" class="op-all" id="op_all" hidden>Close all</button><button type="button" class="op-hide" id="op_hide" aria-label="Hide panel"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-    <div class="op-lst-h"><b>Positions &amp; orders</b><button type="button" id="op_lst_x" aria-label="Close">×</button></div>
+    <button type="button" class="op-sum" id="op_sum"></button><div class="op-lst-h"><b>Positions &amp; orders</b><button type="button" id="op_lst_x" aria-label="Close">×</button></div>
     <div class="op-tabs" id="op_tabs"><button type="button" data-t="pos">Positions <em id="op_np">0</em></button><button type="button" data-t="pend">Orders <em id="op_nq">0</em></button><button type="button" data-t="hist">History</button><b id="op_tot"></b></div>
     <div class="op-cus" id="op_cus"><button type="button" data-c="todas">All accounts</button><button type="button" data-c="fp">Funded 5K</button><button type="button" data-c="10k">Challenge 10K</button></div>
     <div id="op_lista"></div>
@@ -2231,7 +2247,10 @@ function pintarLista(){
   $("op_tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===S.tab));
   $("op_cus").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.c===S.cu));
   {const f=P.reduce((a,p)=>a+(p.ganancia||0),0);const t=$("op_tot");t.textContent=S.tab==="pos"&&P.length?cmp(f):"";t.className=f>0?"verde":f<0?"rojo":""}
-  $("op_all").hidden=!(S.tab==="pos"&&P.some(x=>x.editable));const L=$("op_lista");
+  $("op_all").hidden=!(S.tab==="pos"&&P.some(x=>x.editable));
+  {const sm=a=>a.reduce((x,p)=>x+(p.ganancia||0),0),cl=v=>v>0?"verde":v<0?"rojo":"",n=S.pos.length,t=sm(S.pos),nq=todasPend().length;
+   $("op_sum").innerHTML=(n?`<span class="op-sn"><b>${n}</b><small>open</small></span><span class="op-sa">${IDS.map(id=>{const a=S.pos.filter(p=>p.id===id);return a.length?`<span>${COR[id]} <em class="${cl(sm(a))}">${cmp(sm(a))}</em></span>`:""}).join("")}</span><b class="op-st2 ${cl(t)}">${cmp(t)}</b>`
+     :`<span class="op-sn0">No open positions${nq?" · "+nq+" pending":""}</span>`)+'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>'}const L=$("op_lista");
   if(S.tab==="pos"){
     setH(L,P.length?P.map(p=>{const co=p.lado==="compra",d=info(p.sim).dig;
       return `<div class="op-fila" data-sim="${E(p.sim)}"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(p.sim)}">${E(p.sim)}</button><span class="op-ch ${co?"c":"v"}">${co?"Buy":"Sell"}</span><b class="${p.ganancia>0?"verde":p.ganancia<0?"rojo":""}">${cmp(p.ganancia)}</b></div>
@@ -2263,7 +2282,7 @@ function pintarLista(){
         <div class="op-hd">${cel.map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join("")}</div></div>`)}
     const w=H.filter(h=>h.neto>0).length,tot=H.reduce((a,h)=>a+(h.neto||0),0);
     setH(L,H.length?`<div class="op-hs"><span>${H.length} trades · ${Math.round(w/H.length*100)}% wins</span><b class="${tot>0?"verde":tot<0?"rojo":""}">${cmp(tot)}</b></div>`
-      +grupos.map(g=>`<section class="op-dg"><header class="op-dh"><div><b>${fdia(g.k)}</b><small>${g.k===hoy?"Today · ":g.k===ayer?"Yesterday · ":""}${g.n} trade${g.n>1?"s":""} · ${g.w} win${g.w==1?"":"s"}</small></div><strong class="${g.sum>0?"verde":g.sum<0?"rojo":""}">${cmp(g.sum)}</strong></header>${g.filas.join("")}</section>`).join(""):'<div class="vacio">No closed trades yet.</div>');
+      +grupos.map(g=>`<section class="op-dg"><header class="op-dh ${g.sum>0?"up":g.sum<0?"dn":""}"><div><b>${fdia(g.k).split(", ")[0]}${g.k===hoy?" <i>Today</i>":g.k===ayer?" <i>Yesterday</i>":""}</b><small>${fdia(g.k).split(", ")[1]||""} · ${g.n} trade${g.n>1?"s":""} · ${g.w} win${g.w==1?"":"s"}</small></div><strong class="${g.sum>0?"verde":g.sum<0?"rojo":""}">${cmp(g.sum)}</strong></header>${g.filas.join("")}</section>`).join(""):'<div class="vacio">No closed trades yet.</div>');
   }else{
     setH(L,Q.length?Q.map(x=>`<div class="op-fila"><div class="op-f1"><button type="button" class="op-fs" data-ir="${E(x.sim)}">${E(x.sim)}</button><span class="op-ch ${x.lado==="compra"?"c":"v"}">${nomPend(x)}</span></div>
       <div class="op-f2"><span>${COR[x.cuenta]} · enters at ${px(Number(x.entrada),info(x.sim).dig==null?S.prec:info(x.sim).dig)} · risk ${fm(Number(x.riesgo),2)} %</span><button type="button" class="op-cerr" data-cancelar="${E(x.id)}|${E(x.cuenta)}">Cancel</button></div></div>`).join(""):'<div class="vacio">No pending orders.</div>');
@@ -2505,7 +2524,7 @@ function iniciarUI(){
   {const L=$("op_lst");let oc=true;   // barra fija abajo; al tocarla se abre a pantalla completa (sin arrastrar ni deslizar)
    const aplicar=()=>{L.classList.toggle("s0",oc);L.classList.toggle("full",!oc);L.style.height="";$("op_hide").setAttribute("aria-label",oc?"Open positions":"Back to chart")};
    S.sheet=i=>{oc=i===0;aplicar()};aplicar();
-   $("op_hide").onclick=()=>S.sheet(0);$("op_all").onclick=cerrarTodo;$("op_tot").onclick=()=>{if(oc)S.sheet(1)};$("op_grab").onclick=()=>S.sheet(1)}
+   $("op_hide").onclick=()=>S.sheet(0);$("op_all").onclick=cerrarTodo;$("op_sum").onclick=()=>{S.tab="pos";LS.set("op_tab","pos");S.sheet(1);pintarLista()};$("op_tot").onclick=()=>{if(oc)S.sheet(1)};$("op_grab").onclick=()=>S.sheet(1)}
   $("op_fs").onclick=()=>{const on=!document.body.classList.contains("opfull");document.body.classList.toggle("opfull",on);$("op_fs").setAttribute("aria-pressed",on);setTimeout(()=>{medir();hs();dispatchEvent(new Event("resize"))},60)};
   $("op_posb").onclick=()=>{$("op_lst").classList.toggle("abierta")};$("op_lst_x").onclick=()=>$("op_lst").classList.remove("abierta");
 }
