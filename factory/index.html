@@ -957,10 +957,10 @@ dialog#op_cfg{padding:0;width:100%;max-width:480px}
     <div class="op-tk-h"><b id="op_tk_t"></b><button type="button" id="op_tk_x" aria-label="Discard order">×</button></div>
     <div class="op-f"><span class="op-l">Entry</span>
      <div class="op-in"><input id="op_en" type="number" step="any" inputmode="decimal" aria-label="Entry price"><div class="op-seg2" id="op_tipo"><button type="button" data-t="m">Market</button><button type="button" data-t="p">Pending</button></div></div></div>
-    <div class="op-f"><span class="op-l">PR</span><label class="op-sw" title="Entrada PR: compra en S1 · venta en R1"><input type="checkbox" id="op_pr"><i></i><span>Enter at PR level (buy S1 · sell R1)</span></label></div>
+    <div class="op-f" hidden><span class="op-l">PR</span><label class="op-sw" title="Entrada PR: compra en S1 · venta en R1"><input type="checkbox" id="op_pr"><i></i><span>Enter at PR level (buy S1 · sell R1)</span></label></div>
     <div class="op-f"><span class="op-l">Stop loss</span><div class="op-in"><input id="op_sl" type="number" step="any" inputmode="decimal" aria-label="Stop loss"></div></div>
     <div class="op-f"><span class="op-l">Take profit</span>
-     <div class="op-in"><input id="op_tp" type="number" step="any" inputmode="decimal" aria-label="Take profit"><div class="op-seg2" id="op_rb"><button type="button" data-r="m">Middle</button><button type="button" data-r="1">1 : 1</button><button type="button" data-r="1.55">1 : 1,55</button></div></div></div>
+     <div class="op-in"><input id="op_tp" type="number" step="any" inputmode="decimal" aria-label="Take profit"><div class="op-seg2" id="op_rb"><button type="button" data-r="1">1 : 1</button><button type="button" data-r="1.55">1 : 1,55</button></div></div></div>
     <div class="op-ctas" id="op_ctas"></div>
     <p class="op-fr" id="op_fr" hidden>You are close to a market open or close (15 min). You can still trade.</p>
     <p class="op-err" id="op_err" hidden></p>
@@ -1833,7 +1833,7 @@ function calc(V){
   return {E:Em,PR,FD};
 }
 function prNiv(){
-  const c=S.calc;if(!c||S.bars.length<cfg().pr.len)return null;const i=c.PR[0].length-1,g=k=>c.PR[k][i].value;
+  return null;const c=S.calc;if(!c||S.bars.length<cfg().pr.len)return null;const i=c.PR[0].length-1,g=k=>c.PR[k][i].value;
   const o={r2:g(0),r1:g(1),avg:g(2),s1:g(3),s2:g(4)};return Object.values(o).every(Number.isFinite)?o:null;
 }
 
@@ -1944,7 +1944,7 @@ function abrirCfg(){
    if(e.target.closest("#op_cfg_r")){S.cfg=cfgMezcla(CFG0,{});js("op_cfg",S.cfg);abrirCfg();cfgRecalc()}})}
 function indVis(){
   if(!G)return;if(S.ojo==null)S.ojo=LS.get("op_ojo")!=="0";const v=k=>!!S.ind[k];G.ema.applyOptions({visible:v("ema")});G.fill.on=v("st");G.fill.rq&&G.fill.rq();G.ses.on=v("se");G.ses.rq&&G.ses.rq();G.prd.on=v("pr");G.prd.rq&&G.prd.rq();G.pr.forEach(x=>x.applyOptions({visible:v("pr")}));
-  const I=[["ema","EMA "+cfg().ema.len,cfg().ema.c],["st","Cloud",cfg().cl.up],["pr","PR",cfg().pr.avg.c],["se","Sessions","#FF9800"]];
+  const I=[["ema","EMA "+cfg().ema.len,cfg().ema.c],["st","Cloud",cfg().cl.up],["se","Sessions","#FF9800"]];
   const ojo=`<button type="button" class="ojo${S.ojo?" on":""}" data-ojo aria-label="${S.ojo?"Hide indicator names":"Show indicator names"}" aria-pressed="${S.ojo}"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${S.ojo?"":'<path d="M4 4l16 16"/>'}</svg></button><button type="button" class="ojo" data-cfg aria-label="Indicator settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`;
   setH($("op_inds"),ojo+(S.ojo?I.map(([k,n,c])=>`<button type="button" data-i="${k}" class="${S.ind[k]?"on":""}" style="--c:${c}"><i></i>${n}</button>`).join(""):""));
 }
