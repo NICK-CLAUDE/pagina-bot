@@ -482,7 +482,7 @@ body[data-vista=operar] .selc{display:none}
 .op-favs{display:flex;gap:6px;overflow-x:auto;padding:4px 8px 8px;scrollbar-width:none}
 .op-favs button{flex:none;border:1px solid var(--ln);background:none;color:var(--tx2);border-radius:99px;padding:5px 12px;font-size:12.5px;font-weight:600;cursor:pointer}
 .op-favs button.on{border-color:var(--pri);color:var(--tx);background:var(--prib)}.op-favs button.mas{border-style:dashed;color:var(--mut)}
-.op-graf{position:relative;height:clamp(300px,52vh,560px);border-radius:10px;overflow:hidden;background:#11151b;border:1px solid var(--ln2);touch-action:none}.op-graf *{touch-action:none}
+.op-graf{position:relative;height:clamp(300px,52vh,560px);border-radius:10px;overflow:hidden;background:#0f0f0f;border:1px solid var(--ln2);touch-action:none}.op-graf *{touch-action:none}
 .op-sup{position:absolute;inset:0}
 .op-capa{position:absolute;left:0;top:0;pointer-events:none;overflow:hidden;z-index:3}
 .op-gmsg{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px;text-align:center;padding:12px;pointer-events:none}
@@ -713,7 +713,7 @@ dialog#op_cfg{padding:0;width:100%;max-width:480px}
 @media(max-width:700px){
  body[data-vista=operar] .cab{padding:var(--st) 0 0;min-height:0;border:0;background:#11151b}
  body[data-vista=operar] .cab h1,body[data-vista=operar] .cab>*:not(h1){display:none}
- #v_operar .op-graf{background:#11151b}
+ #v_operar .op-graf{background:#0f0f0f}
  #v_operar .op-hud{padding:8px 12px 0;gap:6px 8px;pointer-events:none}#v_operar .op-hud>*{pointer-events:auto}
  #v_operar .op-sym{font-size:19px;font-weight:700;letter-spacing:-.01em}
  #v_operar .op-px b{font-size:14px;color:var(--tx2);font-weight:600}#v_operar .op-px i{font-size:12px}
@@ -1811,7 +1811,7 @@ const setH=(e,h)=>{if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}};
 function gmsg(t){$("op_gmsg").textContent=t||"";$("op_gmsg").hidden=!t}
 
 /* ---------- cálculo de indicadores (el del panel de siempre, sin tocar): EMA 200, nube y Predictive Ranges 200/6 ---------- */
-const CFG0={ema:{len:200,c:"#f5c518",w:2,st:0},pr:{len:200,mult:6,fill:true,r2:{c:"#F23645",st:0},r1:{c:"#FF9800",st:1},avg:{c:"#2962FF",st:0},s1:{c:"#26C6DA",st:1},s2:{c:"#26A69A",st:0}},cl:{up:"#2ebd85",dn:"#f6465d"}};
+const CFG0={ema:{len:200,c:"#FFEB3B",w:2,st:0},pr:{len:200,mult:6,fill:true,r2:{c:"#F23645",st:0},r1:{c:"#F23645",st:1},avg:{c:"#5B8FE8",st:0},s1:{c:"#4CAF50",st:1},s2:{c:"#089981",st:0}},cl:{up:"#4CAF50",dn:"#F23645"}};
 const cfgMezcla=(a,b)=>{const o={};for(const k in a)o[k]=(a[k]&&typeof a[k]==="object")?cfgMezcla(a[k],(b&&b[k])||{}):(b&&b[k]!=null?b[k]:a[k]);return o};
 function cfg(){return S.cfg||(S.cfg=cfgMezcla(CFG0,jl("op_cfg",{})))}
 const rgba=(h,a)=>{const m=/^#(..)(..)(..)$/.exec(h)||[0,"ff","ff","ff"];return `rgba(${parseInt(m[1],16)},${parseInt(m[2],16)},${parseInt(m[3],16)},${a})`};
@@ -1871,28 +1871,28 @@ function sesPrim(){
 function armar(){
   if(G)return true;if(!window.LightweightCharts)return false;
   const host=$("op_graf"),sup=document.createElement("div");sup.className="op-sup";host.prepend(sup);
-  const ch=LightweightCharts.createChart(sup,{autoSize:true,layout:{background:{color:"#11151b"},textColor:"#848e9c",fontSize:11,fontFamily:"Inter,system-ui,Segoe UI,Roboto,sans-serif"},
-    grid:{vertLines:{color:"#131921"},horzLines:{color:"#131921"}},rightPriceScale:{borderColor:"#1c232d",minimumWidth:56,scaleMargins:{top:.14,bottom:.1}},
+  const ch=LightweightCharts.createChart(sup,{autoSize:true,layout:{background:{color:"#0f0f0f"},textColor:"#848e9c",fontSize:11,fontFamily:"Inter,system-ui,Segoe UI,Roboto,sans-serif"},
+    grid:{vertLines:{color:"#171717"},horzLines:{color:"#171717"}},rightPriceScale:{borderColor:"#1f1f1f",minimumWidth:56,scaleMargins:{top:.14,bottom:.1}},
     crosshair:{mode:0,vertLine:{color:"#4a5463",labelBackgroundColor:"#2a323d"},horzLine:{color:"#4a5463",labelBackgroundColor:"#2a323d"}},
-    timeScale:{borderColor:"#232a34",timeVisible:true,secondsVisible:false,rightOffset:6,minBarSpacing:1.5,tickMarkFormatter:(t,k)=>k===0?String(new Date(AR(t)*1000).getUTCFullYear()):k===1?new Date(AR(t)*1000).toLocaleDateString("en-US",{month:"short",timeZone:"UTC"}):k===2?fdm(t):hhmm(t)},
+    timeScale:{borderColor:"#1f1f1f",timeVisible:true,secondsVisible:false,rightOffset:6,minBarSpacing:1.5,tickMarkFormatter:(t,k)=>k===0?String(new Date(AR(t)*1000).getUTCFullYear()):k===1?new Date(AR(t)*1000).toLocaleDateString("en-US",{month:"short",timeZone:"UTC"}):k===2?fdm(t):hhmm(t)},
     localization:{locale:"en-US",timeFormatter:t=>fh(t)},
     handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true},
     handleScale:{mouseWheel:true,pinch:true,axisPressedMouseMove:{time:true,price:true},axisDoubleClickReset:{time:true,price:true}},kineticScroll:{touch:true,mouse:true},trackingMode:{exitMode:LightweightCharts.TrackingModeExitMode.OnNextTap}});
-  const s=ch.addCandlestickSeries({upColor:"#2ebd85",downColor:"#f6465d",borderVisible:false,wickUpColor:"#2ebd85",wickDownColor:"#f6465d",priceLineVisible:true,lastValueVisible:true,priceLineStyle:2,
+  const s=ch.addCandlestickSeries({upColor:"#089981",downColor:"#F23645",borderVisible:false,wickUpColor:"#089981",wickDownColor:"#F23645",priceLineVisible:true,lastValueVisible:true,priceLineStyle:2,
     autoscaleInfoProvider:o=>{const i=o();if(G&&G.man&&i&&i.priceRange)return{...i,priceRange:{minValue:G.man.lo,maxValue:G.man.hi}};if(!i||!i.priceRange||!S.ext.length)return i;const{minValue:a,maxValue:z}=i.priceRange;return{...i,priceRange:{minValue:Math.min(a,...S.ext),maxValue:Math.max(z,...S.ext)}}}});
   const q={autoscaleInfoProvider:()=>null,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false};
-  const ema=ch.addLineSeries({...q,color:"#f5c518",lineWidth:2});
+  const ema=ch.addLineSeries({...q,color:"#FFEB3B",lineWidth:2});
   const fill={D:[],on:true,attached(p){this.ts=p.chart.timeScale();this.se=p.series;this.rq=p.requestUpdate},detached(){this.rq=null},updateAllViews(){},
     paneViews(){const f=this;return[{zOrder:()=>"bottom",renderer:()=>({draw(t){if(!f.on||!f.ts)return;t.useMediaCoordinateSpace(({context:c,mediaSize:m})=>{
       const lr=f.ts.getVisibleLogicalRange();if(!lr||!f.D.length)return;const i0=Math.max(0,Math.floor(lr.from)-2),i1=Math.min(f.D.length-1,Math.ceil(lr.to)+2),P=[];
       for(let i=i0;i<=i1;i++){const d=f.D[i],x=f.ts.logicalToCoordinate(i);P.push(x==null?null:{x,a:f.se.priceToCoordinate(d.src),b:f.se.priceToCoordinate(d.ln),tr:d.tr})}
-      for(const tr of [1,-1]){c.fillStyle=tr===1?rgba(cfg().cl.up,.08):rgba(cfg().cl.dn,.08);c.beginPath();
+      for(const tr of [1,-1]){c.fillStyle=tr===1?rgba(cfg().cl.up,.25):rgba(cfg().cl.dn,.25);c.beginPath();
         for(let i=1;i<P.length;i++){const p=P[i-1],q=P[i];if(!p||!q||p.tr!==tr||q.tr!==tr||p.a==null||q.a==null||p.b==null||q.b==null||q.x<-20||p.x>m.width+20)continue;
           c.moveTo(p.x,p.a);c.lineTo(q.x,q.a);c.lineTo(q.x,q.b);c.lineTo(p.x,p.b);c.closePath()}
         c.fill()}})}})}]}};
   s.attachPrimitive(fill);
   const ses=sesPrim();s.attachPrimitive(ses);
-  const pr=[["#F23645",.7],["#F23645",.9],["#2962FF",.9],["#26A69A",.9],["#26A69A",.7]].map(([c,a])=>
+  const pr=[["#F23645",.9],["#F23645",.9],["#5B8FE8",.9],["#4CAF50",.9],["#089981",.9]].map(([c,a])=>
     ch.addLineSeries({...q,lastValueVisible:true,title:"",lineType:1,lineWidth:1,lineVisible:false,color:c.replace(/^#(..)(..)(..)$/,(m,r,g,b)=>`rgba(${parseInt(r,16)},${parseInt(g,16)},${parseInt(b,16)},${a})`)}));
   // Predictive Ranges como en TradingView: solo los niveles vigentes, líneas horizontales finas desde que cambió el rango hasta la última vela (sin conectores verticales) y relleno tenue R1-R2 / S1-S2. Los valores salen de calc(), sin tocar
   const prd={seg:null,on:true,attached(p){this.ts=p.chart.timeScale();this.se=p.series;this.rq=p.requestUpdate},detached(){this.rq=null},updateAllViews(){},
